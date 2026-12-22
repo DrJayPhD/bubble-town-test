@@ -190,6 +190,7 @@ table.habits td.hn{text-align:left;white-space:nowrap}
 .plHead{display:grid;grid-template-columns:120px 1fr;grid-gap:12px;align-items:center}
 .plHead canvas{width:120px;height:100px}
 .plHead canvas[hidden]{display:none}
+.plHead canvas[hidden] + .sub{grid-column:1 / -1}
 .chk{display:inline-flex;gap:6px;align-items:center;color:#cfeef7;font-size:14px}
 .btn.sm{padding:8px 14px;font-size:14px}
 
@@ -865,7 +866,7 @@ function pressA(){
   if(!overlay && scene === 'tunnel'){ tunnelDash(); return; }
   if(!overlay && scene === 'run'){ runJump(); return; }
   if(!overlay && scene === 'boat'){ boatJump(); return; }
-  if(!overlay && scene === 'drive'){ honk(); return; }
+  if(!overlay && scene === 'drive'){ if(!(window.Life && Life.A())) honk(); return; }
   if(overlay || scene !== 'ocean') return;
   Audio_.init();
   if(player.ride){ sharkTrick(); return; }
@@ -888,6 +889,7 @@ function pressB(){
   if(!overlay && scene === 'tunnel'){ tunnelBonk(); return; }
   if(!overlay && scene === 'run'){ runBonk(); return; }
   if(!overlay && scene === 'boat'){ boatHorn(); return; }
+  if(!overlay && scene === 'drive'){ if(window.Life) Life.B(); return; }
   if(overlay || scene !== 'ocean') return;
   if(player.ride){ sharkHopOff(); return; }
   if(now() - player.bonkT < 0.55) return;
@@ -2764,7 +2766,7 @@ function myPlace(){
 }
 function myState(){
   const pl = myPlace(), me = playerDef(P);
-  return {k:'s', sc:scene, ov:overlay || '', x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
+  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, sc:scene, ov:overlay || '', x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
     nm:diverName(me), id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
     su:save ? save.suit : 0, ha:save ? save.hair : 0, crew:bt && bt.crewOf ? bt.crewOf : '', talk:Net.holding || Net.open, face:player.face};
 }
@@ -3268,6 +3270,7 @@ function startDrive(from){
   driveBar();
   toast(atHome ? 'Backing out of the garage… where to?' : 'Your car is parked at the harbor. Drive home!');
   Audio_.sweep(80, 160, .5, 'sawtooth', .05);
+  if(window.Life) Life.enter();
 }
 function driveBar(){
   const bar = $('#boatBar'); bar.hidden = false;
@@ -3275,6 +3278,7 @@ function driveBar(){
   if(D.at && !D.park) want.unshift(D.at.k === 'talk' || D.at.k === 'folk' ? ['talk', `👋 Say hi to ${D.at.name}`] : ['enter', `🚪 Go into ${D.at.name}`]);
   if(D.park === 'garage') want.unshift(['garage', '🏠 Park in the garage']);
   if(D.park === 'lot') want.unshift(['boat', '⛵ Get on the boat']);
+  if(window.Life) Life.bar(want, D);
   const key = want.map(w=>w[1]).join();
   if(bar.dataset.key === key) return;
   bar.dataset.key = key; bar.innerHTML = '';
@@ -3291,6 +3295,7 @@ function driveAction(id){
   else if(id === 'honk'){ honk(); }
   else if(id === 'garage'){ $('#boatBar').hidden = true; dv2 = null; fadeTo(()=>yardStart('home')); }
   else if(id === 'boat'){ $('#boatBar').hidden = true; dv2 = null; fadeTo(()=>startBoat('harbor')); }
+  else if(window.Life) Life.act(id);
 }
 function honk(){ const D = dv2; if(!D || D.t - D.honk < .6) return; D.honk = D.t; Audio_.tone(392, .25, 'square', .06); Audio_.tone(330, .25, 'square', .05, .02); }
 let fadeT = 0, fadeFn = null;
@@ -3299,6 +3304,7 @@ function nearRoad(x, y){ let best = 1e9; for(const r of ROADS){ const px = clamp
   if(x > LOT.x1 && x < LOT.x2 && y > LOT.y1 && y < LOT.y2) best = 0;
   if(x > GAS_PAD.x1 && x < GAS_PAD.x2 && y > GAS_PAD.y1 && y < GAS_PAD.y2) best = 0; return best; }
 function updateDrive(dt){
+  if(window.Life && Life.foot(dt)) return;             // out of the car: see townlife.js
   const D = dv2; if(!D) return;
   D.t += dt;
   const v = stickVec(), onRoad = nearRoad(D.x, D.y) < 48;
@@ -3327,12 +3333,14 @@ function updateDrive(dt){
     : (D.x > LOT.x1 && D.x < LOT.x2 && D.y > LOT.y1 && D.y < LOT.y2 && Math.abs(D.v) < 60) ? 'lot' : null;
   D.door = lerp(D.door, Math.hypot(D.x - 570, D.y - 390) < 160 ? 1 : 0, Math.min(1, dt*3));
   townTick(D, dt);
+  if(window.Life) Life.tick(dt);
   driveBar();
 }
 function drawDrive(t){
   const D = dv2, g = ctx, z = clamp(Math.min(VW, VH)/760, .6, 1.25);
   const sx = x=>(x - D.x)*z + VW/2, sy = y=>(y - D.y)*z + VH/2;
-  g.fillStyle = '#7cc35a'; g.fillRect(0, 0, VW, VH);
+  const snow = c=>window.Life ? Life.ground(c) : c;
+  g.fillStyle = snow('#7cc35a'); g.fillRect(0, 0, VW, VH);
   g.fillStyle = 'rgba(60,120,40,.25)';
   for(let i=0; i<160; i++){ const wx = (i*137) % TOWN.w, wy = (i*263) % 1400; g.beginPath(); g.arc(sx(wx), sy(wy), 3*z, 0, 7); g.fill(); }
   // the sea and the beach along the bottom
@@ -3361,7 +3369,7 @@ function drawDrive(t){
     if(x > VW + 50 || x + w < -50 || y > VH + 50 || y + hh < -50) continue;
     if(h.kid && window.House && House.drawTop(g, h, x, y, w, hh, z)) continue;   // a house the girls designed, drawn in its real shape
     if(h.ours){                                                 // the backyard with the pool, behind the house
-      g.fillStyle = '#69b54c'; g.fillRect(x - 20*z, y - 160*z, w + 40*z, 160*z);
+      g.fillStyle = snow('#69b54c'); g.fillRect(x - 20*z, y - 160*z, w + 40*z, 160*z);
       g.fillStyle = '#f6f2ea'; roundRect(g, x + 10*z, y - 130*z, 90*z, 60*z, 10*z); g.fill(); g.fillStyle = '#3fb4cf'; roundRect(g, x + 18*z, y - 122*z, 74*z, 44*z, 8*z); g.fill();
       g.strokeStyle = '#b08a5a'; g.lineWidth = 3*z; g.strokeRect(x - 20*z, y - 160*z, w + 40*z, 160*z);
     }
@@ -3383,19 +3391,25 @@ function drawDrive(t){
     g.fillStyle = '#3f8f45'; g.beginPath(); g.arc(sx(tx), sy(ty), 30*z, 0, 7); g.fill(); g.fillStyle = '#5fb15a'; g.beginPath(); g.arc(sx(tx) - 8*z, sy(ty) - 8*z, 18*z, 0, 7); g.fill(); }
   drawTown(g, t, sx, sy, z);
   // the car, with you inside
+  if(!(window.Life && Life.drawMe(g, z, t))){
   carTop(g, VW/2, VH/2, D.a, z, SUITS[save.suit]);
   g.save(); g.translate(VW/2, VH/2); g.rotate(D.a); g.fillStyle = '#f7dcc6'; g.beginPath(); g.arc(-4*z, -5*z, 5*z, 0, 7); g.fill(); g.fillStyle = HAIRS[save.hair]; g.beginPath(); g.arc(-6*z, -5*z, 5*z, 0, 7); g.fill(); g.restore();
+  }
+  if(window.Life) Life.sky(g, t, sx, sy, z);
   if(D.auto){ const p = D.auto[D.auto.length - 1]; const pl = Math.sin(t*6)*.5 + .5; g.strokeStyle = 'rgba(255,212,121,' + (.4 + pl*.5) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(sx(p[0]), sy(p[1]), 18 + pl*6, 0, 7); g.stroke(); }
   if(D.goal){ g.strokeStyle = 'rgba(255,212,121,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(sx(D.goal.x), sy(D.goal.y), 16, 0, 7); g.stroke(); }
   // speedometer
+  if(!D.foot){
   g.fillStyle = 'rgba(3,24,43,.6)'; roundRect(g, 14, VH - 60, 120, 40, 12); g.fill();
   g.fillStyle = '#ffd479'; g.font = '700 16px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText(Math.round(Math.abs(D.v)/10) + ' mph', 26, VH - 34);
-  if(D.park === 'garage') shadowText(g, 'Tap 🏠 Park in the garage', VW/2, VH*.2, 22, '#ffffff');
+  }
+  if(D.park === 'garage' && !D.foot) shadowText(g, 'Tap 🏠 Park in the garage', VW/2, VH*.2, 22, '#ffffff');
   if(D.park === 'lot') shadowText(g, 'Tap ⛵ Get on the boat', VW/2, VH*.2, 22, '#ffffff');
   drawTownHud(g, t);
 }
 cv.addEventListener('pointerdown', e=>{ if(scene !== 'drive' || !dv2 || overlay) return;
   const z = clamp(Math.min(VW, VH)/760, .6, 1.25), wx = dv2.x + (e.clientX - VW/2)/z, wy = dv2.y + (e.clientY - VH/2)/z;
+  if(window.Life && Life.tap(wx, wy)) return;
   // tapping a building or a neighbor drives you there along the roads
   const p = PLACES.find(q=>wx > q.x - 20 && wx < q.x + q.w + 20 && wy > q.y - 20 && wy < q.y + q.h + 20);
   if(p){ driveTo(p.stop[0], p.stop[1], `${p.ic} Driving to ${p.name}`); return; }
@@ -3502,12 +3516,12 @@ function driveTo(x, y, label){
   const D = dv2; if(!D) return;
   D.auto = roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null;
   if(D.auto.length > 1 && Math.hypot(D.auto[0][0] - D.x, D.auto[0][1] - D.y) < 30) D.ai = 1;
-  if(label) toast(label);
+  if(label) toast(D.foot ? label.replace('Driving', 'Walking') : label);
 }
 
 /* ---- what's near the car ---- */
 function townAt(D, t){
-  if(Math.abs(D.v) > 70) return null;
+  if(Math.abs(D.v) > 70 && !D.foot) return null;
   let best = null, bd = 1e9;
   for(const p of PLACES){ const d = Math.hypot(D.x - p.stop[0], D.y - p.stop[1]); if(d < 90 && d < bd){ bd = d; best = {k:'place', id:p.id, name:p.name, ic:p.ic}; } }
   if(window.House) for(const h of TOWN_HOUSES){ if(!h.kid) continue; const d = Math.hypot(D.x - h.stop[0], D.y - h.stop[1]); if(d < 90 && d < bd){ bd = d; best = {k:'house', id:h.kid, name:House.title(h.kid)}; } }
@@ -3517,8 +3531,8 @@ function townAt(D, t){
 function townTick(D, dt){
   const T = town();
   // gas: a full tank lasts a good long drive; running low only slows you down
-  T.fuel = Math.max(0, T.fuel - Math.abs(D.v)*dt/90000);
-  if(T.fuel < .15 && !D.lowWarn){ D.lowWarn = 1; toast('⛽ Low on gas! Stop at Gus’s Gas on Coast Road'); }
+  if(!D.foot) T.fuel = Math.max(0, T.fuel - Math.abs(D.v)*dt/90000);
+  if(T.fuel < .15 && !D.lowWarn && !D.foot){ D.lowWarn = 1; toast('⛽ Low on gas! Stop at Gus’s Gas on Coast Road'); }
   if(T.fuel > .3) D.lowWarn = 0;
   if(T.q.rosa === 1 && T.cat && Math.hypot(D.x - T.cat[0], D.y - T.cat[1]) < 95){ T.q.rosa = 2; T.cat = null; persist(); Audio_.chirp(); toast('🐱 You found Pirozhok! She hopped in. Take her home to Mrs. Rosa'); }
   if(T.q.kims === 1 && Math.hypot(D.x - BALL_AT[0], D.y - BALL_AT[1]) < 230){ T.q.kims = 2; persist(); Audio_.pop(); toast('⚽ There’s the twins’ ball! Into the car it goes. Bring it back to them'); }
@@ -3601,22 +3615,26 @@ function drawTown(g, t, sx, sy, z){
       const w = g.measureText(f.name).width + 10; roundRect(g, x - w/2, y - 34*z - 9, w, 17, 8); g.fill(); g.fillStyle = '#fff'; g.fillText(f.name, x, y - 34*z + 4); }
   }
   if(T.q.rosa === 1 && T.cat){ const x = sx(T.cat[0]), y = sy(T.cat[1]); g.font = Math.round(22*z) + 'px serif'; g.textAlign = 'center'; g.fillText('🐈', x, y + Math.sin(t*3)*2); }
+  if(window.Life) Life.draw(g, t, sx, sy, z);
   // other family cars on the road
   if(Net.st === 'on') for(const pp of peerList()){ const f = pp.s; if(f.sc !== 'drive' || f.fx === null) continue;
-    carTop(g, sx(f.fx), sy(f.fy), f.fh, z, SUITS[f.su] || SUITS[0]); drawFriendTag(g, sx(f.fx), sy(f.fy) - 40*z, f); }
+    if(f.wk && window.Life) Life.peer(g, sx(f.fx), sy(f.fy), z, f, t); else carTop(g, sx(f.fx), sy(f.fy), f.fh, z, SUITS[f.su] || SUITS[0]);
+    drawFriendTag(g, sx(f.fx), sy(f.fy) - 40*z, f); }
 }
 function drawTownHud(g, t){
   const D = dv2, T = town();
   // fuel gauge beside the speedometer
+  if(!D.foot){
   g.fillStyle = 'rgba(3,24,43,.6)'; roundRect(g, 142, VH - 60, 110, 40, 12); g.fill();
   g.fillStyle = 'rgba(255,255,255,.2)'; roundRect(g, 176, VH - 46, 64, 12, 6); g.fill();
   g.fillStyle = T.fuel < .15 ? '#ff6b6b' : '#6ee6a0'; roundRect(g, 176, VH - 46, Math.max(6, 64*T.fuel), 12, 6); g.fill();
   g.font = '18px serif'; g.textAlign = 'left'; g.fillText('⛽', 150, VH - 33);
+  }
   if(T.q.rosa === 2 || T.q.kims === 2 || (T.bag && Object.keys(T.bag).length)){
     const items = (T.q.rosa === 2 ? '🐈' : '') + (T.q.kims === 2 ? '⚽' : '') + Object.keys(T.bag || {}).map(k=>(GROCERIES.find(x=>x.id === k) || {ic:''}).ic).join('');
     g.fillStyle = 'rgba(3,24,43,.6)'; const w = 16 + items.length*12; roundRect(g, 260, VH - 60, Math.max(60, w), 40, 12); g.fill(); g.fillText(items, 270, VH - 33);
   }
-  if(D.at && !D.park) shadowText(g, D.at.k !== 'folk' ? `Tap 🚪 Go into ${D.at.name}` : `Tap 👋 Say hi to ${D.at.name}`, VW/2, VH*.2, 22, '#ffffff');
+  if(D.at && !D.park && !D.placing && D.work === undefined) shadowText(g, D.at.k !== 'folk' ? `Tap 🚪 Go into ${D.at.name}` : `Tap 👋 Say hi to ${D.at.name}`, VW/2, VH*.2, 22, '#ffffff');
 }
 
 /* ---- a neighbor's face, for the conversations ---- */
@@ -3686,6 +3704,7 @@ function meet(id){ const T = town(); if(!T.met[id]){ T.met[id] = 1; persist(); s
 /* ---- the neighbors' favors ---- */
 function talkTo(id){
   const T = town(), f = FOLKS[id], q = T.q[id] || 0, nm = kidName(); meet(id);
+  if(window.Life && Life.talk(id)) return;             // after the first favor they remember you
   const eye = 'Neighbors · ' + f.name;
   if(id === 'rosa'){
     if(q === 0) return placeShow(eye, f.name, f, `Hello, ${nm}! I grow the roses on Maple Lane. Oh dear, my cat Pirozhok has wandered off again. Could you drive around town and look for her?`,
@@ -6801,6 +6820,7 @@ function showPads(on){
   $('#padB').textContent = scene === 'boat' ? 'HORN' : 'BONK';
   $('#padB').hidden = scene === 'maze' || scene === 'drive';
   $('#padA').hidden = scene === 'maze';      // the maze is just steering
+  if(scene === 'drive' && window.Life) Life.pads();
 }
 function updateHud(){ if(save) $('#pearlN').textContent = save.pearls; }
 
@@ -7919,6 +7939,8 @@ requestAnimationFrame(frame);
 </script>
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
 <script src="house.js"></script>
+<!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
+<script src="townlife.js"></script>
 
 
 </body>

@@ -53,6 +53,25 @@ neighbors on Maple Lane each have a favor to ask (find Mrs. Rosa's cat, bring Gr
 the twins' ball), Mo the mail carrier brings a Russian postcard every day, and every neighbor helped
 counts on the treasure chart. Neighbors' lines are read aloud for younger players.
 
+**A living town** (`townlife.js`, kept apart from `index.html` so a mistake in it cannot stop the game):
+get out of the car and walk, triple jump, or ride a scooter. People stroll, chat, hop out of the way and
+say hello; cars, a bus, a fire truck and an ice cream truck drive the roads; day turns to evening and the
+lamps come on. Cones, boxes and snowmen can be knocked over and always pop back up. Things happen every
+minute or so: carolers, a lost puppy, somebody with a ❗ who needs a hand. **Jobs** (pizza delivery, helping
+Santa) and favors earn kindness stars, and five stars make a parade. The **memory book** keeps every first
+time, and people in town bring those memories up when you talk to them.
+
+From December 1 to January 7 it is **Christmas**: snow, lights, a tree, a manger by the church, and snowballs.
+Until December 31 Santa flies over town, lands on roofs and goes down chimneys (the ones the girls built, if they
+built one), and leaves a present to open each day. To try another date, set `Life.date` in the console.
+
+**The lemonade business:** build a stand on a busy sidewalk, stand behind it and pour. After 12 cups you can
+hire a helper, who sells while you play and is paid by the hour. Pick lemons at the greenhouse, buy them, or
+hire a picker. Choose the price. Each stand has a circle of customers; where circles overlap they turn red,
+because those stands share the same customers. The panel shows money in, lemons, wages, stands and profit.
+One town hour is one minute, and helpers keep working for up to eight hours while the game is closed.
+The numbers are at the top of the LEMONADE section.
+
 **The girls' houses:** two houses on Maple Lane, across from ours, belong to the two divers, one each.
 Drive up and tap 🚪 Go into, or tap our house in the backyard and choose Visit the houses. The owner has
 three tabs. **Build**: pick a room (living room, bedroom, kitchen, bathroom, playroom, hallway) and drag on

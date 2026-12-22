@@ -1069,7 +1069,7 @@ function pick(){
 function drawTop(tg, h, x, y, w, hh, z){
   try{
     var m = cachedHouse(h.kid), H = m.h, F = m.f, cs = Math.min(w/GW, hh/GH), ox = x + (w - cs*GW)/2, oy = y + (hh - cs*GH)/2, col = ROOFS[H.roof], cx, cy, i;
-    tg.fillStyle = '#7cc35a'; tg.fillRect(x - 6*z, y - 6*z, w + 12*z, hh + 12*z);
+    tg.fillStyle = window.Life ? Life.ground('#7cc35a') : '#7cc35a'; tg.fillRect(x - 6*z, y - 6*z, w + 12*z, hh + 12*z);
     tg.fillStyle = 'rgba(0,0,0,.2)';
     for(cy=0; cy<GH; cy++) for(cx=0; cx<GW; cx++) if(room(H, cx, cy)) tg.fillRect(ox + cx*cs + 5*z, oy + cy*cs + 5*z, cs + .5, cs + .5);
     for(cy=0; cy<GH*2; cy++) for(cx=0; cx<GW*2; cx++){
@@ -1087,5 +1087,9 @@ function drawTop(tg, h, x, y, w, hh, z){
   }catch(e){ return false; }
 }
 
-window.House = {open:open, pick:pick, title:title, drawTop:drawTop, kids:KIDS, _s:S, _render:function(){ render(); }, _ui:function(){ ui(); }, _mode:setMode};
+/* where the first chimney she built stands on the town map, so Santa uses the real one */
+function chimAt(h){
+  try{ var c = cachedHouse(h.kid).h.chim[0]; if(!c) return null; var cs = Math.min(h.w/GW, h.h/GH); return [h.x + (h.w - cs*GW)/2 + (c[0] + .5)*cs, h.y + (h.h - cs*GH)/2 + (c[1] + .5)*cs]; }catch(e){ return null; }
+}
+window.House = {chimAt:chimAt, open:open, pick:pick, title:title, drawTop:drawTop, kids:KIDS, _s:S, _render:function(){ render(); }, _ui:function(){ ui(); }, _mode:setMode};
 })();
