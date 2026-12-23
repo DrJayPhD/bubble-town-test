@@ -135,3 +135,17 @@ never sent anywhere.
 
 Open the page in Safari, tap Share, then **Add to Home Screen**. It launches full screen
 with no browser chrome.
+
+## A way out of everything
+
+Every screen that opens over the game shows the same coral **✕ Leave** button in the top left corner,
+and it stays put while the panel scrolls (`EXITS`, `exitUi` and `exitNow` in `index.html`). A new
+screen gets it automatically; add its close button to `EXITS` if closing needs more than going back.
+
+## Missions
+
+⭐ Missions in town (see MISSIONS in `townlife.js`) each hide a little learning, set by the diver's
+difficulty: bus driver (counting), ice cream truck (money), save the cat (adding), paper route by
+bicycle (odd, even, what comes next), cookie mystery (ruling things out) and Russian words (reading).
+A wrong answer gives a hint and costs nothing. Houses on Maple Lane are numbered odd on one side and
+even on the other.

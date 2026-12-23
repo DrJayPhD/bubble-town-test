@@ -235,6 +235,20 @@ table.habits td.hn{text-align:left;white-space:nowrap}
 /* controls show on every device: mouse drags the stick just fine */
 
 [hidden]{display:none !important}
+/* ---------- the way out: always the same coral button in the top left corner ---------- */
+#exitBtn,.chip.out{background:#ff5f92;background:linear-gradient(180deg,#ff8fb3,#f0437a);border:2px solid #fff;color:#fff}
+#exitBtn{position:fixed;left:14px;left:max(14px,env(safe-area-inset-left));top:10px;top:max(10px,env(safe-area-inset-top));z-index:12;
+  font-family:var(--disp);font-weight:700;font-size:20px;line-height:1.1;padding:11px 22px;border-radius:999px;cursor:pointer;box-shadow:0 6px 18px rgba(2,14,26,.55)}
+#exitBtn:active{transform:scale(.95)}
+.layer.hasExit{padding-top:66px;padding-top:calc(max(10px,env(safe-area-inset-top)) + 56px)}
+#lMusic .eyebrow{display:none}
+#lMusic h2{margin-bottom:4px} #lMusic .sub{margin-bottom:8px}
+@media (max-height:740px){#lMusic #muCv{height:22vh} #lMusic #kbd{height:25vh} #lMusic .port{padding-top:14px;padding-bottom:12px}}
+.dwrap .diver{width:100%}
+.dwrap .btn{display:block;width:100%;margin:10px 0 0;padding:13px 8px;font-size:17px}
+#nameIn{display:block;width:100%;max-width:420px;margin:8px auto 14px;font-size:32px;padding:12px;border-radius:18px;user-select:text;-webkit-user-select:text}
+#lName{align-items:flex-start}                             /* the iPad keyboard covers the bottom half */
+#lName .big3{font-size:22px;padding:16px 28px}
 .choice2 .tile{width:100%;font-size:19px;padding:20px 14px}
 .choice2 .tile .big{font-size:46px}
 .choice2 .tile .cost{color:#9fd3e6;font-weight:600;font-size:13px}
@@ -282,6 +296,8 @@ hr.rule{border:0;border-top:1px solid rgba(125,240,255,.18);margin:18px 0}
   .pad.a{right:114px}
   .pad.b{bottom:80px}
   .layer{padding:14px}
+  .layer.hasExit{padding-top:66px}
+  #lMusic #muCv{height:150px} #lMusic #kbd{height:140px}
   #hud{padding:12px 14px 0}
   /* flexbox `gap` is Safari 14.1+, so space these by margin instead */
   .row > *, .piano > *, .dots > *, .swatches > *{margin:0 6px 8px 0}
@@ -405,7 +421,6 @@ canvas,#cv,#pads,#stickz,#pad{touch-action:none}
   <div class="row" id="muOpts" style="margin-bottom:10px"></div>
   <canvas id="muCv"></canvas>
   <div id="kbd"></div>
-  <div class="row end" style="margin-top:12px"><button class="btn ghost" id="muOut" type="button">Leave</button></div>
 </div></div>
 
 <!-- DANCE -->
@@ -487,8 +502,18 @@ canvas,#cv,#pads,#stickz,#pad{touch-action:none}
   <h2 id="plTitle">Town</h2>
   <div class="plHead"><canvas id="plFace" width="240" height="200"></canvas><p class="sub" id="plSay"></p></div>
   <div id="plBody"></div>
-  <div class="row end" style="margin-top:16px"><button class="btn ghost" id="plLeave" type="button">Back to the car</button></div>
+  <div class="row end" style="margin-top:16px"><button class="btn ghost" id="plLeave" type="button">Back to town</button></div>
 </div></div>
+
+<!-- WHAT'S YOUR NAME -->
+<div class="layer" id="lName"><div class="scrim"></div><div class="port" style="text-align:center">
+  <h2 id="nameTitle">What’s your name?</h2>
+  <p class="sub" id="nameSub" style="text-align:center"></p>
+  <div class="row center" style="margin-bottom:8px"><button class="btn pink big3" id="nameSay" type="button">🎤 Say my name</button></div>
+  <input class="namein" id="nameIn" maxlength="14" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="My name">
+  <div class="row center"><button class="btn gold big3" id="nameOk" type="button">✓ That’s me!</button></div>
+</div></div>
+<button id="exitBtn" type="button" hidden>✕ Leave</button>
 
 <!-- RESULT -->
 <div class="layer" id="lResult"><div class="scrim"></div><div class="port" style="text-align:center">
@@ -1829,6 +1854,7 @@ function boatBar(){
   want.push(['sky', B.sky === 'day' ? '🌅 Sunset' : B.sky === 'sunset' ? '🌙 Night' : '☀️ Day']);
   if(B.night) want.push(['stars', '🔭 Look at the stars']);
   want.push(['radio', radioOn >= 0 ? '📻 Next station' : '📻 Radio']);
+  if(!B.crew) want.push(['gohome', '🏠 Go home']);
   want.push(['gps', '🛰 GPS']);
   want.push(['sonar', B.sonar ? '📡 Hide fish finder' : '📡 Fish finder']);
   }
@@ -1867,6 +1893,7 @@ function boatAction(id){
     if(B.sky === 'night' && !sv().starHint){ sv().starHint = 1; toast('🌙 Night! Tap 🔭 to learn the real constellations'); } boatBar(); }
   else if(id === 'stars'){ B.gaze = B.gaze ? null : {az:(B.h + Math.PI/2 + Math.PI*2) % (Math.PI*2), alt:.65, sel:null}; showPads(!B.gaze); boatBar(); }
   else if(id === 'radio'){ radioNext(); boatBar(); }
+  else if(id === 'gohome'){ $('#boatBar').hidden = true; if(radioOn >= 0){ Music.stop(); radioOn = -1; } setSkip(null); persist(); bt = null; fadeTo(()=>yardStart('home')); }
   else if(id === 'gps') gpsMenu();
   else if(id === 'crew'){ const fr = B.crew ? null : Net.friend; B.crewOf = fr ? fr.role : ''; B.crew = !!B.crewOf; B.v = 0; B.throttle = 0; B.goal = null; toast(B.crew ? `You’re aboard! ${friendName()} is steering` : 'Back on your own boat'); boatBar(); }
   else if(id === 'sonar'){ B.sonar = !B.sonar; boatBar(); }
@@ -2766,7 +2793,7 @@ function myPlace(){
 }
 function myState(){
   const pl = myPlace(), me = playerDef(P);
-  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, sc:scene, ov:overlay || '', x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
+  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', sc:scene, ov:overlay || '', x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
     nm:diverName(me), id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
     su:save ? save.suit : 0, ha:save ? save.hair : 0, crew:bt && bt.crewOf ? bt.crewOf : '', talk:Net.holding || Net.open, face:player.face};
 }
@@ -3297,7 +3324,7 @@ function driveAction(id){
   else if(id === 'boat'){ $('#boatBar').hidden = true; dv2 = null; fadeTo(()=>startBoat('harbor')); }
   else if(window.Life) Life.act(id);
 }
-function honk(){ const D = dv2; if(!D || D.t - D.honk < .6) return; D.honk = D.t; Audio_.tone(392, .25, 'square', .06); Audio_.tone(330, .25, 'square', .05, .02); }
+function honk(){ const D = dv2; if(!D || D.t - D.honk < .6) return; D.honk = D.t; if(window.Life && Life.horn()) return; Audio_.tone(392, .25, 'square', .06); Audio_.tone(330, .25, 'square', .05, .02); }
 let fadeT = 0, fadeFn = null;
 function fadeTo(fn){ fadeT = .001; fadeFn = fn; Audio_.sweep(300, 120, .4, 'triangle', .06); }
 function nearRoad(x, y){ let best = 1e9; for(const r of ROADS){ const px = clamp(x, Math.min(r.x1, r.x2), Math.max(r.x1, r.x2)), py = clamp(y, Math.min(r.y1, r.y2), Math.max(r.y1, r.y2)); best = Math.min(best, Math.hypot(x - px, y - py)); }
@@ -3392,7 +3419,7 @@ function drawDrive(t){
   drawTown(g, t, sx, sy, z);
   // the car, with you inside
   if(!(window.Life && Life.drawMe(g, z, t))){
-  carTop(g, VW/2, VH/2, D.a, z, SUITS[save.suit]);
+  if(!(window.Life && Life.myCar(g, z, t))) carTop(g, VW/2, VH/2, D.a, z, SUITS[save.suit]);
   g.save(); g.translate(VW/2, VH/2); g.rotate(D.a); g.fillStyle = '#f7dcc6'; g.beginPath(); g.arc(-4*z, -5*z, 5*z, 0, 7); g.fill(); g.fillStyle = HAIRS[save.hair]; g.beginPath(); g.arc(-6*z, -5*z, 5*z, 0, 7); g.fill(); g.restore();
   }
   if(window.Life) Life.sky(g, t, sx, sy, z);
@@ -6800,7 +6827,36 @@ function openLayer(id){
   $$('.layer').forEach(l=>l.classList.remove('on'));
   if(id){ $('#'+id).classList.add('on'); overlay = id; showPads(false); }
   else { overlay = null; showPads(padScene() && !$('#hud').hidden); }
+  exitUi();
 }
+/* ---- the way out ----
+   Every screen that opens over the game gets the same button in the same corner, and it stays put
+   however far the panel scrolls. Not on the title (nowhere to go), the results (one button, "Keep
+   going") or the house, which has its own bar with the same coral button. */
+const EXITS = {lHome:'homeClose', lWord:'wordOut', lDance:'danceOut', lDraw:'drawOut', lDock:'dockOut', lChart:'chartClose', lPin:'pinCancel', lPlace:'plLeave'};
+const NO_EXIT = ['lTitle', 'lResult', 'lHouse'];
+function exitUi(){
+  const on = !!overlay && NO_EXIT.indexOf(overlay) < 0;
+  $('#exitBtn').hidden = !on;
+  $('#exitBtn').textContent = overlay === 'lName' ? '✕ Not now' : '✕ Leave';
+  if(on) $('#'+overlay).classList.add('hasExit');
+}
+function exitNow(){
+  if(!overlay || NO_EXIT.indexOf(overlay) >= 0) return;
+  try{ Audio_.blip(500); }catch(e){}
+  try{ speechSynthesis.cancel(); }catch(e){}
+  if(overlay === 'lMusic') leaveMusic();
+  else if(overlay === 'lName') nameDone(false);
+  else if(overlay === 'lChoice'){
+    // after the dig (or out of puff in the tunnels) there is nothing behind the question, so go back to the backyard
+    if(scene === 'tunnel' || (scene === 'yard' && yard && yard.phase === 'reveal')) yardStart('back');
+    else { openLayer(null); showHud(true); }
+  }
+  else if(EXITS[overlay]) $('#'+EXITS[overlay]).click();
+  else { openLayer(null); showHud(true); }
+}
+$('#exitBtn').onclick = exitNow;
+addEventListener('keydown', e=>{ if(e.key === 'Escape') exitNow(); });
 const padScene = ()=>scene === 'ocean' || scene === 'run' || scene === 'tunnel' || scene === 'maze' || scene === 'boat' || scene === 'drive';
 function showHud(on){
   $('#hud').hidden = !on;
@@ -6808,8 +6864,9 @@ function showHud(on){
   $('#toast').style.top = scene === 'yard' ? '24%' : '';   // keep clear of the dig prompt
   $('#chipUp').hidden = scene !== 'ocean';
   $('#chipChart').hidden = scene === 'blocks' || scene === 'show' || scene === 'run';   // not mid-game
-  $('#chipBack').textContent = scene === 'yard' ? '‹ Divers' : scene === 'tunnel' ? '‹ Backyard'
-    : scene === 'run' || scene === 'blocks' ? '‹ Leave' : scene === 'maze' ? '‹ Tunnels' : scene === 'boat' ? '⤓ Dive' : scene === 'drive' ? '🏠 Go home' : '🏠 Home';
+  $('#chipBack').className = 'chip' + (['tunnel', 'run', 'blocks', 'maze', 'show'].indexOf(scene) >= 0 ? ' out' : '');
+  $('#chipBack').textContent = scene === 'yard' ? '‹ Divers' : scene === 'tunnel' ? '✕ Leave'
+    : scene === 'run' || scene === 'blocks' || scene === 'show' || scene === 'maze' ? '✕ Leave' : scene === 'boat' ? '⤓ Dive' : scene === 'drive' ? '🏠 Go home' : '🏠 Home';
   showPads(on && padScene()); updateHud();
 }
 function showPads(on){
@@ -6828,6 +6885,7 @@ $('#chipPearls').onclick = ()=>{ if(scene==='ocean') openHome(); };
 $('#chipBack').onclick = ()=>{
   if(scene === 'run'){ run = null; leaveDome(); }
   else if(scene === 'blocks') leaveBlocks();
+  else if(scene === 'show'){ dance = null; leaveDome(); }
   else if(scene === 'maze') mazeExit();
   else if(scene === 'boat') boatDive();
   else if(scene === 'drive'){ $('#boatBar').hidden = true; dv2 = null; fadeTo(()=>yardStart('home')); }
@@ -7399,7 +7457,8 @@ async function startPianoMic(){
     Audio_.init(); const ac = Audio_.ac;
     const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
     const src = ac.createMediaStreamSource(stream), an = ac.createAnalyser(); an.fftSize = 2048; src.connect(an);
-    const buf = new Float32Array(an.fftSize); pmic = {an};
+    const buf = new Float32Array(an.fftSize); pmic = {an, stream};
+    if(!mu){ leaveMic(stream); return; }                   // she left while the iPad was asking
     mu.mic = true;
     let lastP = -1, stable = 0, cool = 0;
     (function listen(){
@@ -7415,6 +7474,7 @@ async function startPianoMic(){
     toast('Listening! Play your piano.');
   }catch(e){ toast('The microphone is not available here'); }
 }
+function leaveMic(st){ try{ st.getTracks().forEach(t=>t.stop()); }catch(e){} pmic = null; }
 function micPitch(b, sr){
   let rms = 0; for(let i=0; i<b.length; i++) rms += b[i]*b[i]; rms = Math.sqrt(rms/b.length);
   if(rms < 0.012) return 0;
@@ -7429,7 +7489,11 @@ function micPitch(b, sr){
   }
   return 0;
 }
-$('#muOut').onclick = ()=>{ mu = null; leaveDome(); };
+function leaveMusic(){
+  mu = null;
+  if(pmic){ try{ pmic.stream.getTracks().forEach(t=>t.stop()); }catch(e){} pmic = null; }   // the microphone goes off when she leaves
+  leaveDome();
+}
 addEventListener('keydown', e=>{
   if(overlay !== 'lMusic' || !mu) return;
   const map = 'awsedftgyhujk';                  // a computer keyboard as a piano: a=C, w=C#, s=D …
@@ -7822,23 +7886,7 @@ function buildTitle(){
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = diverName(d);
     const pen = document.createElement('span');
     pen.textContent = ' ✎'; pen.className = 'pen'; pen.title = 'Name this diver';
-    pen.onclick = ev=>{
-      ev.stopPropagation();
-      const inp = document.createElement('input');
-      inp.className = 'namein'; inp.value = diverName(d); inp.maxLength = 14;
-      const commit = ()=>{
-        const v = inp.value.trim();
-        try{
-          if(v) localStorage.setItem('bubbletown.name.'+d.id, v);
-          else localStorage.removeItem('bubbletown.name.'+d.id);
-        }catch(e){}
-        buildTitle();
-      };
-      inp.onkeydown = k=>{ if(k.key === 'Enter'){ k.preventDefault(); inp.blur(); } };
-      inp.onblur = commit;
-      inp.onclick = e2=>e2.stopPropagation();
-      nm.textContent = ''; nm.appendChild(inp); inp.focus(); inp.select();
-    };
+    pen.onclick = ev=>{ ev.stopPropagation(); askName(d); };
     nm.appendChild(pen);
     const mt = document.createElement('div'); mt.className = 'meta';
     mt.innerHTML = `${d.age}<br>${s.introDone ? `🫧 ${s.pearls} pearls · ${s.words.length}/${Object.keys(LOCKED).length} doors` : d.blurb}`;
@@ -7849,11 +7897,58 @@ function buildTitle(){
         const c2 = prompt('Playing with friends? Type the family code from their iPad (in their Home dome). Leave it empty to play on your own.');
         if(c2 && c2.trim()) try{ localStorage.setItem('bubbletown.family', c2.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)); }catch(e){}
       }
+      // the first time, ask who she is; after that only if she taps the button
+      if(!d.look && !hasName(d) && !askedName(d)){ askName(d, ()=>startProfile(d.id)); return; }
       startProfile(d.id);
     };
-    box.appendChild(card);
+    const wrap = document.createElement('div'); wrap.className = 'dwrap'; wrap.appendChild(card);
+    if(!d.look && !hasName(d)){ const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'btn gold'; nb.textContent = '✏️ What’s your name?'; nb.onclick = ()=>askName(d); wrap.appendChild(nb); }
+    box.appendChild(wrap);
   });
 }
+/* ---- "What's your name?" ----
+   She can say it or type it. Saying it uses the browser's own speech recognition where there is any;
+   older iPads have none, so there the button is hidden and the keyboard's microphone does the job. */
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let nameFor = null, nameThen = null, nameRec = null;
+function hasName(d){ try{ return !!localStorage.getItem('bubbletown.name.' + d.id); }catch(e){ return false; } }
+function askedName(d){ try{ return !!localStorage.getItem('bubbletown.asked.' + d.id); }catch(e){ return true; } }
+function tidyName(txt){
+  let s = String(txt || '').replace(/[.,!?"]/g, ' ').trim(), was = '';
+  while(s !== was){ was = s; s = s.replace(/^(hi|hello|hey|um|my name is|my name's|my name’s|name is|i am|i'm|i’m|it's|it’s|it is|call me|this is)\s+/i, ''); }
+  s = s.split(/\s+/)[0] || '';
+  return (s.charAt(0).toUpperCase() + s.slice(1)).slice(0, 14);
+}
+const NAME_KEYS = 'Tap the box, then tap the 🎤 on the keyboard and say your name. Or type it!';
+function askName(d, then){
+  nameFor = d; nameThen = then || null;
+  $('#nameIn').value = hasName(d) ? diverName(d) : '';
+  $('#nameSay').hidden = !Speech; $('#nameSay').textContent = '🎤 Say my name';
+  $('#nameSub').textContent = Speech ? 'Tap the microphone and say it, or type it in the box.' : NAME_KEYS;
+  openLayer('lName');
+}
+function nameDone(keep){
+  const d = nameFor, then = nameThen; if(!d) return;
+  if(nameRec){ try{ nameRec.abort(); }catch(e){} nameRec = null; }
+  const v = $('#nameIn').value.trim().slice(0, 14);
+  if(keep && !v){ $('#nameSub').textContent = 'Say or type your name first. Or tap Not now.'; Audio_.nope(); return; }
+  try{ if(keep) localStorage.setItem('bubbletown.name.' + d.id, v); localStorage.setItem('bubbletown.asked.' + d.id, '1'); }catch(e){}
+  nameFor = nameThen = null; $('#nameIn').blur(); buildTitle(); openLayer('lTitle');
+  if(then) then();
+}
+$('#nameOk').onclick = ()=>nameDone(true);
+$('#nameIn').onkeydown = k=>{ k.stopPropagation(); if(k.key === 'Enter'){ k.preventDefault(); nameDone(true); } };
+$('#nameSay').onclick = ()=>{
+  if(!Speech || nameRec) return;
+  let rec, heard = false; try{ rec = nameRec = new Speech(); }catch(e){ $('#nameSay').hidden = true; $('#nameSub').textContent = NAME_KEYS; return; }
+  rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
+  const over = msg=>{ if(nameRec !== rec) return; nameRec = null; $('#nameSay').textContent = '🎤 Say it again'; if(msg) $('#nameSub').textContent = msg; };
+  rec.onresult = e=>{ const n = tidyName(e.results[0][0].transcript); if(!n) return; heard = true; $('#nameIn').value = n; over('Is that right? You can fix the letters in the box.'); };
+  rec.onerror = ()=>over(NAME_KEYS);
+  rec.onend = ()=>{ if(!heard) over('I didn’t hear it. Try again, or type it in the box.'); };
+  $('#nameSay').textContent = '👂 Listening…';
+  try{ rec.start(); }catch(e){ over(NAME_KEYS); }
+};
 $('#btnWipe').onclick = ()=>{
   const which = prompt('Erase which player and start over? Type 1, 2, papa, mama or friend');
   if(!which) return;
@@ -7938,9 +8033,9 @@ function step(){
 requestAnimationFrame(frame);
 </script>
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
-<script src="house.js"></script>
+<script src="house.js?v=2"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
-<script src="townlife.js"></script>
+<script src="townlife.js?v=2"></script>
 
 
 </body>

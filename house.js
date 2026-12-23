@@ -697,6 +697,7 @@ function playFx(){
 /* ---- cards over the house: cooking, books, the TV ---- */
 function openCard(title){
   var c = el.card; c.innerHTML = ''; c.style.display = 'block'; PL.card = true;
+  var x = mk('button', 'hzb hzOut', '✕', c); x.setAttribute('aria-label', 'Close'); x.style.cssText = 'float:right;margin:0 0 6px 10px'; tap(x, function(){ closeCard(); render(); });
   if(title) mk('div', 'hzCt', title, c);
   return c;
 }
@@ -817,6 +818,7 @@ var CSS = '#lHouse{padding:0}' +
   '.hzb.sel{border-color:#ffd479;background:rgba(255,212,121,.28);color:#fff}' +
   '.hzb.big{font-size:15px;padding:9px 14px}' +
   '.hzb.gold{background:#ffc94f;border-color:#ffe9b4;color:#04121f}' +
+  '.hzb.hzOut{background:#f0437a;border-color:#fff;color:#fff;font-size:18px;padding:9px 16px}' +
   '.hzb[disabled]{opacity:.35}' +
   '.hzi{width:78px;padding:4px 2px 5px;font-size:11px;text-align:center;white-space:normal;background:rgba(255,255,255,.9);color:#04121f;border-color:rgba(4,28,46,.25)}' +
   '.hzi.sel{background:#fff3cf;color:#04121f;border-color:#ff9a00;box-shadow:0 0 0 2px #ffb300}' +
@@ -850,7 +852,7 @@ function ensureDom(){
   el.tabs = mk('div', '', '', top); el.tabs.id = 'hzTabs';
   el.undo = mk('button', 'hzb', '↩ Undo', top); tap(el.undo, undo);
   var rl = mk('button', 'hzb big', '⟲ Turn', top); tap(rl, function(){ S.rot = (S.rot + 1) % 4; render(); });
-  var cl = mk('button', 'hzb big gold', '✓ Done', top); tap(cl, close);
+  var cl = mk('button', 'hzb big hzOut', '✕ Leave', null); top.insertBefore(cl, top.firstChild); tap(cl, close);
   var stage = mk('div', '', '', W); stage.id = 'hzStage';
   cv = mk('canvas', '', '', stage); cv.id = 'hzCv';
   el.hint = mk('div', '', '', stage); el.hint.id = 'hzHint';

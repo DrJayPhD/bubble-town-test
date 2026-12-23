@@ -1,7 +1,8 @@
 /* ============================================================
    Bubble Town: a town that is alive.
 
-   Get out of the car and walk, jump three times, ride a scooter.
+   Get out of the car and walk, jump three times, ride a bicycle or a
+   scooter. Take on missions with a bit of learning in them (MISSIONS).
    People stroll, chat and remember what you did. Cars drive the
    roads. Things happen: carolers, a fire truck, a lost puppy, a
    parade when the town has five kindness stars.
@@ -34,7 +35,7 @@ function dark(){ var c = clock; return c < .2 ? 1 : c < .28 ? 1 - (c - .2)/.08 :
 /* ---------------- what is saved ---------------- */
 function lf(){
   var T = town(), L = T.life = T.life || {};
-  L.mem = L.mem || []; L.stars = L.stars || 0; L.fav = L.fav || {}; L.orn = L.orn || {d:'', g:[]}; L.gift = L.gift || {}; L.jobs = L.jobs || 0;
+  L.mem = L.mem || []; L.stars = L.stars || 0; L.fav = L.fav || {}; L.orn = L.orn || {d:'', g:[]}; L.gift = L.gift || {}; L.jobs = L.jobs || 0; L.done = L.done || {};
   return L;
 }
 function dirty(){ if(!dirtyT) dirtyT = 3; }
@@ -61,7 +62,14 @@ var SAY = {
   stand3:'Three stands! You are a lemonade queen.',
   orn:'You found every single one up in the air? You must jump so high!',
   ice:'I saw you at the ice cream truck. Yum!',
-  stranger:'You are so kind to people. I noticed.'
+  stranger:'You are so kind to people. I noticed.',
+  bike:'I saw you ride by on your bicycle. So fast!',
+  bus:'You drove the school bus! And you counted every single child.',
+  cones:'You sold ice cream from the truck. You are so good with money!',
+  fire:'You are the one who helped the firefighters save the cat!',
+  paper:'My newspaper came right to my door. Was that you on the bicycle?',
+  hunt:'I heard you can read Russian words. Молодец! That means well done.',
+  detective:'You solved the cookie mystery! What a clever detective.'
 };
 function remember(k, ic, text){
   var L = lf(), i; for(i=0; i<L.mem.length; i++) if(L.mem[i].k === k) return false;
@@ -137,6 +145,7 @@ function makePed(i){
     hatC:SHIRT[(i*7 + 5) % SHIRT.length], kid:i % 3 === 0, beanie:i % 4 !== 1, dog:i % 9 === 4, gift:i % 6 === 2, glasses:i % 7 === 3 ? 1 : 0,
     o:(i % 2 ? 1 : -1)*(51 + (i % 3)*4), sp:30 + (i*13 % 22), ph:i*.7, st:'walk', t:0, h:0, vh:0, dirx:1, i:i};
   if(a.kid) a.sp += 12;
+  if(i % 8 === 5){ a.bike = 1; a.dog = a.gift = false; a.sp = 88; a.bikeC = SHIRT[(i + 3) % SHIRT.length]; }       // some people are out on bicycles
   placeOn(a); return a;
 }
 function goTo(p, x, y, sp, dt){
@@ -178,7 +187,15 @@ function person(g, x, y, z, f, o){
   var s = z*(f.kid ? .95 : 1.2), h = (o.h || 0)*z, sw = o.mv ? Math.sin((o.ph || 0)*11) : 0, xm = holiday();
   g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y, 9*s/(1 + h*.012), 4*s/(1 + h*.012), 0, 0, 7); g.fill();
   g.save(); g.translate(x, y - h); g.scale(s*(o.dir < 0 ? -1 : 1), s);
-  if(o.scoot){ g.strokeStyle = '#4a78c2'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-11, -2); g.lineTo(9, -2); g.lineTo(11, -20); g.lineTo(7, -20); g.stroke(); g.fillStyle = '#222'; g.beginPath(); g.arc(-10, -1, 3, 0, 7); g.arc(10, -1, 3, 0, 7); g.fill(); }
+  if(o.ride === 'bike'){                                        // a bicycle, seen from the side
+    var w = (o.ph || 0)*(o.mv ? 9 : 0), k;
+    g.strokeStyle = '#2a2f38'; g.lineWidth = 1.8; g.beginPath(); g.arc(-11, -7, 7, 0, 7); g.moveTo(18, -7); g.arc(11, -7, 7, 0, 7); g.stroke();
+    g.strokeStyle = 'rgba(210,220,230,.9)'; g.lineWidth = .7; g.beginPath(); for(k=0; k<3; k++){ var cx = Math.cos(w + k*1.05)*6.4, cy = Math.sin(w + k*1.05)*6.4; g.moveTo(-11 - cx, -7 - cy); g.lineTo(-11 + cx, -7 + cy); g.moveTo(11 - cx, -7 - cy); g.lineTo(11 + cx, -7 + cy); } g.stroke();
+    g.strokeStyle = f.bikeC || '#ff4d6d'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-11, -7); g.lineTo(-1, -7); g.lineTo(8, -17); g.lineTo(-5, -17); g.lineTo(-11, -7); g.moveTo(-1, -7); g.lineTo(-6, -20); g.moveTo(11, -7); g.lineTo(7, -23); g.lineTo(11, -25); g.stroke();
+    g.fillStyle = '#2a2f38'; g.fillRect(-10, -21.5, 8, 2.4);
+    g.translate(-3, -12); sw = o.mv ? Math.sin(w) : .3;
+  }
+  if(o.ride === 'scoot'){ g.strokeStyle = '#4a78c2'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-11, -2); g.lineTo(9, -2); g.lineTo(11, -20); g.lineTo(7, -20); g.stroke(); g.fillStyle = '#222'; g.beginPath(); g.arc(-10, -1, 3, 0, 7); g.arc(10, -1, 3, 0, 7); g.fill(); }
   g.fillStyle = '#3b4663'; g.fillRect(-4.5 + sw*1.6, -9, 3.6, 9 - Math.max(0, sw)*2); g.fillRect(1 - sw*1.6, -9, 3.6, 9 - Math.max(0, -sw)*2);
   if(f.style === 'long' || f.style === 'bob'){ g.fillStyle = f.hair; roundRect(g, -8, -35, 16, f.style === 'long' ? 19 : 14, 6); g.fill(); }
   if(f.style === 'pony'){ g.fillStyle = f.hair; g.beginPath(); g.ellipse(-8, -25 + Math.abs(sw), 3, 7, .3, 0, 7); g.fill(); }
@@ -303,6 +320,10 @@ function getOut(){
   D.v = 0; D.auto = D.goal = null; pads(); Audio_.thud(); remember('walk', '👟', 'I got out of the car and explored the town');
   if(!lf().hint){ lf().hint = 1; toast('Tap JUMP three times for a triple jump!'); }
 }
+function mount(k){
+  var F = dv2.foot; if(!F) return; F.ride = k; pads(); Audio_.pop();
+  if(k === 'bike'){ bell(); toast('🚲 Ring ring! Off you go'); remember('bike', '🚲', 'I rode my bicycle around town'); }
+}
 function getIn(){ var D = dv2, c = D.foot.car; D.x = c.x; D.y = c.y; D.a = c.a; D.foot = null; D.v = 0; D.auto = D.goal = null; pads(); Audio_.thud(); }
 function callCar(){
   var D = dv2, c = D.foot.car, best = null, bd = 1e9;
@@ -312,14 +333,14 @@ function callCar(){
 function footTick(dt){
   var D = dv2, F = D && D.foot; if(!F) return false;
   D.t += dt; F.ph += dt; D.door = lerp(D.door, dist(D.x, D.y, 570, 420) < 120 ? 1 : 0, Math.min(1, dt*3));
-  var v = stickVec(), m = Math.hypot(v.x, v.y), top = F.scoot ? 290 : 170, want = null, sp = 0;
+  var v = stickVec(), m = Math.hypot(v.x, v.y), top = F.ride === 'bike' ? 340 : F.ride ? 290 : 170, want = null, sp = 0;
   if(D.work === undefined){
     if(m > .2){ want = Math.atan2(v.y, v.x); sp = Math.min(1, m)*top; D.auto = D.goal = null; }
     else if(D.goal){ if(dist(D.goal.x, D.goal.y, D.x, D.y) < 10) D.goal = null; else { want = Math.atan2(D.goal.y - D.y, D.goal.x - D.x); sp = top; } }
     else if(D.auto){ var p = D.auto[D.ai]; if(!p || dist(p[0], p[1], D.x, D.y) < 14){ D.ai++; if(D.ai >= D.auto.length) D.auto = null; } else { want = Math.atan2(p[1] - D.y, p[0] - D.x); sp = top; } }
   }
   if(want !== null) D.a = want;
-  D.v = lerp(D.v, sp, Math.min(1, dt*10)); if(D.v < 4 && !sp) D.v = 0;
+  D.v = lerp(D.v, sp, Math.min(1, dt*(F.ride === 'bike' ? 4 : 10))); if(D.v < 4 && !sp) D.v = 0;      // a bicycle rolls a little
   if(D.v){
     var nx = clamp(D.x + Math.cos(D.a)*D.v*dt, 20, TOWN.w - 20), ny = clamp(D.y + Math.sin(D.a)*D.v*dt, 20, 1490), hit = 0;
     if(!inSolid(nx, D.y, 5)) D.x = nx; else hit++; if(!inSolid(D.x, ny, 5)) D.y = ny; else hit++;
@@ -335,8 +356,13 @@ function jump(){
   var D = dv2, F = D.foot; if(F.j >= 3) return; F.j++; F.vh = [0, 230, 230, 300][F.j]; if(!F.h) F.h = .1;
   Audio_.sweep(260 + F.j*110, 520 + F.j*200, .16, 'sine', .1); if(F.j === 3){ toast('TRIPLE JUMP!'); puff(D.x, D.y, 18, PARTY, F.h); Audio_.sparkle(); }
 }
+function bell(){
+  Audio_.tone(1568, .25, 'sine', .09); Audio_.tone(1568, .3, 'sine', .09, .16);
+  peds.forEach(function(p){ if(!p.home && !p.hide && p.st === 'walk' && dist(p.x, p.y, dv2.x, dv2.y) < 150){ p.wave = 1.6; say(p, pick(['Hi!', 'Nice bike!', 'Ring ring!']), 1.6); } });
+}
 function throwIt(){
   var D = dv2, F = D.foot; if(D.work !== undefined || F.cool > D.t) return; F.cool = D.t + .3;
+  if(F.ride === 'bike') return bell();
   if(!holiday()){ puff(D.x, D.y, 16, '#ff6f9c'); Audio_.bonk(); items.forEach(function(o){ if(dist(o.x, o.y, D.x, D.y) < 80) kick(o, Math.atan2(o.y - D.y, o.x - D.x), 240); }); return; }
   // aim a little at whoever is in front, so small hands hit things too
   var a = D.a, bd = 260; peds.concat(items).forEach(function(o){ if(o.home) return; var d = dist(o.x, o.y, D.x, D.y), b = Math.atan2(o.y - D.y, o.x - D.x); if(d < bd && Math.abs(wrapA(b - D.a)) < .6){ bd = d; a = b; } });
@@ -426,7 +452,7 @@ function startEvent(){
   if(k === 'carol'){ ev = {k:k, t:0, life:55, m:0}; toast(holiday() ? '🎶 Carolers are singing at the church!' : '🎶 The choir is singing at the church!'); }
   else if(k === 'fire' || k === 'ice'){ var c = makeCar(1, k); c.top = k === 'fire' ? 190 : 70; for(var i=0; i<20 && seen(c.x, c.y, 80); i++) placeOn(c); cars.push(c); ev = {k:k, t:0, life:k === 'fire' ? 30 : 70, c:c, m:0}; toast(k === 'fire' ? '🚒 The fire truck is going to rescue a cat!' : '🍦 The ice cream truck is in town!'); }
   else { var s = pick([[1700, 1100], [300, 980], [900, 960], [2220, 1300], [700, 860]]); dog = {x:s[0], y:s[1], hx:s[0], hy:s[1], tx:s[0], ty:s[1], follow:0, d:1}; ev = {k:k, t:0, life:5};
-    startJob({n:'Find the puppy', ic:'🐶', pay:12, mem:['puppy', '🐶', 'I found a lost puppy'], steps:[{at:function(){ return [dog.x, dog.y]; }, r:44, ic:'🐶', txt:'A puppy is lost! Follow the arrow', done:function(){ dog.follow = 1; Audio_.chirp(); }}, {x:335, y:470, r:80, ic:'🏠', txt:'Take him home to the Kim twins on Maple Lane'}], end:function(){ dog = null; }}); }
+    startJob({n:'Find the puppy', ic:'🐶', pay:12, mem:['puppy', '🐶', 'I found a lost puppy'], steps:[{at:function(){ return [dog.x, dog.y]; }, r:44, ic:'🐶', txt:'A puppy is lost! Follow the arrow', done:function(){ dog.follow = 1; Audio_.chirp(); }}, {x:335, y:470, r:80, ic:'🏠', txt:'Take him home to the Kim twins on Maple Lane'}], end:function(){ dog = null; }, quit:function(){ dog = null; }}); }
 }
 function eventTick(dt){
   var D = dv2; evT -= dt; if(evT <= 0 && !parade){ evT = 55 + Math.random()*35; if(!ev) startEvent(); }
@@ -449,30 +475,131 @@ function startParade(){
 }
 
 /* ---------------- jobs and errands ---------------- */
-function startJob(j){ job = j; j.i = 0; toast(j.ic + ' ' + j.steps[0].txt); }
+/* A job is a list of steps. A step has a place to go to (x, y), a question (q), or both: the
+   question waits until you get there. Wrong answers cost nothing; you just try again. */
+function startJob(j){ job = j; j.i = 0; j.wait = .9; j.skip = 0; if(j.veh) drive(j.veh); toast(j.ic + ' ' + (j.steps[0].txt || j.n)); }
 function stepAt(){ var s = job.steps[job.i]; return s.at ? s.at() : [s.x, s.y]; }
-function jobTick(){
-  if(!job) return; var s = job.steps[job.i], a = stepAt(), D = dv2;
-  if(dist(a[0], a[1], D.x, D.y) > (s.r || 75) || Math.abs(D.v) > 240) return;
-  if(s.done) s.done(); job.i++;
-  if(job.i < job.steps.length){ Audio_.good(); puff(D.x, D.y, 12, PARTY); toast(job.steps[job.i].ic + ' ' + job.steps[job.i].txt); return; }
-  var j = job; job = null; if(j.end) j.end(); lf().jobs++; pay(j.pay); if(j.coins) biz().coins += j.coins; Audio_.great(); puff(D.x, D.y, 30, PARTY, 20);
+function jobTick(dt){
+  if(!job) return; var s = job.steps[job.i], D = dv2;
+  if(s.at || s.x){ var a = stepAt(); if(dist(a[0], a[1], D.x, D.y) > (s.r || 75) || Math.abs(D.v) > 240) return; }
+  if(s.q){ job.wait -= dt; if(job.wait <= 0 && !job.skip && !overlay) openQ(); return; }
+  jobNext();
+}
+function jobNext(){
+  var s = job.steps[job.i], D = dv2; if(s.done) s.done(); job.i++; job.wait = .5; job.skip = 0;
+  if(job.i < job.steps.length){ Audio_.good(); puff(D.x, D.y, 12, PARTY); var n = job.steps[job.i]; if(n.txt) toast(n.ic + ' ' + n.txt); return; }
+  var j = job; job = null; if(j.end) j.end(); if(j.veh) D.veh = null; lf().jobs++; if(j.id) lf().done[j.id] = (lf().done[j.id] || 0) + 1; pay(j.pay); if(j.coins) biz().coins += j.coins; Audio_.great(); puff(D.x, D.y, 30, PARTY, 20);
   toast('💛 ' + (j.thanks || 'You did it!') + ' +' + j.pay + ' 🫧' + (j.coins ? ' +' + j.coins + ' 💰' : '')); if(j.mem) remember(j.mem[0], j.mem[1], j.mem[2]); star();
 }
+function stopJob(){ var j = job; if(!j) return; job = null; if(j.quit) j.quit(); if(j.ped) freePed(j.ped); if(j.veh) dv2.veh = null; }
+function openQ(){
+  var j = job, q = j.steps[j.i].q; D_stop(); j.skip = 1;                         // leaving the question keeps the mission: a button brings it back
+  placeShow(j.ic + ' ' + j.n, q.t, q.who || null, q.say, function(b){
+    if(q.pic){ var p = el('div', 'wordpic', q.pic); p.style.fontSize = q.ps || '40px'; b.appendChild(p); }
+    if(q.ru) plBtn(b, '🔊 Hear it', function(){ Audio_.say(q.ru); }, 'ghost');
+    var grid = el('div', 'grid3'), hint = el('p', 'note'); hint.style.fontSize = '17px'; hint.style.color = '#ffd479'; b.appendChild(grid); b.appendChild(hint);
+    q.c.forEach(function(c, k){ var t = el('div', 'tile'); big(t, String(c.ic === undefined ? c.t : c.ic)); if(c.ic !== undefined) t.appendChild(document.createTextNode(c.t));
+      t.onclick = function(){ if(job !== j || t.used) return;
+        if(k === q.ok){ t.used = 1; t.className = 'tile sel'; Audio_.good(); hint.textContent = '⭐ ' + (q.yes || 'Yes! That is right.'); setTimeout(function(){ if(job !== j || !dv2) return; if(overlay === 'lPlace') placeLeave(); jobNext(); }, 1300); [].forEach.call(grid.children, function(x){ x.used = 1; }); }
+        else { t.used = 1; t.style.opacity = .35; Audio_.nope(); hint.textContent = '💡 ' + q.hint; sayEn(q.hint); } };
+      grid.appendChild(t); });
+  });
+  if(q.ru) setTimeout(function(){ if(overlay === 'lPlace') Audio_.say(q.ru); }, 1500);
+}
+function D_stop(){ var D = dv2; D.v = 0; D.auto = D.goal = null; }
+/* get into something else to drive; the car changes into it and back again */
+function drive(k){
+  var D = dv2; if(D.foot){ D.foot.ride = ''; callCar(); getIn(); } D.veh = k; puff(D.x, D.y, 20, '#fff'); if(k) horn(); $q('#boatBar').dataset.key = '';
+}
+function $q(x){ return document.querySelector(x); }
 function door(i){ var h = TOWN_HOUSES[i]; return {x:h.x + h.w/2, y:500}; }
+var HOUSE_NO = [3, 1, 5, 7, 2, 4, 6];
+function doorNo(n){ return door(HOUSE_NO.indexOf(n)); }
 function someDoors(n){ var a = TOWN_HOUSES.map(function(h, i){ return i; }).sort(function(){ return Math.random() - .5; }); return a.slice(0, n).map(door); }
 function pizza(){ var ds = someDoors(3); startJob({n:'Pizza delivery', ic:'🍕', pay:10, coins:9, thanks:'Hot and yummy!', mem:['pizza', '🍕', 'I delivered pizza all over town'],
   steps:[{x:2095, y:800, ic:'🛒', txt:'Pick up 3 pizzas at the grocery store'}].concat(ds.map(function(d, i){ return {x:d.x, y:d.y, ic:'🍕', txt:['First', 'Second', 'Last'][i] + ' pizza: follow the arrow to the house'}; }))}); }
 function helpSanta(){ var ds = someDoors(2), sp = [[1500, 1185], [700, 1215], [1215, 620], [1950, 1000], [1480, 815]].sort(function(){ return Math.random() - .5; });
   startJob({n:'Help Santa', ic:'🎁', pay:15, thanks:'Santa says thank you!', mem:['helpsanta', '🎁', 'I helped Santa deliver lost presents'], steps:[{x:sp[0][0], y:sp[0][1], r:50, ic:'🎁', txt:'A present fell off the sleigh! Go and get it'}, {x:ds[0].x, y:ds[0].y, ic:'🏠', txt:'Take it to this house'}, {x:sp[1][0], y:sp[1][1], r:50, ic:'🎁', txt:'There is one more! Get it'}, {x:ds[1].x, y:ds[1].y, ic:'🏠', txt:'Take it to this house'}]}); }
 function jobsMenu(){
-  if(job) return placeShow('💼 Jobs', job.ic + ' ' + job.n, null, job.steps[job.i].txt + '.', function(b){ plBtn(b, '✖ Stop this job', function(){ if(job.end) job.end(); if(job.ped) freePed(job.ped); job = null; placeLeave(); }, 'ghost'); });
-  placeShow('💼 Jobs', 'What would you like to do?', null, 'Every job helps somebody. Five kindness stars and the town has a parade!', function(b){
+  if(job) return placeShow('⭐ Missions', job.ic + ' ' + job.n, null, (job.steps[job.i].txt || 'There is a question waiting for you') + '.', function(b){ if(job.steps[job.i].q && !job.steps[job.i].x) plBtn(b, '❓ Go to the question', function(){ placeLeave(); openQ(); }); plBtn(b, '✖ Stop this mission', function(){ stopJob(); placeLeave(); }, 'ghost'); });
+  placeShow('⭐ Missions', 'What would you like to do?', null, 'Every mission helps somebody. Five kindness stars and the town has a parade!', function(b){
     var grid = el('div', 'grid3'); b.appendChild(grid);
     function add(ic, t, s, fn){ var c = el('div', 'tile'); big(c, ic); c.appendChild(document.createTextNode(t)); sub(c, s); c.onclick = function(){ placeLeave(); fn(); }; grid.appendChild(c); }
+    function m(id, ic, t, s, fn){ var n = lf().done[id]; add(ic, t, (n ? '⭐ done ' + n + (n === 1 ? ' time' : ' times') : s), fn); }
+    m('bus', '🚌', 'Bus driver', 'Drive the bus and count', busJob); m('cones', '🍦', 'Ice cream truck', 'Sell cones, count money', coneJob);
+    m('fire', '🚒', 'Save the cat', 'Drive the fire truck', fireJob); m('paper', '🚲', 'Paper route', 'Ride and find numbers', paperJob);
+    m('detective', '🔍', 'Cookie mystery', 'Find the clues', detectiveJob); m('hunt', '🔤', 'Russian words', 'Read and find the place', huntJob);
     add('🍕', 'Pizza delivery', '10 pearls and 9 coins', pizza); if(santaTime()) add('🎁', 'Help Santa', '15 pearls', helpSanta);
+    b.appendChild(el('p', 'eyebrow', 'Just for fun: what do you want to drive?')); var g2 = el('div', 'grid3'); b.appendChild(g2);
+    [['', '🚗', 'My car'], ['bus', '🚌', 'Bus'], ['fire', '🚒', 'Fire truck'], ['ice', '🍦', 'Ice cream truck']].forEach(function(v){ var c = el('div', 'tile' + ((dv2.veh || '') === v[0] ? ' sel' : '')); big(c, v[1]); c.appendChild(document.createTextNode(v[2])); c.onclick = function(){ placeLeave(); drive(v[0]); }; g2.appendChild(c); });
     b.appendChild(el('p', 'note', 'People with a ❗ need help too. Walk up to them and say hi. The neighbors on Maple Lane have more favors once you know them.'));
   });
+}
+/* ============================ MISSIONS ============================
+   Each one is something fun to do in town with a little learning tucked
+   inside, set by how hard the diver's game is (save.mode):
+     bus        counting on and off            fire       adding up a house number
+     cones      money and change               paper      odd and even, what comes next
+     detective  ruling things out              hunt       reading Russian words
+   ================================================================= */
+function easy(){ return save.mode === 'easy'; }
+function ri(a, b){ return a + Math.floor(Math.random()*(b - a + 1)); }
+function mix(a){ a = a.slice(); for(var i=a.length - 1; i>0; i--){ var j = ri(0, i), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function rep(ic, n){ var o = ''; for(var i=0; i<n; i++) o += ic; return o; }
+/* a number question: the right answer and two near ones */
+function numQ(o, n){ var c = [n], d; while(c.length < 3){ d = n + pick([-3, -2, -1, 1, 2, 3]); if(d >= 0 && c.indexOf(d) < 0) c.push(d); } c = mix(c); o.c = c.map(function(x){ return {t:x}; }); o.ok = c.indexOf(n); return o; }
+function pickQ(o, list, right){ var c = mix(list); o.c = c; o.ok = c.indexOf(right); return o; }
+
+function busJob(){
+  var e = easy(), a = e ? ri(1, 2) : ri(4, 8), b = e ? ri(1, 2) : ri(3, 7), c = e ? 1 : ri(2, a + b - 2), left = a + b - c, k = '🧒';
+  startJob({id:'bus', veh:'bus', n:'Bus driver', ic:'🚌', pay:14, coins:6, thanks:'Everybody got there safely!', mem:['bus', '🚌', 'I drove the bus'], steps:[
+    {x:935, y:500, ic:'🚏', txt:'Drive to the first bus stop, on Maple Lane', q:numQ({t:'First stop!', say:a + (a === 1 ? ' child gets' : ' children get') + ' on the bus. How many children are on the bus?', pic:rep(k, a), hint:'Count the children, one by one.', yes:'Yes, ' + a + '! Off we go.'}, a)},
+    {x:1545, y:800, ic:'🚏', txt:'Next stop: by the dentist', q:numQ({t:'More children!', say:a + ' on the bus, and ' + b + ' more get on. How many now?', pic:rep(k, a) + ' + ' + rep(k, b), ps:e ? '40px' : '26px', hint:'Start at ' + a + ' and count ' + b + ' more.', yes:a + ' + ' + b + ' = ' + (a + b)}, a + b)},
+    {x:2000, y:1010, ic:'🌳', txt:'Next stop: the park', q:numQ({t:'Park stop', say:c + (c === 1 ? ' child gets' : ' children get') + ' off to play. ' + (a + b) + ' take away ' + c + '. How many are still on the bus?', pic:rep(k, a + b), ps:e ? '40px' : '26px', hint:'Start at ' + (a + b) + ' and count back ' + c + '.', yes:(a + b) + ' − ' + c + ' = ' + left}, left)},
+    {x:1340, y:800, ic:'🏫', txt:'Last stop: take everybody to school'}]});
+}
+function coneJob(){
+  var e = easy(), p1 = e ? 2 : ri(3, 5), n1 = e ? 1 : ri(2, 4), n2 = e ? 2 : ri(3, 5), p2 = e ? 1 : ri(2, 4), pay_ = p2*n2 <= 9 ? 10 : 20, cost = p2*n2, ch = pay_ - cost;
+  var big3 = [{ic:'1 💰', t:'one coin'}, {ic:'3 💰', t:'three coins'}, {ic:'2 💰', t:'two coins'}];
+  var deals = [{ic:'4 💰', t:'for 1 cone'}, {ic:'6 💰', t:'for 2 cones'}, {ic:'12 💰', t:'for 3 cones'}];
+  startJob({id:'cones', veh:'ice', n:'Ice cream truck', ic:'🍦', pay:14, coins:8, thanks:'Everybody loved the ice cream!', mem:['cones', '🍦', 'I drove the ice cream truck and sold cones'], steps:[
+    {x:1865, y:800, ic:'🍦', txt:'Load the truck at the ice cream shop'},
+    {x:1255, y:1000, ic:'🙋', txt:'Somebody wants ice cream! Follow the arrow', q:numQ({t:'First customer', say:e ? 'One cone costs 2 coins. How many coins do they give you?' : 'They want ' + n1 + ' cones. Each cone costs ' + p1 + ' coins. How many coins is that?', pic:e ? '💰💰' : rep('🍦', n1), hint:e ? 'Count the money bags.' : 'Add ' + p1 + ', ' + n1 + ' times.', yes:e ? 'Yes, 2 coins!' : n1 + ' × ' + p1 + ' = ' + n1*p1}, e ? 2 : n1*p1)},
+    {x:635, y:500, ic:'🙋', txt:'Another customer on Maple Lane!', q:e ? numQ({t:'Two friends', say:'Two friends want one cone each. How many cones do you make?', pic:'🧒🧒', hint:'One cone for each friend.', yes:'Yes, 2 cones!'}, 2)
+      : numQ({t:'Can you give change?', say:n2 + ' cones at ' + p2 + ' coins each is ' + cost + ' coins. They give you ' + pay_ + '. How many coins do you give back?', pic:rep('🍦', n2), hint:'Count up from ' + cost + ' to ' + pay_ + '.', yes:pay_ + ' − ' + cost + ' = ' + ch}, ch)},
+    {x:2000, y:1010, ic:'🌳', txt:'One more, at the park!', q:e ? pickQ({t:'What is the best deal?', say:'Which one costs the least? You save money when you pay less.', hint:'Which number is the smallest?', yes:'Yes, one coin is the least!'}, big3, big3[0]) : pickQ({t:'What is the best deal?', say:'Which one is the best deal? Think about how much each cone costs.', pic:'🍦', hint:'2 cones for 6 coins is 3 coins for each cone.', yes:'Yes! 3 coins for each cone. The others cost 4 each.'}, deals, deals[1])}]});
+}
+function fireJob(){
+  var e = easy(), n = ri(e ? 2 : 4, 7), a = e ? 1 : ri(1, n - 1), rungs = e ? 4 : ri(10, 15), up = e ? 3 : ri(4, 8), d = doorNo(n);
+  startJob({id:'fire', veh:'fire', n:'Save the cat', ic:'🚒', pay:16, thanks:'The cat is safe! Meow!', mem:['fire', '🚒', 'I drove the fire truck and saved a cat'], steps:[
+    {ic:'🐱', txt:'A cat is stuck on a roof!', q:numQ({t:'Which house?', say:'The cat is at house number ' + (n - a) + ' plus ' + a + '. Which house is that?', pic:e ? rep('🏠', n - a) + ' + ' + rep('🏠', a) : (n - a) + ' + ' + a, hint:'Start at ' + (n - a) + ' and count ' + a + ' more.', yes:'House number ' + n + '! Hurry!'}, n)},
+    {x:d.x, y:d.y, ic:'🐱', txt:'Drive to house number ' + n + ' on Maple Lane', q:numQ({t:'Up the ladder!', say:'The ladder has ' + rungs + ' steps. You climbed ' + up + '. How many steps are left?', pic:'🐱', hint:'Start at ' + up + ' and count up to ' + rungs + '.', yes:'You reached the cat! ' + rungs + ' − ' + up + ' = ' + (rungs - up)}, rungs - up)},
+    {x:155, y:500, ic:'🐱', txt:'Bring the cat to Mrs. Rosa for warm milk'}]});
+}
+function paperJob(){
+  var e = easy(), odd = Math.random() < .5, set = odd ? [1, 3, 5, 7] : [2, 4, 6], other = odd ? [2, 4, 6] : [1, 3, 5, 7], go = e ? [1, 2, 3] : mix(set).slice(0, 3).sort(function(a, b){ return a - b; });
+  var steps = [{x:300, y:500, ic:'📰', txt:'Get the newspapers on Maple Lane'}];
+  if(!e) steps.push({ic:'📰', q:(function(){ var w = pick(set), o = mix(other).slice(0, 2), l = [w].concat(o).map(function(x){ return {t:x}; }); return pickQ({t:odd ? 'Odd houses only' : 'Even houses only', say:'Today only the ' + (odd ? 'odd' : 'even') + ' house numbers get a paper. Which one is ' + (odd ? 'odd' : 'even') + '?', hint:'Even numbers can make pairs with nobody left over: 2, 4, 6. Odd numbers have one left over.', yes:w + ' is ' + (odd ? 'odd' : 'even') + '!'}, l, l[0]); })()});
+  go.forEach(function(n, i){ var d = doorNo(n), q = i === 0 ? null : numQ({t:'What number is next?', say:e ? 'You were at house ' + (n - 1) + '. What number comes next?' : 'After house ' + go[i - 1] + ' you go to a house that is ' + (n - go[i - 1]) + ' more. Which number is it?', pic:e ? rep('🏠', n - 1) + ' + 🏠' : '🏠 ' + go[i - 1] + ' + ' + (n - go[i - 1]), hint:'Start at ' + go[i - 1] + ' and count ' + (n - go[i - 1]) + ' more.', yes:'House number ' + n + '!'}, n);
+    if(q) steps.push({ic:'📰', q:q}); steps.push({x:d.x, y:d.y, r:60, ic:'📰', txt:'Take a paper to house number ' + n, done:function(){ Audio_.thud(); pop(dv2.x, dv2.y - 50, '📰 Plop!'); }}); });
+  startJob({id:'paper', n:'Paper route', ic:'📰', pay:12, coins:6, thanks:'Everybody has something to read!', mem:['paper', '📰', 'I did the paper route on my bicycle'], steps:steps});
+  if(!dv2.foot) getOut(); mount('bike');
+}
+function detectiveJob(){
+  var A = {sq:{ic:'🐿️', t:'Squirrel'}, cat:{ic:'🐈', t:'Cat'}, dog:{ic:'🐕', t:'Dog'}, duck:{ic:'🦆', t:'Duck'}}, cat = Math.random() < .5, who = cat ? A.cat : A.sq, sp = mix([[620, 1145], [1255, 1000], [1950, 1050], [900, 560]]);
+  startJob({id:'detective', n:'Cookie mystery', ic:'🔍', pay:16, thanks:'Mystery solved!', mem:['detective', '🔍', 'I solved the cookie mystery'], steps:[
+    {x:155, y:500, ic:'🍪', txt:'Mrs. Rosa’s cookies are gone! Go and see her'},
+    {x:sp[0][0], y:sp[0][1], r:55, ic:'🔍', txt:'Look for the first clue', q:pickQ({t:'Clue 1: footprints', say:'These footprints were made by four feet! Who can it not be?', pic:'🐾🐾', hint:'Who has only two feet?', yes:'Right! A duck has two feet. It was not the duck.'}, [A.sq, A.cat, A.dog, A.duck], A.duck)},
+    {x:sp[1][0], y:sp[1][1], r:55, ic:'🔍', txt:'Look for the second clue', q:pickQ({t:'Clue 2: up a tree', say:'There are crumbs high up in the tree! Who can it not be?', pic:'🌳🍪', hint:'Who cannot climb trees?', yes:'Right! Dogs do not climb trees. It was not the dog.'}, [A.sq, A.cat, A.dog], A.dog)},
+    {x:sp[2][0], y:sp[2][1], r:55, ic:'🔍', txt:'One more clue!', q:pickQ({t:'Clue 3: who was it?', say:cat ? 'You hear a little sound: meow! Who took the cookies?' : 'You find nut shells and a big bushy tail behind a box! Who took the cookies?', pic:cat ? '👂' : '🌰', hint:cat ? 'Who says meow?' : 'Who loves nuts and has a bushy tail?', yes:'You solved it! It was the ' + who.t.toLowerCase() + '.'}, [A.sq, A.cat], who)},
+    {x:155, y:500, ic:who.ic, txt:'Tell Mrs. Rosa', q:pickQ({t:'What now?', say:'The ' + who.t.toLowerCase() + ' is sorry, and was only hungry. What should we do?', pic:who.ic, hint:'Everybody makes mistakes. How can we be kind?', yes:'Mrs. Rosa forgives, and bakes enough cookies for everybody.'}, [{ic:'💛', t:'Forgive and share'}, {ic:'😠', t:'Stay angry'}], null)}]});
+  var q = job.steps[4].q; q.ok = q.c[0].t === 'Forgive and share' ? 0 : 1;
+}
+function huntJob(){
+  var W = [{ru:'парк', tr:'park', ic:'🌳', t:'Park', x:2000, y:1010}, {ru:'школа', tr:'shkola', ic:'🏫', t:'School', x:1340, y:800}, {ru:'церковь', tr:'tserkov’', ic:'⛪', t:'Church', x:1700, y:800}, {ru:'магазин', tr:'magazin', ic:'🛒', t:'Store', x:2095, y:800}, {ru:'дом', tr:'dom', ic:'🏠', t:'Home', x:570, y:500}, {ru:'порт', tr:'port', ic:'⚓', t:'Harbor', x:1900, y:1370}];
+  var steps = []; mix(W).slice(0, easy() ? 2 : 3).forEach(function(w){ var o = mix(W.filter(function(x){ return x !== w; })).slice(0, easy() ? 1 : 2);
+    steps.push({ic:'🔤', txt:'Read the Russian word', q:pickQ({t:'Where do we go?', say:'Read this word. Which place is it?', pic:w.ru.toUpperCase(), ps:'58px', ru:w.ru, hint:'It sounds like: ' + w.tr + '.', yes:w.ru + ' (' + w.tr + ') means ' + w.t.toLowerCase() + '!'}, [w].concat(o), w)}, {x:w.x, y:w.y, r:80, ic:w.ic, txt:'Go to the place: ' + w.ru}); });
+  startJob({id:'hunt', n:'Russian words', ic:'🔤', pay:14, thanks:'Молодец! Well done!', mem:['hunt', '🔤', 'I found places by reading Russian words'], steps:steps});
 }
 /* strangers with a small problem */
 var SPOTS = [[1500, 1145], [620, 1145], [1255, 1000], [1950, 1050], [2250, 745], [900, 560]];
@@ -759,14 +886,17 @@ function bar(want, D){
     if(ev && ev.k === 'ice' && dist(D.x, D.y, ev.c.x, ev.c.y) < 100) top.push(['cone', '🍦 Get an ice cream']);
     var p = nearPed(); if(p && !(D.at && D.at.k === 'folk')) top.push(['ped', (p.ask && !job ? '❗ Help ' : '👋 Say hi to ') + p.name]);
     want.unshift.apply(want, top);
-    want.push(dist(D.x, D.y, F.car.x, F.car.y) < 75 ? ['getin', '🚗 Get in'] : ['call', '🚗 Call the car'], ['scoot', F.scoot ? '👟 Walk' : '🛴 Scooter']);
+    want.push(dist(D.x, D.y, F.car.x, F.car.y) < 75 ? ['getin', '🚗 Get in'] : ['call', '🚗 Call the car'], F.ride ? ['walk', '👟 Walk'] : ['bike', '🚲 Bicycle']);
+    if(!F.ride) want.push(['scoot', '🛴 Scooter']);
   } else if(Math.abs(D.v) < 60) want.push(['out', '🚶 Get out']);
-  want.push(['jobs', '💼 Jobs'], ['biz', '🍋 Lemonade ' + biz().coins + ' 💰'], ['mem', '📔 Memories']);
+  if(job && job.steps[job.i].q && job.skip) want.unshift(['quiz', '❓ ' + job.n]);
+  want.push(['jobs', '⭐ Missions'], ['biz', '🍋 Lemonade ' + biz().coins + ' 💰'], ['mem', '📔 Memories']);
 }
 function act(id){
   var D = dv2, i;
   if(id === 'out') getOut(); else if(id === 'getin') getIn(); else if(id === 'call') callCar();
-  else if(id === 'scoot') D.foot.scoot = !D.foot.scoot;
+  else if(id === 'bike' || id === 'scoot' || id === 'walk') mount(id === 'walk' ? '' : id);
+  else if(id === 'quiz'){ if(job && job.steps[job.i].q) openQ(); }
   else if(id === 'gift'){ i = giftNear(); if(i >= 0) openGift(i); }
   else if(id === 'wave'){ D.foot.wave = D.t + 2; var s = 'Ho ho ho! Merry Christmas, ' + kidName() + '!'; santaSays(s); sayEn(s); }
   else if(id === 'jobs') jobsMenu(); else if(id === 'mem') memoryBook(); else if(id === 'biz') bizPanel();
@@ -778,7 +908,7 @@ function act(id){
 }
 function pads(){
   var D = dv2, a = document.querySelector('#padA'), b = document.querySelector('#padB'); if(!D) return;
-  a.textContent = D.work !== undefined ? 'POUR' : D.foot ? 'JUMP' : 'HONK'; b.hidden = !D.foot || D.work !== undefined; b.textContent = holiday() ? 'THROW' : 'BONK';
+  a.textContent = D.work !== undefined ? 'POUR' : D.foot ? 'JUMP' : 'HONK'; b.hidden = !D.foot || D.work !== undefined; b.textContent = D.foot && D.foot.ride === 'bike' ? 'BELL' : holiday() ? 'THROW' : 'BONK';
 }
 function tap(x, y){
   var D = dv2; if(!D.foot) return false; if(D.work !== undefined || D.placing) return D.work !== undefined;
@@ -802,6 +932,8 @@ function draw(g, t, sx, sy, z){
   TOWN_HOUSES.forEach(function(h){ if(h.kid && window.House && House.chimAt && House.chimAt(h)) return; var c = chim(h), x = sx(c[0]), y = sy(c[1]); if(!vis(x, y, 60)) return;
     g.fillStyle = '#8a4a38'; g.fillRect(x - 11*z, y - 15*z, 22*z, 20*z); g.fillStyle = '#6b3527'; g.fillRect(x - 13*z, y - 19*z, 26*z, 6*z); g.fillStyle = '#2a1a16'; g.fillRect(x - 8*z, y - 18*z, 16*z, 3*z); if(xm){ g.fillStyle = '#fff'; g.fillRect(x - 13*z, y - 21*z, 26*z, 3*z); } });
   if(santa) TOWN_HOUSES.forEach(function(h, k){ if(!santa.gifts[k] || (myHouse(k) && L.gift[k] === dayKey())) return; var a = giftAt(k); g.font = Math.round(22*z) + 'px serif'; g.textAlign = 'center'; g.fillText('🎁', sx(a[0]), sy(a[1]) - (myHouse(k) ? Math.abs(Math.sin(t*4))*8*z : 0)); });
+  TOWN_HOUSES.forEach(function(h, k){ var x = sx(h.x + h.w/2), y = sy(h.y < 500 ? h.y + h.h - 6 : h.y + 6); if(!vis(x, y, 40)) return;
+    g.fillStyle = '#12324a'; g.beginPath(); g.arc(x, y, 14*z, 0, 7); g.fill(); g.strokeStyle = '#ffd479'; g.lineWidth = 2*z; g.stroke(); g.fillStyle = '#fff'; g.font = '700 ' + Math.round(17*z) + 'px Comfortaa, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(HOUSE_NO[k], x, y + 1); g.textBaseline = 'alphabetic'; });
   // the goal in the park
   g.strokeStyle = '#fff'; g.lineWidth = 4*z; g.strokeRect(sx(GOAL.x), sy(GOAL.y1), 26*z, (GOAL.y2 - GOAL.y1)*z); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(sx(GOAL.x), sy(GOAL.y1), 26*z, (GOAL.y2 - GOAL.y1)*z);
   drawGreen(g, sx, sy, z);
@@ -817,16 +949,16 @@ function draw(g, t, sx, sy, z){
   drawStands(g, add, z, t);
   peds.forEach(function(p){ if(p.home || p.hide) return; add(p.x, p.y, function(x, y){
     if(p.dog){ g.font = Math.round(15*z) + 'px serif'; g.textAlign = 'center'; g.save(); g.translate(x - p.dirx*24*z, y - (p.mv ? Math.abs(Math.sin(p.ph*9))*2 : 0)); g.scale(-p.dirx, 1); g.fillText('🐕', 0, 0); g.restore(); g.strokeStyle = 'rgba(90,60,40,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - p.dirx*7*z, y - 12*z); g.lineTo(x - p.dirx*18*z, y - 7*z); g.stroke(); }
-    person(g, x, y, z, p, {ph:p.ph, mv:p.mv, dir:p.dirx, back:p.back, h:p.h, wave:p.wave > 0 || p.ask, carry:p.cup || (xm && p.gift ? '🎁' : '')});
+    person(g, x, y, z, p, {ph:p.ph, mv:p.mv, ride:p.bike && p.st === 'walk' ? 'bike' : '', dir:p.dirx, back:p.back && !p.bike, h:p.h, wave:p.wave > 0 || p.ask, carry:p.cup || (xm && p.gift ? '🎁' : '')});
     if(p.ask && !job){ g.font = Math.round(24*z) + 'px serif'; g.textAlign = 'center'; g.fillText('❗', x, y - (48 + Math.sin(t*5)*4)*z); } else if(p.sayT > 0) talkBubble(g, x, y - 44*z - p.h*z, p.say, z); }); });
   if(ev && ev.k === 'carol') for(i=0; i<5; i++) (function(k){ add(CAROL[0] - 44 + k*22, CAROL[1], function(x, y){ person(g, x, y, z, peds[k*2 + 1], {ph:t, h:Math.abs(Math.sin(t*3 + k))*3, dir:k < 3 ? 1 : -1, carry:'📖'}); if(k % 2 === 0){ g.font = Math.round(16*z) + 'px serif'; g.fillStyle = '#ffe9a8'; g.textAlign = 'center'; var u = (t*.6 + k*.31) % 1; g.globalAlpha = 1 - u; g.fillText('🎵', x + Math.sin(u*6)*8*z, y - (46 + u*46)*z); g.globalAlpha = 1; } }); })(i);
   if(dog && !(dog.follow && !D.foot)) add(dog.x, dog.y, function(x, y){ g.font = Math.round(24*z) + 'px serif'; g.textAlign = 'center'; g.save(); g.translate(x, y - (dog.mv ? Math.abs(Math.sin(t*10))*4*z : 0)); g.scale(-dog.d, 1); g.fillText('🐕', 0, 0); g.restore(); });
   if(!parade) cars.forEach(function(c){ var p = carPos(c); add(p[0], p[1], function(x, y){ drawCar(g, x, y, c, z, t); }); });
-  if(D.foot) add(D.foot.car.x, D.foot.car.y, function(x, y){ carTop(g, x, y, D.foot.car.a, z, SUITS[save.suit]); });
+  if(D.foot) add(D.foot.car.x, D.foot.car.y, function(x, y){ if(D.veh) drawCar(g, x, y, {kind:D.veh, a:D.foot.car.a}, z, t); else carTop(g, x, y, D.foot.car.a, z, SUITS[save.suit]); });
   if(parade) for(i=0; i<16; i++) (function(k){ var px = 2330 - parade.t*48 + k*40; if(px < 1180 || px > 2330) return; add(px, 800 + (k % 2 ? 14 : -10), function(x, y){
       if(k % 5 === 2){ g.fillStyle = PARTY[k % 5]; roundRect(g, x - 34*z, y - 22*z, 68*z, 24*z, 8*z); g.fill(); g.fillStyle = '#333'; g.beginPath(); g.arc(x - 20*z, y + 2*z, 5*z, 0, 7); g.arc(x + 20*z, y + 2*z, 5*z, 0, 7); g.fill(); g.font = Math.round(38*z) + 'px serif'; g.textAlign = 'center'; g.fillText(['🎂', '🐳', '🍋'][Math.floor(k/5) % 3], x, y - (20 + Math.abs(Math.sin(t*4))*5)*z); }
       else person(g, x, y, z, peds[k % peds.length], {ph:t + k, mv:1, dir:-1, wave:1, h:Math.abs(Math.sin(t*6 + k))*4, carry:k % 3 ? '🎈' : '🥁'}); }); })(i);
-  if(job){ var s = job.steps[job.i]; if(!s.at) add(s.x, s.y, function(x, y){ g.strokeStyle = 'rgba(255,212,121,' + (.5 + Math.sin(t*5)*.3) + ')'; g.lineWidth = 4*z; g.beginPath(); g.ellipse(x, y, 30*z, 16*z, 0, 0, 7); g.stroke(); g.font = Math.round(28*z) + 'px serif'; g.textAlign = 'center'; g.fillText(s.ic, x, y - (10 + Math.abs(Math.sin(t*4))*10)*z); }); }
+  if(job){ var s = job.steps[job.i]; if(!s.at && s.x) add(s.x, s.y, function(x, y){ g.strokeStyle = 'rgba(255,212,121,' + (.5 + Math.sin(t*5)*.3) + ')'; g.lineWidth = 4*z; g.beginPath(); g.ellipse(x, y, 30*z, 16*z, 0, 0, 7); g.stroke(); g.font = Math.round(28*z) + 'px serif'; g.textAlign = 'center'; g.fillText(s.ic, x, y - (10 + Math.abs(Math.sin(t*4))*10)*z); }); }
   list.sort(function(a, b){ return a.y - b.y; }).forEach(function(o){ o.f(); });
   // floating ornaments, each on a thread down to its shadow
   if(D.foot) ORN.forEach(function(o, k){ if(L.orn.d === dayKey() && L.orn.g.indexOf(k) >= 0) return; var x = sx(o[0]), y = sy(o[1]), h = (ornH(o[2]) + Math.sin(t*2 + k)*3)*z; if(!vis(x, y, 160)) return;
@@ -844,10 +976,12 @@ function draw(g, t, sx, sy, z){
   if(xm) TOWN_HOUSES.concat(PLACES).forEach(function(h){ if(h.id === 'park' || h.id === 'gas') return; var x = sx(h.x), y = sy(h.y); if(x < VW + 20 && x + h.w*z > -20 && y < VH + 20 && y + h.h*z > -20) lights(g, x, y, h.w*z, h.h*z, z, t); });
   if(D.placing) drawPlacing(g, sx, sy, z, t);
 }
+function myCar(g, z, t){ var D = dv2; if(!D.veh) return false; drawCar(g, VW/2, VH/2, {kind:D.veh, a:D.a}, z, t); return true; }
+function horn(){ var D = dv2; if(D.veh === 'fire'){ Audio_.sweep(500, 800, .4, 'sine', .06); Audio_.sweep(800, 500, .4, 'sine', .06, .42); return true; } if(D.veh === 'ice'){ tune(TWINK.slice(0, 7), .06); return true; } return false; }
 function drawMe(g, z, t){
   var D = dv2, F = D.foot; if(!F) return false;
   if(D.work !== undefined) return true;                        // drawn behind her stand
-  person(g, VW/2, VH/2, z, me(), {ph:F.ph, mv:D.v > 10 && !F.scoot, dir:F.dir || 1, back:F.back, h:F.h, scoot:F.scoot, wave:F.wave > D.t}); return true;
+  person(g, VW/2, VH/2, z, me(), {ph:F.ph, mv:D.v > 10 && F.ride !== 'scoot', dir:F.dir || 1, back:F.back && F.ride !== 'bike', h:F.h, ride:F.ride, wave:F.wave > D.t}); return true;
 }
 var flakes = []; for(var fi=0; fi<(LOW ? 22 : 70); fi++) flakes.push([Math.random(), Math.random(), .4 + Math.random()*.9]);
 function sky(g, t, sx, sy, z){
@@ -856,7 +990,7 @@ function sky(g, t, sx, sy, z){
   drawSanta(g, t, sx, sy, z);
   if(holiday()){ g.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(function(f, k){ var x = ((f[0]*VW + Math.sin(t*.8 + k)*18 - D.x*z*.6*f[2]) % VW + VW) % VW, y = ((f[1]*VH + t*46*f[2] - D.y*z*.6*f[2]) % VH + VH) % VH; g.beginPath(); g.arc(x, y, 1.2 + f[2]*1.7, 0, 7); g.fill(); }); }
   // which way: the job, and a peek at where Santa is
-  if(job){ var a = stepAt(); arrow(g, sx(a[0]), sy(a[1]), job.steps[job.i].ic, '#ffd479', t); }
+  if(job && (job.steps[job.i].at || job.steps[job.i].x)){ var a = stepAt(); arrow(g, sx(a[0]), sy(a[1]), job.steps[job.i].ic, '#ffd479', t); }
   if(santa && !job) arrow(g, sx(santa.x), sy(santa.y) - santa.h*z, '🎅', '#ff6b6b', t);
   // kindness stars
   var s = '', L = lf(); for(i=0; i<5; i++) s += i < L.stars ? '★' : '☆'; g.fillStyle = 'rgba(3,24,43,.6)'; roundRect(g, 14, VH - 98, 178, 30, 12); g.fill(); g.font = '700 13px Comfortaa, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#ffd479'; g.fillText('Kindness ' + s, 26, VH - 78);
@@ -876,7 +1010,7 @@ function setup(){
 function tick(dt){
   var D = dv2; if(!D || !save) return; setup(); clock = (clock + dt/DAY) % 1;
   peds.forEach(function(p){ pedTick(p, dt, D); }); if(!parade) cars.forEach(function(c){ trafficTick(c, dt, D); });
-  items.forEach(function(o){ itemTick(o, dt, D); }); ballTick(dt); ornTick(D); santaTick(dt); eventTick(dt); jobTick(); bizTick(dt);
+  items.forEach(function(o){ itemTick(o, dt, D); }); ballTick(dt); ornTick(D); santaTick(dt); eventTick(dt); jobTick(dt); bizTick(dt);
   fx = fx.filter(function(p){ p.t += dt; if(p.k === 'p'){ p.x += p.vx*dt; p.y += p.vy*dt; p.h += p.vh*dt; if(!p.fl){ p.vh -= 260*dt; if(p.h < 0) p.h = 0; } } return p.t < p.life; }); if(fx.length > 300) fx.splice(0, fx.length - 300);
   if(dirtyT){ dirtyT -= dt; if(dirtyT <= 0){ dirtyT = 0; persist(); } }
 }
@@ -884,11 +1018,11 @@ var errs = 0;
 function safe(fn, back){ return function(){ if(errs > 20) return back; try{ var r = fn.apply(null, arguments); return r === undefined ? back : r; }catch(e){ errs++; console.error('town life', e); return back; } }; }
 
 window.Life = {
-  date:null, foot:safe(footTick, false), tick:safe(tick), draw:safe(draw), drawMe:safe(drawMe, false), sky:safe(sky), bar:safe(bar), act:safe(act), pads:safe(pads), tap:safe(tap, false), talk:safe(talk, false),
+  date:null, foot:safe(footTick, false), tick:safe(tick), draw:safe(draw), drawMe:safe(drawMe, false), myCar:safe(myCar, false), horn:safe(horn, false), sky:safe(sky), bar:safe(bar), act:safe(act), pads:safe(pads), tap:safe(tap, false), talk:safe(talk, false),
   enter:safe(function(){ setup(); job = null; dog = null; parade = null; balls = []; peds.forEach(function(p){ if(p.st !== 'walk') freePed(p); }); bizEnter(); }),
   A:safe(function(){ var D = dv2; if(!D || !D.foot) return false; if(D.work !== undefined) pour(); else jump(); return true; }, false), B:safe(function(){ if(dv2 && dv2.foot) throwIt(); }),
   white:holiday, ground:function(c){ return holiday() ? '#e6eff4' : c; },
-  peer:safe(function(g, x, y, z, f, t){ person(g, x, y, z, {kid:f.kind === 'kid', skin:'#f7dcc6', hair:HAIRS[f.ha] || HAIRS[0], style:f.kind === 'papa' ? 'short' : 'pony', shirt:SUITS[f.su] || SUITS[0], beanie:1}, {ph:t, h:f.jh || 0, dir:Math.cos(f.fh) >= 0 ? 1 : -1, mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); }),
+  peer:safe(function(g, x, y, z, f, t){ person(g, x, y, z, {kid:f.kind === 'kid', skin:'#f7dcc6', hair:HAIRS[f.ha] || HAIRS[0], style:f.kind === 'papa' ? 'short' : 'pony', shirt:SUITS[f.su] || SUITS[0], beanie:1}, {ph:t, ride:f.rd || '', h:f.jh || 0, dir:Math.cos(f.fh) >= 0 ? 1 : -1, mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); }),
   _:function(){ return {peds:peds, cars:cars, items:items, santa:santa, ev:ev, job:job, parade:parade, errs:errs, clock:clock, dog:dog, setClock:function(c){ clock = c; }, event:startEvent, parade_:startParade, biz:biz, sim:simHours, demand:demand, share:share, places:function(){ return ORN.concat(SPOTS, [[GREEN.x, GREEN.y], TREE, MANGER, CAROL, BALL0]).filter(function(p){ return inSolid(p[0], p[1], 5); }); }}; }
 };
 // the neighbors get the same standing-up look as everybody else
