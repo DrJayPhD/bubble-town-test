@@ -233,9 +233,11 @@ function roofZ(F, hx, hy){ var v = F.d[hy*F.W + hx]; return WH + (v > 0 ? v : 0)
 
 /* ---------------- saving and sharing ---------------- */
 var houseMemo = {};
+var liveHouse = {};      // houses sent straight from their owner's iPad
 function readHouse(id){
   try{
     if(id === P && save){ if(!valid(save.house)) save.house = starter(id); return save.house; }
+    if(liveHouse[id] && Net.peers[id] && Net.peers[id].s) return liveHouse[id];
     var best = null, bt = -1, tryOne = function(raw){ if(!raw) return; var o = typeof raw === 'string' ? JSON.parse(raw) : raw; if(o && valid(o.house) && (o.updated || 0) > bt){ bt = o.updated || 0; best = o.house; } };
     try{ tryOne(localStorage.getItem('bubbletown.' + id)); }catch(e){}
     try{ var b = JSON.parse(localStorage.getItem('bubbletown.backup.' + id) || 'null'); if(b) tryOne(b.save); }catch(e){}
@@ -252,6 +254,7 @@ function commit(){
   if(!S.edit) return;
   normalize(S.H); save.house = S.H; delete houseMemo[S.id];
   try{ persist(); }catch(e){}
+  sendHouse();
   clearTimeout(syncT);
   syncT = setTimeout(function(){ try{ for(var k in Net.peers){ var c = Net.peers[k].conn; if(c && c.open) netSendBackup(c); } }catch(e){} }, 1500);
 }
@@ -408,13 +411,16 @@ function render(){
   if(!out) H.items.forEach(function(it){
     var def = byK(FURN, it.k); if(!def) return;
     var bl = (play && PL.attach && PL.attach.it === it) ? def.b.concat(PL.attach.boxes) : def.b;
+    guests.forEach(function(q){ if(q.it === it) bl = bl.concat(pose(q.pose, q.col, q.sl)); });
     bl.forEach(function(b){
       var lr = localRect(def, it.r, b), vr = viewRect(it.x + lr[0], it.y + lr[1], it.x + lr[2], it.y + lr[3], r);
       for(var cu=Math.floor(vr[0] + 1e-6); cu<vr[2] - 1e-6; cu++) for(var cw=Math.floor(vr[1] + 1e-6); cw<vr[3] - 1e-6; cw++)
         put(cu, cw, [Math.max(vr[0], cu), Math.max(vr[1], cw), b[2], Math.min(vr[2], cu + 1), Math.min(vr[3], cw + 1), b[5], b[6]]);
     });
   });
-  if(play && !PL.attach) charBoxes().forEach(function(b){
+  var bodies = play && !PL.attach ? charBoxes() : [];
+  if(!out) guests.forEach(function(q){ if(!q.it) bodies = bodies.concat(charBoxes(q)); });
+  bodies.forEach(function(b){
     var vr = viewRect(b[0], b[1], b[3], b[4], r);
     for(var cu=Math.floor(vr[0] + 1e-6); cu<vr[2] - 1e-6; cu++) for(var cw=Math.floor(vr[1] + 1e-6); cw<vr[3] - 1e-6; cw++)
       put(cu, cw, [Math.max(vr[0], cu), Math.max(vr[1], cw), b[2], Math.min(vr[2], cu + 1), Math.min(vr[3], cw + 1), b[5], b[6]]);
@@ -467,6 +473,7 @@ function render(){
   }
   if(build) roomLabels(H);
   if(play) playFx();
+  if(!out) guestFx();
 }
 /* the roof over one square: four small slopes, lit from the front-right */
 function roofCell(F, u, v, r, col, H, c){
@@ -552,19 +559,21 @@ function findPath(sx, sy, goals){
   }
   return null;
 }
-function startPlay(){
+function startPlay(keep){
   var H = S.H, x, y, best = null, bd = 1e9;
   PL.DW = doorways(H); PL.path = []; PL.then = null; PL.attach = null; PL.say = null; PL.dark = false; PL.lampOff = false; PL.card = false;
   var hx = H.door ? H.door.x : GW/2, hy = H.door ? H.door.y : GH/2;
-  for(y=0; y<GH; y++) for(x=0; x<GW; x++) if(freeCell(x, y)){ var d = Math.abs(x - hx) + Math.abs(y - hy); if(d < bd){ bd = d; best = [x, y]; } }
+  for(y=0; y<GH; y++) for(x=0; x<GW; x++) if(freeCell(x, y)){ var d = Math.abs(x - hx) + Math.abs(y - hy) + (guests.some(function(q){ return Math.floor(q.x) === x && Math.floor(q.y) === y; }) ? 1.5 : 0); if(d < bd){ bd = d; best = [x, y]; } }
   if(!best) return false;
+  if(keep && freeCell(Math.floor(keep[0]), Math.floor(keep[1]))) best = [Math.floor(keep[0]), Math.floor(keep[1])];
+  PL.on = true;
   PL.x = best[0] + .5; PL.y = best[1] + .5;
-  emote('👋', 1.6);
+  if(!keep) emote('👋', 1.6);
   if(!PL.loop){ PL.last = 0; PL.loop = requestAnimationFrame(playTick); }
   return true;
 }
-function stopPlay(){ closeCard(); PL.attach = null; PL.path = []; PL.dark = false; try{ speechSynthesis.cancel(); }catch(e){} }
-function emote(txt, secs){ PL.say = {txt:txt, until:PL.t + (secs || 2)}; }
+function stopPlay(){ closeCard(); PL.then = null; PL.say = null; PL.attach = null; PL.path = []; PL.dark = false; try{ speechSynthesis.cancel(); }catch(e){} }
+function emote(txt, secs){ PL.n = (PL.n || 0) + 1; PL.say = {txt:txt, until:PL.t + (secs || 2)}; }
 function playTick(ts){
   PL.loop = 0;
   if(!isOpen() || S.mode !== 'play') return;
@@ -579,7 +588,7 @@ function playTick(ts){
     else { PL.x += dx/d*sp; PL.y += dy/d*sp; }
   }
   if(PL.say && PL.say.until <= PL.t){ PL.say = null; busy = true; }
-  if(busy) render();
+  if(busy || PL.dirty){ PL.dirty = false; render(); }
 }
 function walkTo(goals, then){
   var cx = Math.floor(PL.x), cy = Math.floor(PL.y), p = findPath(cx, cy, goals);
@@ -595,16 +604,17 @@ function getUp(){
   render();
 }
 /* the diver herself, as a few small boxes */
-function charBoxes(){
-  var c = myColors(), x = PL.x, y = PL.y, w = PL.path.length ? Math.sin(PL.step) : 0, la = Math.max(0, w)*.07, lb = Math.max(0, -w)*.07;
-  var K = 1.25, B = function(x0, y0, z0, x1, y1, z1, col){ return [x + x0*K, y + y0*K, z0*K, x + x1*K, y + y1*K, z1*K, col]; };
+function charBoxes(q){
+  var c = q ? q.col : myColors(), x = q ? q.x : PL.x, y = q ? q.y : PL.y, w = q ? (q.mv ? Math.sin(q.step) : 0) : PL.path.length ? Math.sin(PL.step) : 0, la = Math.max(0, w)*.07, lb = Math.max(0, -w)*.07;
+  var K = q && q.grown ? 1.5 : 1.25, B = function(x0, y0, z0, x1, y1, z1, col){ return [x + x0*K, y + y0*K, z0*K, x + x1*K, y + y1*K, z1*K, col]; };
   return [B(-.11, -.07, la, -.01, .07, .27, '#3d4a6b'), B(.01, -.07, lb, .11, .07, .27, '#3d4a6b'),
           B(-.14, -.09, .27, .14, .09, .6, c.suit), B(-.2, -.06, .36, -.14, .06, .58, c.suit), B(.14, -.06, .36, .2, .06, .58, c.suit),
           B(-.12, -.11, .6, .12, .11, .84, SKIN), B(-.135, -.125, .78, .135, .125, .9, c.hair)];
 }
 /* her pose while she uses a piece of furniture, in that furniture's own coordinates */
-function pose(kind){
-  var c = myColors(), L = '#3d4a6b';
+function pose(kind, col, sl){
+  if(sl) return pose(kind, col).map(function(b){ return [b[0] + .74, b[1], b[2], b[3] + .74, b[4], b[5], b[6]]; });      // the other end of the sofa
+  var c = col || myColors(), L = '#3d4a6b';
   if(kind === 'sleep') return [[.3, .82, .41, .7, 1.7, .5, c.suit], [.38, .4, .46, .62, .64, .64, SKIN], [.36, .36, .46, .64, .44, .67, c.hair]];
   if(kind === 'bath') return [[.38, .3, .43, .62, .54, .68, SKIN], [.365, .285, .62, .635, .555, .73, c.hair], [.2, .9, .43, .42, 1.12, .5, '#ffffff'], [.55, 1.2, .43, .78, 1.42, .52, '#ffffff'], [.3, 1.5, .43, .5, 1.7, .49, '#ffffff']];
   if(kind === 'sofa') return [[.5, .68, .3, .78, .92, .37, L], [.47, .42, .37, .79, .68, .69, c.suit], [.5, .42, .69, .76, .68, .93, SKIN], [.485, .405, .87, .775, .695, .99, c.hair]];
@@ -614,7 +624,8 @@ function pose(kind){
 function firstOf(test){ for(var i=0; i<S.H.items.length; i++) if(test(S.H.items[i].k)) return S.H.items[i]; return null; }
 var isSeat = function(k){ return k.indexOf('sofa') === 0 || k.indexOf('chair') === 0 || k === 'stool'; };
 function sitOn(it, after){
-  var k = it.k; PL.attach = {it:it, boxes:pose(k.indexOf('sofa') === 0 ? 'sofa' : k === 'stool' ? 'stool' : 'chair')};
+  var k = it.k, ps = k.indexOf('sofa') === 0 ? 'sofa' : k === 'stool' ? 'stool' : 'chair', sl = ps === 'sofa' && guests.some(function(q){ return q.it === it && !q.sl; }) ? 1 : 0;
+  PL.attach = {it:it, pose:ps, sl:sl, boxes:pose(ps, null, sl)};
   try{ Audio_.blip(520); }catch(e){} render(); if(after) after();
 }
 /* walk up to a thing, then use it */
@@ -628,9 +639,10 @@ function goUse(it){
   if(!goals.length || !walkTo(goals, go)) go();          // boxed in: let her use it anyway
 }
 function useItem(it){
+  var by = taken(it); if(by){ nope(by + ' is there. Wait for a turn, or pick another one.'); return; }
   var k = it.k, snd = function(n){ try{ Audio_[n](); }catch(e){} };
-  if(k.indexOf('bed') === 0){ PL.attach = {it:it, boxes:pose('sleep'), fx:'zzz', bye:'☀️'}; PL.dark = true; snd('chirp'); hint('Shhh… she is asleep. Tap to wake her up.'); render(); }
-  else if(k === 'tub'){ PL.attach = {it:it, boxes:pose('bath'), fx:'bub', bye:'✨'}; snd('splash'); hint('Splash! Tap to get out of the bath.'); render(); }
+  if(k.indexOf('bed') === 0){ PL.attach = {it:it, pose:'sleep', boxes:pose('sleep'), fx:'zzz', bye:'☀️'}; PL.dark = true; snd('chirp'); hint('Shhh… she is asleep. Tap to wake her up.'); render(); }
+  else if(k === 'tub'){ PL.attach = {it:it, pose:'bath', boxes:pose('bath'), fx:'bub', bye:'✨'}; snd('splash'); hint('Splash! Tap to get out of the bath.'); render(); }
   else if(isSeat(k)){ sitOn(it); var tv = firstOf(function(q){ return q === 'tv'; }); hint(tv ? 'Comfy! Tap the TV to watch something.' : 'Comfy! Tap to stand up.'); }
   else if(k === 'tv') showTV();
   else if(k === 'stove' || k === 'counter' || k === 'sink') cook();
@@ -657,6 +669,7 @@ function playTap(e){
     if(hit0 && hit0.k === 'tv' && isSeat(PL.attach.it.k)){ showTV(); return; }
     getUp(); hint('Tap the floor to walk. Tap things to use them.'); return;
   }
+  var gu = guestAt(e); if(gu){ hug(gu); return; }
   var p = at(e), up = at(e, .35), it = itemAt(up.x, up.y) || itemAt(p.x, p.y);
   if(it){
     if(it.k === 'tv'){ var seat = nearestSeat(); if(seat){ goSit(seat, showTV); return; } }
@@ -665,13 +678,110 @@ function playTap(e){
   if(!freeCell(p.x, p.y)){ nope(); return; }
   if(!walkTo([[p.x, p.y]])) nope('She cannot get there. Is something in the way?');
 }
-function nearestSeat(){ var best = null, bd = 1e9; S.H.items.forEach(function(it){ if(isSeat(it.k)){ var d = Math.abs(it.x - PL.x) + Math.abs(it.y - PL.y); if(d < bd){ bd = d; best = it; } } }); return best; }
+function nearestSeat(){ var best = null, bd = 1e9; S.H.items.forEach(function(it){ if(isSeat(it.k) && !taken(it)){ var d = Math.abs(it.x - PL.x) + Math.abs(it.y - PL.y); if(d < bd){ bd = d; best = it; } } }); return best; }
 function goSit(seat, after){
   var def = byK(FURN, seat.k), f = footprint(def, seat.r), goals = [], i, j, s;
   for(j=0; j<f[1]; j++) for(i=0; i<f[0]; i++) for(s=0; s<4; s++) if(freeCell(seat.x + i + DX[s], seat.y + j + DY[s])) goals.push([seat.x + i + DX[s], seat.y + j + DY[s]]);
-  var go = function(){ sitOn(seat, after); };
+  var go = function(){ if(taken(seat)) nope(); else sitOn(seat, after); };
   if(!goals.length || !walkTo(goals, go)) go();
 }
+/* ---------------- together in one house ----------------
+   Everyone linked with the family code who has the same house open walks around in it. Each iPad
+   sends where its own diver is (or which piece of furniture she is using); see myState. */
+var guests = [];
+function here(){
+  if(!isOpen() || !PL.on) return null;
+  var a = PL.attach, o = {id:S.id, x:+PL.x.toFixed(2), y:+PL.y.toFixed(2), m:S.mode === 'play' ? 'play' : S.edit ? 'build' : 'look', n:PL.n || 0, e:PL.say && PL.say.until > PL.t ? PL.say.txt : ''};
+  if(a){ o.a = [a.it.x, a.it.y, a.it.k]; o.p = a.pose; o.sl = a.sl || 0; }
+  return o;
+}
+function num(v){ return typeof v === 'number' && isFinite(v); }
+function inside(id){ var L = []; try{ if(Net.st === 'on') peerList().forEach(function(p){ var q = p.s.hs; if(q && q.id === id && num(q.x) && num(q.y)) L.push(p); }); }catch(e){} return L; }
+function taken(it){
+  var on = guests.filter(function(q){ return q.it === it; }); if(!on.length) return '';
+  return it.k.indexOf('sofa') === 0 && on.length < 2 ? '' : on[0].f.nm;
+}
+/* follow the others: about 30 times a second while the house is open */
+function guestTick(){
+  if(!isOpen()){ endGuests(); return; }
+  var now = performance.now(), dt = Math.min(.2, (now - (S.gt || now))/1000), ch = false, old = guests, L = inside(S.id); S.gt = now;
+  if(L.length !== old.length) ch = true;
+  guests = L.map(function(p){
+    var f = p.s, h = f.hs, q = null, i, was;
+    for(i=0; i<old.length; i++) if(old[i].role === p.role) q = old[i];
+    if(!q){ q = {role:p.role, x:h.x, y:h.y, step:0, key:''}; ch = true; }
+    q.f = f; q.grown = !!f.grown; q.col = {suit:SUITS[f.su] || SUITS[0], hair:HAIRS[f.ha] || HAIRS[0]};
+    var dx = h.x - q.x, dy = h.y - q.y, d = Math.sqrt(dx*dx + dy*dy), st = (d > 1 ? 5 : 3.4)*dt; was = q.mv; q.mv = false;
+    if(d > 4){ q.x = h.x; q.y = h.y; ch = true; }
+    else if(d > .02){ if(d <= st){ q.x = h.x; q.y = h.y; } else { q.x += dx/d*st; q.y += dy/d*st; } q.mv = true; q.step += dt*9; ch = true; }
+    if(was && !q.mv) ch = true;
+    q.it = null; q.pose = ''; q.sl = 0;
+    if(h.a && ['sleep', 'bath', 'sofa', 'stool', 'chair'].indexOf(h.p) >= 0) for(i=0; i<S.H.items.length; i++){ var it = S.H.items[i]; if(it.x === h.a[0] && it.y === h.a[1] && it.k === h.a[2]){ q.it = it; q.pose = h.p; q.sl = h.sl ? 1 : 0; } }
+    q.say = typeof h.e === 'string' ? h.e.slice(0, 4) : '';
+    var em = f.emote && now - f.emoteT < 3000 ? f.emote : '', key = [h.a, h.p, h.sl, f.su, f.ha, f.nm, f.talk, h.m, q.say, em].join('|');
+    if(key !== q.key){ q.key = key; ch = true; } else if(em) ch = true;
+    return q;
+  });
+  // two divers on the same square: one of them steps aside
+  if(S.mode === 'play' && !PL.attach && !PL.path.length && !PL.card) guests.forEach(function(q){
+    if(q.it || q.mv || Net.role < q.role || Math.abs(q.x - PL.x) + Math.abs(q.y - PL.y) > .3 || PL.path.length) return;
+    var cx = Math.floor(PL.x), cy = Math.floor(PL.y), s;
+    for(s=0; s<4; s++) if(canStep(cx, cy, s)){ walkTo([[cx + DX[s], cy + DY[s]]]); return; }
+  });
+  bar(guests.length > 0);
+  if(ch && !S.drag){ if(S.mode === 'play' && PL.loop) PL.dirty = true; else render(); }
+}
+function endGuests(){ clearInterval(S.live); S.live = 0; guests = []; PL.on = false; bar(false); }
+/* the wave, heart and talk buttons sit under this screen; lift them up while someone is here */
+function bar(on){ var b = document.getElementById('togetherBar'); if(b && b.classList.contains('over') !== on){ if(on) b.classList.add('over'); else b.classList.remove('over'); } }
+function guestSpot(q){
+  var x = q.x, y = q.y, up = q.grown ? 1.62 : 1.38;
+  if(q.it){ var d = byK(FURN, q.it.k), f = footprint(d, q.it.r), k = q.pose === 'sofa' ? (q.sl ? .69 : .31) : .5, lr = localRect(d, q.it.r, [d.w*k, d.d/2, 0, d.w*k, d.d/2, 0]); x = q.it.x + lr[0]; y = q.it.y + lr[1]; up = 1.3; }
+  var v = toView(x, y, S.rot); return PX(v[0], v[1], up);
+}
+function guestFx(){
+  guests.forEach(function(q){
+    var p = guestSpot(q), t = q.f.emote && performance.now() - q.f.emoteT < 3000;
+    drawFriendTag(g, p[0], p[1] - 6, q.f);
+    var ic = q.f.hs.m === 'build' ? '🔨' : q.pose === 'sleep' ? '💤' : q.pose === 'bath' ? '🫧' : q.say;
+    if(ic === '🫧') ic = '💦';                                  // the old iPad has no bubbles
+    if(!t && ic){ g.font = Math.round(cam.hw*.62) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#04121f'; g.fillText(ic, p[0], p[1] - 18 - cam.hw*.36); }
+  });
+}
+function guestAt(e){
+  var r = cv.getBoundingClientRect(), x = (e.clientX - r.left)*CW/r.width, y = (e.clientY - r.top)*CH/r.height, best = null;
+  guests.forEach(function(q){ var p = guestSpot(q), w = Math.max(20, cam.hw*.42); if(Math.abs(x - p[0]) < w && y > p[1] - 18 && y < p[1] + cam.zs*(q.it ? .9 : 1.35)) best = q; });
+  return best;
+}
+/* tap someone: walk over and give her a hug */
+function hug(q){
+  var cx = Math.floor(q.x), cy = Math.floor(q.y), goals = [], s, go = function(){ netEmote('🤗'); try{ Audio_.great(); }catch(e){} render(); };
+  for(s=0; s<4; s++) if(canStep(cx, cy, s)) goals.push([cx + DX[s], cy + DY[s]]);
+  if(!goals.length || !walkTo(goals, go)) go();
+}
+/* index.html tells us when someone's news arrives */
+function sendHouse(){ try{ if(save && valid(save.house)) netBroadcast({k:'house', H:save.house}); }catch(e){} }
+function gotHouse(role, H){ if(KIDS.indexOf(role) < 0 || role === P || !valid(H)) return; liveHouse[role] = H; delete houseMemo[role]; if(isOpen() && S.id === role && !S.edit) refresh(); }
+function moved(was, is, f){
+  var a = was ? was.id : '', b = is ? is.id : ''; if(a === b) return;
+  if(b && b === P) sendHouse();
+  var mine = isOpen() ? S.id : '';
+  if(b && b === mine) { toast(f.nm + ' came in! 👋'); try{ Audio_.chirp(); }catch(e){} }
+  else if(b && b === P) toast('🔔 ' + f.nm + ' is at your house!');
+  else if(a && a === mine) toast(f.nm + ' went out');
+}
+/* the owner changed something: show it, and leave the visitor standing where she is */
+function refresh(){
+  var h = readHouse(S.id), raw = JSON.stringify(h); if(raw === S.raw) return;
+  S.raw = raw; S.H = JSON.parse(raw);
+  if(S.mode === 'play'){ var a = PL.attach && PL.attach.it, c = PL.card, it = null;
+    S.H.items.forEach(function(q){ if(a && q.x === a.x && q.y === a.y && q.k === a.k && q.r === a.r) it = q; });
+    if(it) PL.attach.it = it;
+    else if(c) PL.DW = doorways(S.H);
+    else { stopPlay(); if(!startPlay([PL.x, PL.y])) setMode('out'); } }
+  render();
+}
+
 /* little things floating over the scene: sleepy z's, bath bubbles, what she is thinking */
 function playFx(){
   var a = PL.attach, wx = PL.x, wy = PL.y, i;
@@ -1050,16 +1160,18 @@ function open(id){
     S.raw = JSON.stringify(S.H);
     S.mode = 'decor'; S.tool = S.edit ? {t:'move'} : {t:'none'};
     openLayer('lHouse'); ui(); size(); setTimeout(size, 120);
+    clearInterval(S.live); S.gt = 0; guests = []; PL.on = false; guestTick();
     setMode('play');
+    S.live = setInterval(guestTick, 33);
     clearInterval(S.watch);
     if(!S.edit) S.watch = setInterval(function(){                     // watch the owner's changes arrive from her iPad
       if(!isOpen()){ clearInterval(S.watch); return; }
-      var h = readHouse(S.id), raw = JSON.stringify(h); if(raw !== S.raw){ S.raw = raw; S.H = JSON.parse(raw); if(S.mode === 'play'){ stopPlay(); if(!startPlay()) setMode('out'); } render(); }
+      refresh();
     }, 3000);
   }catch(e){ console.error('house', e); try{ toast('The house would not open. Try again.'); }catch(x){} }
 }
 function close(){
-  clearInterval(S.watch); S.drag = null; stopPlay();
+  clearInterval(S.watch); S.drag = null; stopPlay(); endGuests();
   try{ openLayer(null); if(typeof scene !== 'undefined' && scene === 'drive' && dv2){ showHud(true); document.getElementById('boatBar').dataset.key = ''; driveBar(); } }catch(e){}
 }
 function pick(){
@@ -1098,5 +1210,6 @@ function shape(h){
   try{ var H = cachedHouse(h.kid).h, cs = Math.min(h.w/GW, h.h/GH), ox = h.x + (h.w - cs*GW)/2, oy = h.y + (h.h - cs*GH)/2, o = [], x, y; for(y=0; y<GH; y++) for(x=0; x<GW; x++) if(room(H, x, y)) o.push([x, y]);
     return {cs:cs, x:ox, y:oy, cells:o, wall:EXT[H.ext], roof:ROOFS[H.roof], chim:H.chim, door:H.door, key:JSON.stringify([H.cells, H.ext, H.roof, H.chim, H.door])}; }catch(e){ return null; }
 }
-window.House = {shape:shape, chimAt:chimAt, open:open, pick:pick, title:title, drawTop:drawTop, kids:KIDS, _s:S, _render:function(){ render(); }, _ui:function(){ ui(); }, _mode:setMode};
+window.House = {shape:shape, chimAt:chimAt, open:open, pick:pick, title:title, drawTop:drawTop, kids:KIDS, _s:S, _render:function(){ render(); }, _ui:function(){ ui(); }, _mode:setMode,
+  here:here, together:function(){ return isOpen() ? inside(S.id).length : 0; }, moved:moved, got:gotHouse, send:sendHouse, said:function(e){ if(isOpen() && S.mode === 'play') emote(e, 2.4); }};
 })();

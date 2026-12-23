@@ -89,6 +89,11 @@ dresser, and more.
 change it, and on connected iPads she sees her sister's changes arrive. Windows are placed automatically.
 The designer is `house.js`, kept apart from `index.html` so a mistake in it cannot stop the game.
 
+**Together in a house:** iPads linked with the family code see each other inside the houses too. When two
+have the same house open, each girl walks around in it on both screens, with a name tag; they can share a
+sofa, one waits for a bed that is taken, a tap on someone walks over and gives a hug, and the wave, heart
+and talk buttons work there. The owner's changes show at once. The other girl's garage is not shared live.
+
 **Playing together:** in the Home dome, make a family code on one iPad and type it on the others.
 Each iPad picks a different player: Diver One, Diver Two, **Papa**, **Mama** (grown-ups have their own
 look and saves), or **A friend** (a visiting friend's iPad asks for the code on the title screen; several

@@ -266,6 +266,8 @@ table.habits td.hn{text-align:left;white-space:nowrap}
 #boatBar .steer .chip{font-size:24px;padding:12px 20px;min-width:62px;justify-content:center}
 #dockBody .btn{margin:6px 8px 6px 0}
 #togetherBar{position:fixed;right:max(10px,env(safe-area-inset-right));top:40%;z-index:6;display:flex;flex-direction:column;gap:8px;align-items:center}
+#togetherBar.town{right:auto;left:10px;left:max(10px,env(safe-area-inset-left));top:200px}
+#togetherBar.over{z-index:41;left:auto;right:10px;right:max(10px,env(safe-area-inset-right));top:40%}
 #togetherBar .emo{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--rim);background:var(--glass);font-size:22px;cursor:pointer;
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #walkieBtn{width:64px;height:64px;border-radius:50%;border:3px solid #ffd479;background:radial-gradient(circle at 38% 32%,#ffe9b0,#e8a83a);font-size:28px;cursor:pointer;
@@ -2699,7 +2701,8 @@ function drawInstruments(g, t){
 const Net = {peer:null, st:'off', code:'', peers:{}, sendT:0, mic:null, holding:false, open:false, crewTalk:true, err:'', ice:null};
 const SCENE_SAYS = {title:'is choosing a diver', yard:'is in the backyard', drive:'is driving the car', tunnel:'is digging tunnels', maze:'is in the glowing cave',
   dive:'is diving down', ocean:'is swimming in Bubble Town', boat:'is out on the boat', run:'is in Coral Run', blocks:'is in the Snow Palace', show:'is dancing'};
-const LAYER_SAYS = {lMusic:'is in the Music Dome', lDance:'is in the Dance Dome', lDraw:'is in the Draw Lab', lHome:'is in the Home dome', lWord:'is at a letter door', lDock:'is visiting an island', lChart:'is looking at the treasure chart', lPlace:'is visiting the town'};
+const whereSays = f=>f.hs && window.House ? 'is in ' + House.title(f.hs.id) : LAYER_SAYS[f.ov] || SCENE_SAYS[f.sc] || 'is playing';
+const LAYER_SAYS = {lMusic:'is in the Music Dome', lDance:'is in the Dance Dome', lDraw:'is in the Draw Lab', lHome:'is in the Home dome', lWord:'is at a letter door', lDock:'is visiting an island', lChart:'is looking at the treasure chart', lPlace:'is visiting the town', lHouse:'is in a house'};
 const FIXED_ROLES = ['sophia', 'angelina', 'papa', 'mama'];
 function familyCode(){ try{ return localStorage.getItem('bubbletown.family') || ''; }catch(e){ return ''; } }
 function newFamilyCode(){ const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = ''; for(let i=0; i<6; i++) c += A[Math.floor(Math.random()*A.length)]; return c; }
@@ -2777,7 +2780,7 @@ function netUse(c, out){
     }
     p.conn = c; p.dialing = 0;
     const was = Net.st === 'on'; Net.st = 'on';
-    netSend(true, c); netSendBackup(c); if(Net.mic) netCallOut(role);
+    netSend(true, c); netSendBackup(c); if(window.House) House.send(); if(Net.mic) netCallOut(role);
     try{ c.send({k:'roster', r:[Net.role].concat(Object.keys(Net.peers).filter(k=>Net.peers[k].conn && Net.peers[k].conn.open))}); }catch(e){}
     netUi();
   });
@@ -2793,7 +2796,7 @@ function myPlace(){
 }
 function myState(){
   const pl = myPlace(), me = playerDef(P);
-  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
+  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:window.House ? House.here() : null, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
     nm:diverName(me), id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
     su:save ? save.suit : 0, ha:save ? save.hair : 0, crew:bt && bt.crewOf ? bt.crewOf : '', talk:Net.holding || Net.open, face:player.face};
 }
@@ -2809,10 +2812,12 @@ function netData(role, d){
   if(d.k === 's'){
     const first = !p.s;
     const f = p.s || (p.s = {fx:d.x, fy:d.y, fh:d.h});
+    const hsWas = f.hs || null;
     const jump = f.sc !== d.sc || f.x === null || d.x === null;
     Object.assign(f, d, {at:performance.now(), role});
     if(jump){ f.fx = d.x; f.fy = d.y; f.fh = d.h; }
     if(first){ toast(`${d.nm} is here! 👋`); Audio_.great(); }
+    if(window.House) House.moved(hsWas, d.hs || null, f);
     if(d.talk !== p.talk){ p.talk = d.talk; if(d.talk) kshh(); }
     if(bt && d.crew === Net.role && !f.welcomed){ f.welcomed = 1; toast(`${d.nm} hopped aboard your boat! ⛵`); }
     if(d.crew !== Net.role) f.welcomed = 0;
@@ -2822,12 +2827,14 @@ function netData(role, d){
   } else if(d.k === 'roster'){
     Net.roster = Array.from(new Set((Net.roster || []).concat((d.r || []).filter(r=>/^[a-z0-9-]{3,24}$/.test(r) && r !== Net.role))));
     netDial();
-  } else if(d.k === 'backup'){ storeBackup(d.id, d.data); }
+  } else if(d.k === 'house'){ if(window.House) House.got(role, d.H); }
+  else if(d.k === 'backup'){ storeBackup(d.id, d.data); }
   else if(d.k === 'habitAsk'){ habitAsked(role, d); }
   else if(d.k === 'habitOk'){ habitApproved(d); }
 }
-function netEmote(e){ netBroadcast({k:'e', e}); Audio_.blip(900); }
+function netEmote(e){ netBroadcast({k:'e', e}); if(window.House) House.said(e); Audio_.blip(900); }
 function netTick(dt){
+  if($('#togetherBar').classList.contains('town') !== (scene === 'drive')) netUi();
   if(Net.st !== 'on') return;
   const k = Math.min(1, dt*8);
   for(const p of peerList()){ const f = p.s; if(f.x !== null && f.fx !== null){ f.fx += (f.x - f.fx)*k; f.fy += (f.y - f.fy)*k; f.fh += wrapA(f.h - f.fh)*k; } }
@@ -2836,6 +2843,7 @@ function netTick(dt){
   netSend(false);
 }
 function netNear(){
+  if(overlay === 'lHouse') return !!(window.House && House.together());          // in the same house
   const pl = myPlace(); if(!pl) return false;
   for(const p of peerList()){ const f = p.s; if(f.sc !== scene || f.x === null) continue;
     if(scene === 'boat' && (f.crew === Net.role || (bt && bt.crewOf === p.role))) return true;
@@ -2874,6 +2882,7 @@ addEventListener('pointerdown', ()=>{ for(const p of Object.values(Net.peers)) i
 function netUi(){
   const on = Net.st === 'on' && !!P && scene !== 'title' && peerList().length > 0;
   $('#togetherBar').hidden = !on;
+  $('#togetherBar').classList[scene === 'drive' ? 'add' : 'remove']('town');
   if($('#lHome').classList.contains('on')) renderTogether();
 }
 function drawFriendTag(g, x, y, f){
@@ -2930,7 +2939,7 @@ function friendSeaFP(proj, g, t){
 function drawRadar(t){
   if(Net.st !== 'on' || !P || scene === 'title' || !peerList().length) return;
   if(scene === 'boat' && bt && bt.gaze) return;
-  const g = ctx, R = 46, cx = VW - R - 14, cy = scene === 'boat' ? 250 : 110;
+  const g = ctx, R = 46, cx = VW - R - (scene === 'drive' ? 88 : 14), cy = scene === 'boat' ? 250 : 110;
   g.save();
   g.fillStyle = 'rgba(2,20,16,.82)'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
   g.strokeStyle = 'rgba(110,255,170,.35)'; g.lineWidth = 1;
@@ -2941,13 +2950,13 @@ function drawRadar(t){
   g.fillStyle = '#ffffff'; g.beginPath(); g.arc(cx, cy, 3, 0, 7); g.fill();
   const pl = myPlace(), labels = [];
   for(const p of peerList()){ const f = p.s;
-    if(pl && f.sc === scene && f.x !== null){
+    if(pl && f.sc === scene && f.x !== null && !f.hs){
       const dx = f.fx - pl.x, dy = f.fy - pl.y, d = Math.hypot(dx, dy), range = scene === 'boat' ? 2400 : scene === 'drive' ? 1600 : 1800;
       const k = Math.min(1, d/range)*(R - 8), ang = Math.atan2(dy, dx);
       g.fillStyle = (f.grown ? 'rgba(110,170,255,' : 'rgba(255,111,156,') + (.6 + .4*Math.sin(t*6)) + ')';
       g.beginPath(); g.arc(cx + Math.cos(ang)*k, cy + Math.sin(ang)*k, 6, 0, 7); g.fill();
       labels.push(`${f.talk ? '🔊 ' : ''}${f.nm} · ${Math.round(d/10)} m ${compass(ang)}`);
-    } else labels.push(`${f.talk ? '🔊 ' : ''}${f.nm} ${LAYER_SAYS[f.ov] || SCENE_SAYS[f.sc] || 'is playing'}`);
+    } else labels.push(`${f.talk ? '🔊 ' : ''}${f.nm} ${whereSays(f)}`);
   }
   g.font = '700 12px Nunito, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top';
   const ly = cy - labels.length*9;
@@ -8131,12 +8140,12 @@ function step(){
 requestAnimationFrame(frame);
 </script>
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
-<script src="house.js?v=5"></script>
+<script src="house.js?v=6"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
 <script src="city.js?v=5"></script>
 <script src="townlife.js?v=5"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
-<script src="garage.js?v=5"></script>
+<script src="garage.js?v=6"></script>
 <script src="town3d.js?v=5"></script>
 
 
