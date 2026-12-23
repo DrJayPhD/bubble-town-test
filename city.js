@@ -382,7 +382,7 @@ function stadium(){ var r = null; each(city().lots, function(k, id){ if(k === 's
 /* trees, never on a road, a building or a lot */
 var trees_ = null;
 function trees(){
-  if(trees_) return trees_; trees_ = []; var S = TOWN_HOUSES.concat(PLACES), i, C = city();
+  if(trees_) return trees_; trees_ = []; var S = TOWN_HOUSES.concat(PLACES, window.Garage ? Garage.spots().concat([Garage.YARD]) : []), i, C = city();
   for(i=0; i<(window.LEGACY ? 80 : 130); i++){ var x = 60 + (i*331) % 3590, y = 40 + (i*197 + Math.floor(i/11)*53) % 1380; if(nearRoad(x, y) < 92 || y > 1290 && x > 1250 && x < 2200) continue;
     if(S.some(function(h){ return x > h.x - 34 && x < h.x + h.w + 34 && y > h.y - (h.ours ? 180 : 34) && y < h.y + h.h + 34; })) continue;
     if(Object.keys(LOTS).some(function(id){ var l = LOTS[id], m = C.lots[id] ? 24 : -40; return (open(id) || C.lots[id]) && x > l.x - m && x < l.x + l.w + m && y > l.y - m && y < l.y + l.h + m; })) continue;

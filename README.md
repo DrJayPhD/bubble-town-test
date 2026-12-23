@@ -158,3 +158,9 @@ even on the other.
 - `town3d.js` draws the town in 3D with plain WebGL. The view button switches between behind the car, through your own eyes, and from above. If an iPad cannot keep up, the picture softens, and then the flat town is used.
 - The ball: tap it, or tap **Get the ball**, and it rolls back.
 - The first page and the backyard use the same clock and season as the town.
+
+## Car shop and garages (test version)
+
+- `garage.js` holds the car shop on Coast Road (five cars, test drives, saving up for one, bicycle and scooter upgrades, things for the garage) and a garage beside each girl's house, where everything can be dragged, turned and painted.
+- Cars cost lemonade coins. What a girl owns is saved in `save.town.life.veh`.
+- The jeep and the pickup truck are faster than other cars off the road.
