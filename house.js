@@ -1093,5 +1093,10 @@ function drawTop(tg, h, x, y, w, hh, z){
 function chimAt(h){
   try{ var c = cachedHouse(h.kid).h.chim[0]; if(!c) return null; var cs = Math.min(h.w/GW, h.h/GH); return [h.x + (h.w - cs*GW)/2 + (c[0] + .5)*cs, h.y + (h.h - cs*GH)/2 + (c[1] + .5)*cs]; }catch(e){ return null; }
 }
-window.House = {chimAt:chimAt, open:open, pick:pick, title:title, drawTop:drawTop, kids:KIDS, _s:S, _render:function(){ render(); }, _ui:function(){ ui(); }, _mode:setMode};
+/* the shape and colors of a house, for the 3D town: squares in use, their size and place on the map */
+function shape(h){
+  try{ var H = cachedHouse(h.kid).h, cs = Math.min(h.w/GW, h.h/GH), ox = h.x + (h.w - cs*GW)/2, oy = h.y + (h.h - cs*GH)/2, o = [], x, y; for(y=0; y<GH; y++) for(x=0; x<GW; x++) if(room(H, x, y)) o.push([x, y]);
+    return {cs:cs, x:ox, y:oy, cells:o, wall:EXT[H.ext], roof:ROOFS[H.roof], chim:H.chim, door:H.door, key:JSON.stringify([H.cells, H.ext, H.roof, H.chim, H.door])}; }catch(e){ return null; }
+}
+window.House = {shape:shape, chimAt:chimAt, open:open, pick:pick, title:title, drawTop:drawTop, kids:KIDS, _s:S, _render:function(){ render(); }, _ui:function(){ ui(); }, _mode:setMode};
 })();

@@ -771,7 +771,7 @@ function loadSave(id){
 // lifetime pearls only ever go up, so spending them never shrinks the treasure chart
 function trackPearls(){ if(!save) return; if(save.pearlsEver === undefined){ save.pearlsEver = save.pearls; save.lastP = save.pearls; }
   const d = save.pearls - (save.lastP === undefined ? save.pearls : save.lastP); if(d > 0) save.pearlsEver += d; save.lastP = save.pearls; }
-function persist(){ if(P) try{ trackPearls(); save.updated = Date.now(); localStorage.setItem('bubbletown.'+P, JSON.stringify(save)); }catch(e){} }
+function persist(){ if(P) try{ trackPearls(); save.updated = Date.now(); localStorage.setItem('bubbletown.'+P, JSON.stringify(save)); }catch(e){ console.error('not saved', e); } }
 addEventListener('visibilitychange', ()=>{
   if(document.hidden){ save && (save.lastSeen = Date.now()); persist(); }
   else if(save && scene !== 'title' && typeof welcomeBack === 'function'){ const prev = save.lastSeen; save.lastSeen = Date.now(); welcomeBack(prev); }
@@ -3283,7 +3283,7 @@ const TOWN_HOUSES = [
   {x:420, y:260, w:190, h:170, c:'#ffd0dc', roof:'#c2405f', ours:true},
   {x:180, y:300, w:150, h:130, c:'#7fb7e8', roof:'#4c6f9e'},
   {x:760, y:300, w:150, h:130, c:'#f3d98a', roof:'#b06a3a'},
-  {x:980, y:300, w:140, h:130, c:'#cfe8c4', roof:'#5d8a4a'},
+  {x:955, y:300, w:140, h:130, c:'#cfe8c4', roof:'#5d8a4a'},
   {x:260, y:600, w:150, h:130, c:'#d6ccf2', roof:'#6a58a8'},
   {x:560, y:600, w:150, h:130, c:'#ffe0b0', roof:'#a8643a', kid:'sophia',   stop:[635, 500]},   // Diver One's house: see house.js
   {x:860, y:600, w:150, h:130, c:'#f0e0c8', roof:'#7a5a40', kid:'angelina', stop:[935, 500]},   // Diver Two's house
@@ -3292,7 +3292,8 @@ let dv2 = null;
 function startDrive(from){
   scene = 'drive'; openLayer(null); sparks = [];
   const atHome = from === 'garage';
-  dv2 = {x:atHome ? 570 : 1880, y:atHome ? 385 : 1370, a:atHome ? Math.PI/2 : -Math.PI/2, v:0, t:0, auto:null, ai:0, goal:null, door:atHome ? 1 : 0, park:null, honk:-9};
+  if(window.City) City.rebuild();
+  dv2 = {x:atHome ? 600 : 1880, y:atHome ? 520 : 1370, a:atHome ? 0 : -Math.PI/2, v:0, t:0, auto:null, ai:0, goal:null, door:atHome ? 1 : 0, park:null, honk:-9};
   showHud(true); setSkip(null);
   driveBar();
   toast(atHome ? 'Backing out of the garage… where to?' : 'Your car is parked at the harbor. Drive home!');
@@ -3306,15 +3307,18 @@ function driveBar(){
   if(D.park === 'garage') want.unshift(['garage', '🏠 Park in the garage']);
   if(D.park === 'lot') want.unshift(['boat', '⛵ Get on the boat']);
   if(window.Life) Life.bar(want, D);
-  const key = want.map(w=>w[1]).join();
+  if(window.City) City.bar(want, D);
+  const key = want.map(w=>w[1]).join() + (window.City ? City.toolKey() : '');
   if(bar.dataset.key === key) return;
   bar.dataset.key = key; bar.innerHTML = '';
   for(const [id, label] of want){ const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label;
     b.onclick = e=>{ e.stopPropagation(); driveAction(id); }; bar.appendChild(b); }
+  if(window.City) City.tools(bar);
 }
 function driveAction(id){
   const D = dv2; if(!D) return; Audio_.blip(700);
-  if(id === 'home') driveTo(570, 385, '🏠 Heading home');
+  if(window.City && City.act(id)) return;
+  if(id === 'home') driveTo(570, 445, '🏠 Heading home');
   else if(id === 'harbor') driveTo(1900, 1370, '⚓ Heading to the harbor');
   else if(id === 'places') placesMenu();
   else if(id === 'enter' && D.at){ D.v = 0; if(D.at.k === 'house') House.open(D.at.id); else enterPlace(D.at.id); }
@@ -3335,9 +3339,13 @@ function updateDrive(dt){
   const D = dv2; if(!D) return;
   D.t += dt;
   const v = stickVec(), onRoad = nearRoad(D.x, D.y) < 48;
-  const maxV = (onRoad ? 330 : 140)*fuelSlow();
+  const wheel = window.City && window.Town3D && Town3D.ok() && City.view() !== 'up';   // steer like a real car, except from above
+  const mine = Math.hypot(v.x, v.y) > .2;
+  let maxV = (onRoad ? 330 : 140)*fuelSlow();
+  if(window.City && !mine && D.auto) maxV = City.autoMax(D, maxV);
   let want = null, gas = 0;
-  if(Math.hypot(v.x, v.y) > .2){ want = Math.atan2(v.y, v.x); gas = Math.min(1, Math.hypot(v.x, v.y)); D.auto = null; D.goal = null; }
+  if(wheel && (mine || (!D.goal && !D.auto))){ if(mine) D.auto = D.goal = null; City.steer(D, mine ? v : {x:0, y:0}, dt, maxV); }
+  else if(mine){ want = Math.atan2(v.y, v.x); gas = Math.min(1, Math.hypot(v.x, v.y)); D.auto = null; D.goal = null; }
   else if(D.goal){ const dx = D.goal.x - D.x, dy = D.goal.y - D.y, d = Math.hypot(dx, dy); if(d < 30) D.goal = null; else { want = Math.atan2(dy, dx); gas = Math.min(1, d/200); } }
   else if(D.auto){
     const p = D.auto[D.ai], dx = p[0] - D.x, dy = p[1] - D.y, d = Math.hypot(dx, dy);
@@ -3350,20 +3358,26 @@ function updateDrive(dt){
       want = Math.atan2(ty - D.y, tx - D.x); gas = D.ai === D.auto.length - 1 ? Math.min(1, d/220) : d < 140 ? .4 : 1; }   // slow down for corners
   }
   if(want !== null){ const da = wrapA(want - D.a); D.a += clamp(da, -3*dt, 3*dt); if(Math.abs(da) > 1.3) gas *= .3; }
-  D.v = lerp(D.v, gas*maxV, Math.min(1, dt*(gas ? 1.6 : 3)));
+  if(want !== null || !wheel || D.goal || D.auto) D.v = lerp(D.v, gas*maxV, Math.min(1, dt*(gas*maxV < D.v ? 4 : 1.6)));
+  if(window.City){ if(!D.auto && !D.goal) City.grade(D, dt); else if(D.goal){ D.rum = 0; D.road = null; } }
   const nx = D.x + Math.cos(D.a)*D.v*dt, ny = D.y + Math.sin(D.a)*D.v*dt;
-  let blocked = nx < 30 || nx > TOWN.w - 30 || ny < 30 || ny > 1440;
-  for(const h of SOLID()){ if(h.ours && nx > GARAGE.x1 - 10 && nx < GARAGE.x2 + 10 && ny > GARAGE.y1 - 10) continue;   // the open garage door
-    if(nx > h.x - 10 && nx < h.x + h.w + 10 && ny > h.y - 10 && ny < h.y + h.h + 10){ blocked = true; } }
-  if(blocked){ D.v = -D.v*.3; if(Math.abs(D.v) > 40) Audio_.thud(); } else { D.x = nx; D.y = ny; }
+  const hits = (x, y)=>x < 30 || x > TOWN.w - 30 || y < 30 || y > 1440 || SOLID().some(h=>x > h.x - 10 && x < h.x + h.w + 10 && y > h.y - 10 && y < h.y + h.h + 10);
+  if(!hits(nx, ny) || hits(D.x, D.y)){ D.x = clamp(nx, 30, TOWN.w - 30); D.y = clamp(ny, 30, 1440); }
+  else {                                                 // slide along the wall, and turn a little to face along it: nobody gets stuck
+    if(Math.abs(D.v) > 130) Audio_.thud();
+    const okX = !hits(nx, D.y), okY = !hits(D.x, ny);
+    if(okX && !(okY && Math.abs(Math.sin(D.a)) > .7)){ D.x = nx; D.a += wrapA((Math.cos(D.a) > 0 ? 0 : Math.PI) - D.a)*Math.min(1, dt*3); D.v *= 1 - Math.min(1, dt*2.5); }
+    else if(okY){ D.y = ny; D.a += wrapA((Math.sin(D.a) > 0 ? Math.PI/2 : -Math.PI/2) - D.a)*Math.min(1, dt*3); D.v *= 1 - Math.min(1, dt*2.5); }
+    else D.v = -D.v*.3; }
   D.park = (D.x > GARAGE.x1 && D.x < GARAGE.x2 && D.y > GARAGE.y1 && D.y < GARAGE.y2 + 40 && Math.abs(D.v) < 60) ? 'garage'
     : (D.x > LOT.x1 && D.x < LOT.x2 && D.y > LOT.y1 && D.y < LOT.y2 && Math.abs(D.v) < 60) ? 'lot' : null;
-  D.door = lerp(D.door, Math.hypot(D.x - 570, D.y - 390) < 160 ? 1 : 0, Math.min(1, dt*3));
+  D.door = lerp(D.door, Math.hypot(D.x - 570, D.y - 420) < 160 ? 1 : 0, Math.min(1, dt*3));
   townTick(D, dt);
   if(window.Life) Life.tick(dt);
   driveBar();
 }
 function drawDrive(t){
+  if(window.Town3D && Town3D.draw(t)){ driveHud(ctx, t); return; }
   const D = dv2, g = ctx, z = clamp(Math.min(VW, VH)/760, .6, 1.25);
   const sx = x=>(x - D.x)*z + VW/2, sy = y=>(y - D.y)*z + VH/2;
   const snow = c=>window.Life ? Life.ground(c) : c;
@@ -3376,11 +3390,9 @@ function drawDrive(t){
   g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 2; for(let k=0; k<6; k++){ g.beginPath(); for(let x=0; x<=VW; x+=20){ const y = sy(1520 + k*40) + Math.sin(x*.03 + t*1.5 + k)*3; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
   // roads
   g.lineCap = 'round';
-  for(const r of ROADS){ g.strokeStyle = '#c8ccd0'; g.lineWidth = 96*z; g.beginPath(); g.moveTo(sx(r.x1), sy(r.y1)); g.lineTo(sx(r.x2), sy(r.y2)); g.stroke(); }
-  for(const r of ROADS){ g.strokeStyle = '#6f777e'; g.lineWidth = 80*z; g.beginPath(); g.moveTo(sx(r.x1), sy(r.y1)); g.lineTo(sx(r.x2), sy(r.y2)); g.stroke(); }
-  g.strokeStyle = '#ffe066'; g.lineWidth = 3*z; g.setLineDash([22*z, 18*z]);
-  for(const r of ROADS){ if(!r.name) continue; g.beginPath(); g.moveTo(sx(r.x1), sy(r.y1)); g.lineTo(sx(r.x2), sy(r.y2)); g.stroke(); }
-  g.setLineDash([]);
+  for(const r of ROADS){ g.strokeStyle = '#c8ccd0'; g.lineWidth = ((r.half || 40)*2 + 34)*z; g.beginPath(); g.moveTo(sx(r.x1), sy(r.y1)); g.lineTo(sx(r.x2), sy(r.y2)); g.stroke(); }
+  for(const r of ROADS){ g.strokeStyle = '#6f777e'; g.lineWidth = (r.half || 40)*2*z; g.beginPath(); g.moveTo(sx(r.x1), sy(r.y1)); g.lineTo(sx(r.x2), sy(r.y2)); g.stroke(); }
+  if(window.City) for(const m of City.marks()){ const mx = sx(m[0]), my = sy(m[1]); if(mx > VW || my > VH || mx + m[2]*z < 0 || my + m[3]*z < 0) continue; g.fillStyle = m[4]; g.fillRect(mx, my, m[2]*z, m[3]*z); }
   g.font = `700 ${Math.round(11*z + 3)}px Comfortaa, sans-serif`; g.fillStyle = 'rgba(255,255,255,.85)'; g.textAlign = 'center';
   for(const r of ROADS){ if(!r.name) continue; const mx = r.lx || (r.x1 + r.x2)/2, my = (r.y1 + r.y2)/2;
     g.save(); g.translate(sx(mx) + (r.x1 === r.x2 ? 0 : 0), sy(my) - (r.x1 === r.x2 ? 0 : 50*z)); if(r.x1 === r.x2) g.rotate(-Math.PI/2); g.fillText(r.name, 0, r.x1 === r.x2 ? -50*z : 0); g.restore(); }
@@ -3413,7 +3425,7 @@ function drawDrive(t){
       g.fillStyle = '#fff'; g.fillText('🏠 Our house', x + w/2, y + hh/2 + 5);
     }
   }
-  for(let i=0; i<26; i++){ const tx = 80 + (i*331) % 2250, ty = 140 + (i*197) % 1000; if(nearRoad(tx, ty) < 90 || SOLID().concat(PLACES).some(h=>tx > h.x - 40 && tx < h.x + h.w + 40 && ty > h.y - 180 && ty < h.y + h.h + 40)) continue;
+  for(const [tx, ty] of window.City ? City.trees() : []){
     g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(sx(tx) + 6*z, sy(ty) + 6*z, 30*z, 0, 7); g.fill();
     g.fillStyle = '#3f8f45'; g.beginPath(); g.arc(sx(tx), sy(ty), 30*z, 0, 7); g.fill(); g.fillStyle = '#5fb15a'; g.beginPath(); g.arc(sx(tx) - 8*z, sy(ty) - 8*z, 18*z, 0, 7); g.fill(); }
   drawTown(g, t, sx, sy, z);
@@ -3425,23 +3437,28 @@ function drawDrive(t){
   if(window.Life) Life.sky(g, t, sx, sy, z);
   if(D.auto){ const p = D.auto[D.auto.length - 1]; const pl = Math.sin(t*6)*.5 + .5; g.strokeStyle = 'rgba(255,212,121,' + (.4 + pl*.5) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(sx(p[0]), sy(p[1]), 18 + pl*6, 0, 7); g.stroke(); }
   if(D.goal){ g.strokeStyle = 'rgba(255,212,121,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(sx(D.goal.x), sy(D.goal.y), 16, 0, 7); g.stroke(); }
+  driveHud(g, t);
+}
+function driveHud(g, t){
+  const D = dv2; if(window.City) City.hud(g, t);
   // speedometer
   if(!D.foot){
   g.fillStyle = 'rgba(3,24,43,.6)'; roundRect(g, 14, VH - 60, 120, 40, 12); g.fill();
   g.fillStyle = '#ffd479'; g.font = '700 16px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText(Math.round(Math.abs(D.v)/10) + ' mph', 26, VH - 34);
   }
-  if(D.park === 'garage' && !D.foot) shadowText(g, 'Tap 🏠 Park in the garage', VW/2, VH*.2, 22, '#ffffff');
-  if(D.park === 'lot') shadowText(g, 'Tap ⛵ Get on the boat', VW/2, VH*.2, 22, '#ffffff');
+  if(D.park === 'garage' && !D.foot) shadowText(g, 'Tap 🏠 Park in the garage', VW/2, VH*.265, 22, '#ffffff');
+  if(D.park === 'lot') shadowText(g, 'Tap ⛵ Get on the boat', VW/2, VH*.265, 22, '#ffffff');
   drawTownHud(g, t);
 }
 cv.addEventListener('pointerdown', e=>{ if(scene !== 'drive' || !dv2 || overlay) return;
+  if(window.Town3D && Town3D.tap(e.clientX, e.clientY)) return;
   const z = clamp(Math.min(VW, VH)/760, .6, 1.25), wx = dv2.x + (e.clientX - VW/2)/z, wy = dv2.y + (e.clientY - VH/2)/z;
   if(window.Life && Life.tap(wx, wy)) return;
   // tapping a building or a neighbor drives you there along the roads
   const p = PLACES.find(q=>wx > q.x - 20 && wx < q.x + q.w + 20 && wy > q.y - 20 && wy < q.y + q.h + 20);
   if(p){ driveTo(p.stop[0], p.stop[1], `${p.ic} Driving to ${p.name}`); return; }
   for(const id in FOLKS){ const f = FOLKS[id]; if(!f.stop) continue; if(Math.hypot(wx - f.at[0], wy - f.at[1]) < 50){ driveTo(f.stop[0], f.stop[1], `🏡 Driving to ${f.name}`); return; } }
-  if(wx > 420 && wx < 610 && wy > 260 && wy < 430){ driveTo(570, 385, '🏠 Heading home'); return; }
+  if(wx > 420 && wx < 610 && wy > 260 && wy < 430){ driveTo(570, 445, '🏠 Heading home'); return; }
   dv2.goal = {x:wx, y:wy}; dv2.auto = null; });
 function drawFade(dt){
   if(!fadeT) return;
@@ -3461,24 +3478,24 @@ function drawFade(dt){
 ROADS.push(
   {x1:1200, y1:800, x2:2300, y2:800, name:'Market Street', lx:1605},
   {x1:2000, y1:800, x2:2000, y2:1200, name:'Bell Lane'},
-  {x1:1440, y1:1200, x2:1440, y2:1290, name:''},             // into the gas station
+  {x1:1440, y1:1200, x2:1440, y2:1335, name:''},             // into the gas station
 );
-const GAS_PAD = {x1:1320, y1:1240, x2:1560, y2:1400};
+const GAS_PAD = {x1:1320, y1:1275, x2:1560, y2:1435};
 const PLACES = [
-  {id:'school',  name:'School',        ic:'🏫', x:1290, y:540, w:270, h:200, roof:'#b5523b', stop:[1340, 800], who:'lily'},
+  {id:'school',  name:'School',        ic:'🏫', x:1290, y:540, w:270, h:195, roof:'#b5523b', stop:[1340, 800], who:'lily'},
   {id:'church',  name:'Church',        ic:'⛪', x:1650, y:500, w:190, h:240, roof:'#efe9dc', stop:[1700, 800], who:'james'},
   {id:'grocery', name:'Grocery store', ic:'🛒', x:1930, y:560, w:330, h:180, roof:'#c3c9cf', stop:[2095, 800], who:'maple'},
   {id:'dentist', name:'Dentist',       ic:'🦷', x:1460, y:860, w:170, h:140, roof:'#5fc6c0', stop:[1545, 800], who:'penny'},
   {id:'icecream',name:'Ice cream',     ic:'🍦', x:1790, y:860, w:150, h:130, roof:'#ff9cc2', stop:[1865, 800], who:'sunny'},
-  {id:'park',    name:'Park',          ic:'🌳', x:2060, y:860, w:260, h:300, roof:'#79c15a', stop:[2000, 1010]},
-  {id:'gas',     name:'Gus’s Gas',     ic:'⛽', x:1330, y:1250, w:220, h:140, roof:'#e84a4a', stop:[1440, 1290], who:'gus', open:true},
+  {id:'park',    name:'Park',          ic:'🌳', x:2060, y:860, w:260, h:250, roof:'#79c15a', stop:[2000, 1010]},
+  {id:'gas',     name:'Gus’s Gas',     ic:'⛽', x:1330, y:1288, w:220, h:130, roof:'#e84a4a', stop:[1440, 1335], who:'gus', open:true},
 ];
-const SOLID = ()=>TOWN_HOUSES.concat(PLACES.filter(p=>!p.open));
+const SOLID = ()=>TOWN_HOUSES.concat(PLACES.filter(p=>!p.open), window.City ? City.solids() : []);
 /* the neighbors: how they look (drawFolk), where they stand, what they say */
 const FOLKS = {
   rosa:  {name:'Mrs. Rosa',    skin:'#f7dcc6', hair:'#d9d4cc', style:'bun',   shirt:'#e86a8f', glasses:1, at:[155, 410], stop:[155, 500],
           hi:['My roses love the sunshine today!', 'Pirozhok says meow. That means thank you.', 'Come by any time, dear.']},
-  ivan:  {name:'Grandpa Ivan', skin:'#f0cfb4', hair:'#ececec', style:'bald',  shirt:'#5b7db8', beard:'#ececec', at:[945, 410], stop:[945, 500],
+  ivan:  {name:'Grandpa Ivan', skin:'#f0cfb4', hair:'#ececec', style:'bald',  shirt:'#5b7db8', beard:'#ececec', at:[1012, 440], stop:[1012, 500],
           hi:['Привет! That means hello.', 'In Russia, we drink tea with jam. Try it some time!', 'Your bread made my soup perfect.']},
   kims:  {name:'The Kim twins', twins:1, skin:'#e9c39e', hair:'#1a1a22', style:'bob', shirt:'#ffd23f', shirt2:'#4caf6a', at:[335, 570], stop:[335, 500],
           hi:['Want to race to the park?', 'We are building a fort in the backyard!', 'Our ball bounces SO high now.']},
@@ -3494,10 +3511,10 @@ const FOLKS = {
           hi:['Brush, brush, brush! Two minutes, morning and night.', 'What a sparkly smile!']},
   sunny: {name:'Sunny',        skin:'#f7dcc6', hair:'#f3d27a', style:'short', shirt:'#ff9cc2', hat:'paper',
           hi:['One scoop or three?', 'Mint chip is my favourite.']},
-  gus:   {name:'Mr. Gus',      skin:'#c68a5e', hair:'#6b4423', style:'short', shirt:'#e84a4a', hat:'cap', hatC:'#b8322f', mustache:'#4a2f1a', at:[1500, 1345],
+  gus:   {name:'Mr. Gus',      skin:'#c68a5e', hair:'#6b4423', style:'short', shirt:'#e84a4a', hat:'cap', hatC:'#b8322f', mustache:'#4a2f1a', at:[1535, 1385],
           hi:['Fill ’er up?', 'Drive safe, and wave at everybody!']},
 };
-const CAT_SPOTS = [[1120, 700], [1600, 1130], [2330, 740], [760, 1140], [1260, 300]];
+const CAT_SPOTS = [[1120, 700], [1600, 1105], [2330, 740], [760, 1105], [1260, 300]];
 const BALL_AT = [2200, 1050];
 function town(){ save.town = save.town || {fuel:1, met:{}, q:{}, bag:{}, helped:0}; return save.town; }
 const kidName = ()=>diverName(playerDef(P));
@@ -3541,7 +3558,7 @@ function roadPath(ax, ay, bx, by){
 }
 function driveTo(x, y, label){
   const D = dv2; if(!D) return;
-  D.auto = roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null;
+  D.auto = roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null; if(window.City) D.auto = City.lanePath(D.auto, !!D.foot);
   if(D.auto.length > 1 && Math.hypot(D.auto[0][0] - D.x, D.auto[0][1] - D.y) < 30) D.ai = 1;
   if(label) toast(D.foot ? label.replace('Driving', 'Walking') : label);
 }
@@ -3591,12 +3608,12 @@ function drawTown(g, t, sx, sy, z){
     if(p.id === 'park'){
       g.fillStyle = '#79c15a'; roundRect(g, x, y, w, h, 18*z); g.fill(); g.strokeStyle = '#5a9a3f'; g.lineWidth = 4*z; g.stroke();
       g.strokeStyle = '#e8d7a8'; g.lineWidth = 10*z; g.beginPath(); g.moveTo(x, y + 150*z); g.quadraticCurveTo(x + 130*z, y + 90*z, x + w, y + 170*z); g.stroke();
-      g.fillStyle = '#4fb3d6'; g.beginPath(); g.ellipse(x + 180*z, y + 230*z, 50*z, 30*z, .2, 0, 7); g.fill();
-      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x + 170*z, y + 225*z, 6*z, 4*z, 0, 0, 7); g.fill();                 // a duck
+      g.fillStyle = '#4fb3d6'; g.beginPath(); g.ellipse(x + 180*z, y + 205*z, 50*z, 30*z, .2, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x + 170*z, y + 200*z, 6*z, 4*z, 0, 0, 7); g.fill();                 // a duck
       g.strokeStyle = '#c0504d'; g.lineWidth = 4*z; g.strokeRect(x + 30*z, y + 30*z, 70*z, 40*z);                          // swings
       for(let k=0; k<3; k++){ g.strokeStyle = '#555'; g.lineWidth = 2*z; const s = Math.sin(t*2 + k)*6*z; g.beginPath(); g.moveTo(x + (45 + k*20)*z, y + 30*z); g.lineTo(x + (45 + k*20)*z + s, y + 70*z); g.stroke(); }
       g.fillStyle = '#ffcf3f'; g.beginPath(); g.moveTo(x + 150*z, y + 30*z); g.lineTo(x + 220*z, y + 30*z); g.lineTo(x + 230*z, y + 70*z); g.lineTo(x + 140*z, y + 70*z); g.fill();   // slide
-      for(const [tx, ty] of [[30, 240], [235, 40], [90, 270], [240, 270]]){ g.fillStyle = '#3f8f45'; g.beginPath(); g.arc(x + tx*z, y + ty*z, 22*z, 0, 7); g.fill(); g.fillStyle = '#5fb15a'; g.beginPath(); g.arc(x + (tx - 6)*z, y + (ty - 6)*z, 13*z, 0, 7); g.fill(); }
+      for(const [tx, ty] of [[30, 200], [235, 40], [80, 225], [30, 120]]){ g.fillStyle = '#3f8f45'; g.beginPath(); g.arc(x + tx*z, y + ty*z, 22*z, 0, 7); g.fill(); g.fillStyle = '#5fb15a'; g.beginPath(); g.arc(x + (tx - 6)*z, y + (ty - 6)*z, 13*z, 0, 7); g.fill(); }
       if(T.q.kims === 1){ g.fillStyle = '#fff'; g.beginPath(); g.arc(sx(BALL_AT[0]), sy(BALL_AT[1]), 9*z, 0, 7); g.fill(); g.fillStyle = '#e84a4a'; g.beginPath(); g.arc(sx(BALL_AT[0]), sy(BALL_AT[1]), 9*z, -.6, .6); g.fill(); }
       placeLabel(g, x + w/2, y + h/2, '🌳 Park', z); continue;
     }
@@ -3661,7 +3678,7 @@ function drawTownHud(g, t){
     const items = (T.q.rosa === 2 ? '🐈' : '') + (T.q.kims === 2 ? '⚽' : '') + Object.keys(T.bag || {}).map(k=>(GROCERIES.find(x=>x.id === k) || {ic:''}).ic).join('');
     g.fillStyle = 'rgba(3,24,43,.6)'; const w = 16 + items.length*12; roundRect(g, 260, VH - 60, Math.max(60, w), 40, 12); g.fill(); g.fillText(items, 270, VH - 33);
   }
-  if(D.at && !D.park && !D.placing && D.work === undefined) shadowText(g, D.at.k !== 'folk' ? `Tap 🚪 Go into ${D.at.name}` : `Tap 👋 Say hi to ${D.at.name}`, VW/2, VH*.2, 22, '#ffffff');
+  if(D.at && !D.park && !D.placing && D.work === undefined) shadowText(g, D.at.k !== 'folk' ? `Tap 🚪 Go into ${D.at.name}` : `Tap 👋 Say hi to ${D.at.name}`, VW/2, VH*.265, 22, '#ffffff');
 }
 
 /* ---- a neighbor's face, for the conversations ---- */
@@ -3936,7 +3953,7 @@ function placesMenu(){
     const grid = document.createElement('div'); grid.className = 'grid3'; b.appendChild(grid);
     const add = (ic, label, x, y)=>{ const t2 = document.createElement('div'); t2.className = 'tile'; t2.innerHTML = `<span class="big">${ic}</span>${label}`;
       t2.onclick = ()=>{ placeLeave(); driveTo(x, y, `${ic} Driving to ${label}`); }; grid.appendChild(t2); };
-    add('🏠', 'Home', 570, 385); add('⚓', 'Harbor', 1900, 1370);
+    add('🏠', 'Home', 570, 445); add('⚓', 'Harbor', 1900, 1370);
     for(const p of PLACES) add(p.ic, p.name, p.stop[0], p.stop[1]);
     if(window.House) for(const h of TOWN_HOUSES) if(h.kid) add('🏡', House.title(h.kid), h.stop[0], h.stop[1]);
     for(const id of ['rosa', 'ivan', 'kims']) add('🏡', FOLKS[id].name, FOLKS[id].stop[0], FOLKS[id].stop[1]);
@@ -4705,9 +4722,12 @@ function yardLayout(){
   return {port, S, H, pool, hole, ds, stand, pile, house, sun:{x:VW*.80, y:VH*.12}};
 }
 
-const Y = {key:'', L:null, ground:null, clouds:[], birds:[], flies:[]};
+/* the yard keeps the same time of day and the same weather as the town: see dark() and holiday() in townlife.js */
+const yDark = ()=>window.Life && Life.dark ? Life.dark() : 0, yWhite = ()=>!!(window.Life && Life.white && Life.white());
+const mix = (a, b, k)=>{ const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), c = s=>Math.round(lerp(p >> s & 255, q >> s & 255, k)); return 'rgb(' + c(16) + ',' + c(8) + ',' + c(0) + ')'; };
+const Y = {key:'', L:null, ground:null, night:null, clouds:[], birds:[], flies:[]};
 function yardPrep(){
-  const key = VW + 'x' + VH + '@' + DPR;
+  const xm = yWhite(), key = VW + 'x' + VH + '@' + DPR + (xm ? 'snow' : '');
   if(Y.key === key && Y.ground) return;
   Y.key = key;
   const L = Y.L = yardLayout(), S = L.S, H = L.H, LEG = window.LEGACY;
@@ -4715,7 +4735,7 @@ function yardPrep(){
   const c = Y.ground = mkCanvas(VW, VH), g = c.g;
 
   // far hills, hazy with distance
-  g.fillStyle = '#a7c6c8';
+  g.fillStyle = xm ? '#dbe7f0' : '#a7c6c8';
   g.beginPath(); g.moveTo(0, H);
   for(let x=0; x<=VW+20; x+=20) g.lineTo(x, H - 78*S - Math.sin(x*.004 + 1)*26*S - Math.sin(x*.013)*9*S);
   g.lineTo(VW, H); g.fill();
@@ -4726,7 +4746,7 @@ function yardPrep(){
     for(let i=-1; i<n; i++){
       const x = (i + R(-.35, .35)) * step;
       const y = H - (row ? 58 : 80) * S - R(0, row ? 55 : 38) * S;
-      yTree(g, x, y, R(row ? 36 : 26, row ? 64 : 44) * S, row, R);
+      yTree(g, x, y, R(row ? 36 : 26, row ? 64 : 44) * S, row, R, xm);
     }
   }
 
@@ -4742,13 +4762,14 @@ function yardPrep(){
     g.strokeStyle = 'rgba(90,58,30,.16)'; g.lineWidth = 1;
     for(let k=0; k<3; k++){ const gx = x + R(4, pw - 4); g.beginPath(); g.moveTo(gx, top + 9*S); g.lineTo(gx + R(-2, 2), fB); g.stroke(); }
     g.fillStyle = 'rgba(55,35,18,.38)'; g.fillRect(x + pw - 1.6, top + 6*S, 1.6, fB - top);
+    if(xm){ g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x + 1, top + 9*S); g.lineTo(x + pw/2, top + 3*S); g.lineTo(x + pw - 1, top + 9*S); g.lineTo(x + pw - 1, top + 5*S); g.quadraticCurveTo(x + pw/2, top - 7*S, x + 1, top + 5*S); g.fill(); }
   }
   g.fillStyle = 'rgba(70,45,25,.16)'; g.fillRect(0, fT + 17*S, VW, 5*S); g.fillRect(0, fB - 20*S, VW, 5*S);
 
   // lawn
   const lawnTop = fB + 4*S;
   const lg = g.createLinearGradient(0, lawnTop, 0, VH);
-  lg.addColorStop(0, '#86ab58'); lg.addColorStop(.35, '#62a03b'); lg.addColorStop(1, '#3c7a24');
+  if(xm){ lg.addColorStop(0, '#dfeaf3'); lg.addColorStop(.35, '#eef5fa'); lg.addColorStop(1, '#cfdfeb'); } else { lg.addColorStop(0, '#86ab58'); lg.addColorStop(.35, '#62a03b'); lg.addColorStop(1, '#3c7a24'); }
   g.fillStyle = lg; g.fillRect(0, lawnTop, VW, VH - lawnTop);
   // mowing stripes, converging on a far vanishing point
   const vx = VW * .5, vy = H - VH * .9;
@@ -4765,17 +4786,17 @@ function yardPrep(){
   g.fillStyle = fs; g.fillRect(0, lawnTop, VW, 34*S);
 
   // flower bed and shrubs along the fence
-  g.fillStyle = '#4b3826'; g.fillRect(0, fB - 5*S, VW, 11*S);
-  for(let x = R(0, 20)*S; x < VW + 30*S; x += R(34, 70)*S) yBush(g, x, fB + 2*S, R(13, 24)*S, R);
-  const fl = ['#ff6f9c','#ffd479','#ffffff','#ff9a5c','#c08cff','#ff5a5a'];
-  for(let i=0; i<VW/(5*S); i++){
+  g.fillStyle = xm ? '#f4f9fc' : '#4b3826'; g.fillRect(0, fB - 5*S, VW, 11*S);
+  for(let x = R(0, 20)*S; x < VW + 30*S; x += R(34, 70)*S) yBush(g, x, fB + 2*S, R(13, 24)*S, R, xm);
+  const fl = xm ? ['#d9302f', '#c22a2a'] : ['#ff6f9c','#ffd479','#ffffff','#ff9a5c','#c08cff','#ff5a5a'];
+  for(let i=0; i<VW/((xm ? 16 : 5)*S); i++){
     const x = R(0, VW), y = fB + R(-16, 5)*S, r = R(1.5, 3.2)*S;
     g.fillStyle = fl[(R(0, fl.length))|0]; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
     g.fillStyle = 'rgba(255,240,170,.9)'; g.beginPath(); g.arc(x, y, r*.35, 0, 7); g.fill();
   }
 
   // grass blades, small and dense far away, long and lush up close
-  const N = LEG ? 2200 : 7500;
+  const N = (LEG ? 2200 : 7500)*(xm ? .1 : 1);
   g.lineCap = 'round';
   for(let i=0; i<N; i++){
     const d = Math.sqrt(r0()), y = lawnTop + 8*S + d * (VH - lawnTop);
@@ -4832,7 +4853,13 @@ function yardPrep(){
   for(let k=1; k<8; k++){ const yy = lerp(P.y0 + 14*S, P.y1, k/8); g.beginPath(); g.moveTo(0, yy); g.lineTo(VW, yy); g.stroke(); }
   g.restore();
 
-  yHouse(g, L);
+  if(xm){                                                 // snow on the deck, and drifts on the lawn
+    g.save(); trap(g, P.cx, P.y0 - 28*S, P.y1 + 42*S, P.wT + 110*S, P.wB + 156*S, 28*S); g.clip(); g.fillStyle = 'rgba(255,255,255,.82)';
+    for(let i=0; i<46; i++){ const e = i % 2 ? 1 : -1, yy = R(P.y0 - 30*S, P.y1 + 46*S), k = (yy - P.y0)/(P.y1 - P.y0), xx = P.cx + e*(lerp(P.wT, P.wB, k)/2 + R(36, 74)*S); g.beginPath(); g.ellipse(xx, yy, R(16, 40)*S, R(5, 12)*S, 0, 0, 7); g.fill(); } g.restore();
+    for(let i=0; i<16; i++){ const x = R(0, VW), y = R(lawnTop + 20*S, VH); if(Math.abs(x - P.cx) < P.wB*.5 + 90*S && y > P.y0 - 40*S && y < P.y1 + 60*S) continue; g.fillStyle = 'rgba(178,202,222,.35)'; g.beginPath(); g.ellipse(x, y + 5*S, R(50, 110)*S, 9*S, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.ellipse(x - 5*S, y, R(50, 100)*S, 8*S, 0, 0, 7); g.fill(); }
+    ySnowman(g, L.port ? VW*.12 : VW*.565, L.port ? VH*.43 : H + 62*S, S*.95);
+  }
+  yHouse(g, L, xm);
   // a bucket by the digging spot
   yBucket(g, L.hole.x - 104*S, L.hole.y + 30*S, S);
 
@@ -4842,6 +4869,12 @@ function yardPrep(){
   sw.addColorStop(0, 'rgba(255,232,180,.24)'); sw.addColorStop(1, 'rgba(255,232,180,0)');
   g.fillStyle = sw; g.fillRect(0, 0, VW, VH);
   g.globalCompositeOperation = 'source-over';
+
+  // the same yard at night, laid over the daytime one as it gets dark
+  const nc = Y.night = mkCanvas(VW, VH), ng = nc.g;
+  ng.drawImage(c, 0, 0, VW, VH); ng.globalCompositeOperation = 'source-atop'; ng.fillStyle = xm ? 'rgba(18,30,84,.62)' : 'rgba(8,18,56,.68)'; ng.fillRect(0, 0, VW, VH);
+  ng.globalCompositeOperation = 'source-over'; yHouseNight(ng, L);
+  { ng.save(); trap(ng, P.cx, P.y0, P.y1, P.wT, P.wB, 14*S); ng.clip(); const pl = ng.createRadialGradient(P.cx, (P.y0 + P.y1)/2, 4, P.cx, (P.y0 + P.y1)/2, P.wB*.55); pl.addColorStop(0, 'rgba(120,235,255,.75)'); pl.addColorStop(1, 'rgba(30,120,190,.35)'); ng.fillStyle = pl; ng.fillRect(0, 0, VW, VH); ng.restore(); }
 
   // cloud sprites: soft puffs, shaded underneath
   Y.clouds = [];
@@ -4865,7 +4898,36 @@ function yardPrep(){
   Y.birds = [];
 }
 // the back of our house, with a door onto the yard and the garage at the side
-function yHouse(g, L){
+/* lit windows, and their light on the ground */
+function yHouseNight(g, L){
+  const Hs = L.house, S = L.S, x0 = Hs.x0, w = Hs.x1 - x0, b = Hs.base, h = Hs.h, dx = Hs.door.x, dw = w*.16, dh = h*.78;
+  g.fillStyle = '#ffd988'; g.fillRect(dx - dw/2, b - dh, dw, dh);
+  g.strokeStyle = '#c9a56a'; g.lineWidth = 2*S; g.beginPath(); g.moveTo(dx, b - dh); g.lineTo(dx, b); g.moveTo(dx - dw/2, b - dh*.5); g.lineTo(dx + dw/2, b - dh*.5); g.stroke();
+  for(const fx of [.06, .5]){ const wx = x0 + w*fx, ww = w*.16, wh = h*.38, wy = b - h*.78; if(Math.abs(wx - dx) < 1) continue; g.fillStyle = '#ffd988'; g.fillRect(wx, wy, ww, wh); if(fx < .2 && wx + ww > dx - dw/2){ g.fillStyle = '#ffe6ac'; g.fillRect(dx - dw/2, b - dh, 2*S, dh); }
+    g.strokeStyle = '#c9a56a'; g.beginPath(); g.moveTo(wx + ww/2, wy); g.lineTo(wx + ww/2, wy + wh); g.stroke(); }
+  const gl = g.createRadialGradient(dx, b + 10*S, 2, dx, b + 10*S, w*.3); gl.addColorStop(0, 'rgba(255,214,130,.5)'); gl.addColorStop(1, 'rgba(255,214,130,0)');
+  g.fillStyle = gl; g.save(); g.beginPath(); g.rect(0, b, VW, VH); g.clip(); g.fillRect(0, b, VW, w*.32); g.restore();
+}
+function ySnowman(g, x, y, S){
+  g.fillStyle = 'rgba(90,120,150,.28)'; g.beginPath(); g.ellipse(x - 8*S, y, 34*S, 8*S, 0, 0, 7); g.fill();
+  for(const q of [[0, -20, 24], [0, -54, 18], [0, -81, 13]]){ const gr = g.createRadialGradient(x + q[2]*.4*S, y + (q[1] - q[2]*.4)*S, 1, x, y + q[1]*S, q[2]*S); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#cbdcea'); g.fillStyle = gr; g.beginPath(); g.arc(x, y + q[1]*S, q[2]*S, 0, 7); g.fill(); }
+  g.fillStyle = '#d9302f'; g.fillRect(x - 12*S, y - 70*S, 24*S, 6*S); g.fillRect(x + 4*S, y - 68*S, 6*S, 20*S);
+  g.fillStyle = '#22262e'; g.fillRect(x - 15*S, y - 94*S, 30*S, 4*S); g.fillRect(x - 10*S, y - 112*S, 20*S, 20*S);
+  for(const q of [[-4, -84, 1.7], [5, -84, 1.7], [0, -56, 2], [0, -46, 2]]){ g.beginPath(); g.arc(x + q[0]*S, y + q[1]*S, q[2]*S, 0, 7); g.fill(); }
+  g.fillStyle = '#ff8a2f'; g.beginPath(); g.moveTo(x, y - 82*S); g.lineTo(x + 15*S, y - 78*S); g.lineTo(x, y - 77*S); g.fill();
+}
+/* Christmas lights along the roof, twinkling */
+function yLights(g, L, t, d){
+  const Hs = L.house, S = L.S, x0 = Hs.x0 - 14*S, x1 = Hs.x1 + 14*S, w = Hs.x1 - Hs.x0, e = Hs.base - Hs.h, top = [Hs.x0 + w*.45, Hs.base - Hs.h*1.75], C = ['#ff4d4d', '#ffd23f', '#4fd06a', '#4fa8ff', '#ff8ad0']; let n = 0;
+  const dot = (x, y)=>{ const on = Math.sin(t*3 + n*1.9) > -.3; g.globalAlpha = on ? 1 : .4; g.fillStyle = C[n++ % 5]; if(d > .3 && on){ g.globalAlpha = .28*d; g.beginPath(); g.arc(x, y, 8*S, 0, 7); g.fill(); g.globalAlpha = 1; } g.beginPath(); g.arc(x, y, 3*S, 0, 7); g.fill(); };
+  const st = (window.LEGACY ? 26 : 17)*S; for(let x=x0; x<=x1; x+=st) dot(x, e + 3*S + Math.abs(Math.sin((x - x0)*.03))*3*S);
+  for(let k=0; k<=10; k++){ dot(lerp(x0, top[0], k/10), lerp(e, top[1], k/10) - 1*S); if(k) dot(lerp(top[0], x1, k/10), lerp(top[1], e, k/10) - 1*S); } g.globalAlpha = 1;
+}
+function ySnow(g, t){
+  g.fillStyle = 'rgba(255,255,255,.9)'; const n = window.LEGACY ? 45 : 110;
+  for(let i=0; i<n; i++){ const k = (i*37 % 100)/100, x = ((i*173.3 + Math.sin(t*.8 + i)*22) % VW + VW) % VW, y = (i*91.7 + t*(26 + 44*k)) % (VH + 12) - 6; g.beginPath(); g.arc(x, y, 1 + 2*k, 0, 7); g.fill(); }
+}
+function yHouse(g, L, xm){
   const Hs = L.house, S = L.S, x0 = Hs.x0, x1 = Hs.x1, w = x1 - x0, b = Hs.base, h = Hs.h;
   g.fillStyle = 'rgba(20,40,10,.25)'; g.fillRect(x0 - 6*S, b - 4*S, w + 12*S, 14*S);
   const wg = g.createLinearGradient(x0, 0, x1, 0); wg.addColorStop(0, '#ffc6d4'); wg.addColorStop(1, '#ffe0e8');
@@ -4875,6 +4937,7 @@ function yHouse(g, L){
   g.fillStyle = rg; g.beginPath(); g.moveTo(x0 - 14*S, b - h); g.lineTo(x0 + w*.45, b - h*1.75); g.lineTo(x1 + 14*S, b - h); g.closePath(); g.fill();
   g.strokeStyle = 'rgba(80,10,30,.25)'; for(let k=1; k<5; k++){ const yy = b - h - k*h*.15; g.beginPath(); g.moveTo(x0 - 14*S + k*w*.09, yy); g.lineTo(x1 + 14*S - k*w*.11, yy); g.stroke(); }
   g.fillStyle = '#8f8a86'; g.fillRect(x0 + w*.62, b - h*1.7, w*.07, h*.4);                        // chimney
+  if(xm){ const rx = x0 + w*.45, ry = b - h*1.75; g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x0 - 14*S, b - h); g.lineTo(rx, ry - 4*S); g.lineTo(x1 + 14*S, b - h); for(let k=0; k<=10; k++) g.lineTo(lerp(x1 + 14*S, x0 - 14*S, k/10), b - h - (k === 0 || k === 10 ? 0 : (22 + (k % 2)*9)*S*Math.min(1, k/3, (10 - k)/3))); g.fill(); g.fillRect(x0 + w*.61, b - h*1.7 - 4*S, w*.09, 7*S); }
   // the back door: French doors with a little step
   const dx = Hs.door.x, dw = w*.16, dh = h*.78;
   g.fillStyle = '#ffffff'; g.fillRect(dx - dw/2 - 3*S, b - dh - 3*S, dw + 6*S, dh + 3*S);
@@ -4898,8 +4961,8 @@ function yHouse(g, L){
   const lw = g.measureText('🏠 Our house').width + 14; roundRect(g, x0 + w*.4 - lw/2, b - h*1.75 - 30*S, lw, 22, 11); g.fill();
   g.fillStyle = '#ffffff'; g.fillText('🏠 Our house', x0 + w*.4, b - h*1.75 - 30*S + 15);
 }
-function yTree(g, x, y, r, near, R){
-  const pal = near ? ['#2b5228','#3d7034','#558c43','#7fb35d'] : ['#6c9482','#7ca48c','#90b79b','#a6c8ac'];
+function yTree(g, x, y, r, near, R, xm){
+  const pal = xm ? (near ? ['#35564a', '#4d7565', '#b9d2dc', '#ffffff'] : ['#8fa9b0', '#a9c0c8', '#cfdfe6', '#eef5f8']) : near ? ['#2b5228','#3d7034','#558c43','#7fb35d'] : ['#6c9482','#7ca48c','#90b79b','#a6c8ac'];
   g.fillStyle = near ? '#4a3726' : '#7b8e83'; g.fillRect(x - r*.08, y, r*.16, r*1.3);
   for(let k=0; k<4; k++){
     g.fillStyle = pal[k];
@@ -4911,8 +4974,8 @@ function yTree(g, x, y, r, near, R){
     }
   }
 }
-function yBush(g, x, y, r, R){
-  const pal = ['#2f5a2a','#43793a','#62994b','#8cc067'];
+function yBush(g, x, y, r, R, xm){
+  const pal = xm ? ['#2f5a3a', '#4c7a5a', '#dbe8ee', '#ffffff'] : ['#2f5a2a','#43793a','#62994b','#8cc067'];
   for(let k=0; k<4; k++){
     g.fillStyle = pal[k];
     for(let j=0; j<[6, 5, 4, 2][k]; j++){
@@ -5211,10 +5274,17 @@ function drawYard(t, dt){
   const L = Y.L, S = L.S, g = ctx, off = yard.off;
   // sky
   const sk = g.createLinearGradient(0, off - VH*.8, 0, L.H + off);
-  sk.addColorStop(0, '#2a76c9'); sk.addColorStop(.55, '#74b5e8'); sk.addColorStop(1, '#dcf0fb');
+  const dk = yDark(), xm = yWhite(), dusk = Math.max(0, 1 - Math.abs(dk - .45)/.45);        // 0 day to 1 night, with a pink moment in between
+  const c1 = xm ? '#5f9fd2' : '#2a76c9', c2 = xm ? '#a3cbe6' : '#74b5e8', c3 = xm ? '#e8f1f7' : '#dcf0fb';
+  sk.addColorStop(0, mix(c1, '#050a24', dk)); sk.addColorStop(.55, mix(c2, '#101c4c', dk)); sk.addColorStop(1, mix(c3, '#2a3a78', dk));
   g.fillStyle = sk; g.fillRect(0, 0, VW, VH);
+  if(dusk > 0){ const dg = g.createLinearGradient(0, L.H*.2 + off, 0, L.H + off); dg.addColorStop(0, 'rgba(255,150,110,0)'); dg.addColorStop(1, 'rgba(255,150,110,' + (.6*dusk) + ')'); g.fillStyle = dg; g.fillRect(0, 0, VW, VH); }
+  if(dk > .3){ g.fillStyle = '#ffffff'; for(let i=0; i<(window.LEGACY ? 40 : 90); i++){ g.globalAlpha = (dk - .3)/.7*(.45 + .45*Math.sin(t*1.7 + i*2.3)); g.beginPath(); g.arc((i*197.3) % VW, (i*71.9) % (L.H*1.05) + off*.35, .8 + (i % 4)*.4, 0, 7); g.fill(); } g.globalAlpha = 1; }
   // the sun and its bloom
   const sx = L.sun.x, sy = L.sun.y + off * .35;
+  if(dk > .5){ g.globalAlpha = (dk - .5)*2; const mg = g.createRadialGradient(sx, sy, 10*S, sx, sy, 110*S); mg.addColorStop(0, 'rgba(200,215,255,.4)'); mg.addColorStop(1, 'rgba(200,215,255,0)'); g.fillStyle = mg; g.fillRect(sx - 110*S, sy - 110*S, 220*S, 220*S);
+    g.fillStyle = '#f6f1d8'; g.beginPath(); g.arc(sx, sy, 24*S, 0, 7); g.fill(); g.fillStyle = 'rgba(190,185,160,.5)'; for(const q of [[-8, -5, 5], [7, 3, 4], [-2, 10, 3]]){ g.beginPath(); g.arc(sx + q[0]*S, sy + q[1]*S, q[2]*S, 0, 7); g.fill(); } g.globalAlpha = 1; }
+  g.globalAlpha = clamp(1 - dk*2, 0, 1);
   g.globalCompositeOperation = 'lighter';
   const sg = g.createRadialGradient(sx, sy, 0, sx, sy, 320*S);
   sg.addColorStop(0, 'rgba(255,250,228,.95)'); sg.addColorStop(.08, 'rgba(255,246,214,.62)');
@@ -5222,13 +5292,15 @@ function drawYard(t, dt){
   g.fillStyle = sg; g.fillRect(sx - 320*S, sy - 320*S, 640*S, 640*S);
   g.globalCompositeOperation = 'source-over';
   g.fillStyle = '#fffdf3'; g.beginPath(); g.arc(sx, sy, 24*S, 0, 7); g.fill();
+  g.globalAlpha = 1 - dk*.82;
   // clouds and birds
   for(const c of Y.clouds){
     c.x += c.sp * dt; if(c.x > VW + 20) c.x = -c.w - 20;
     g.drawImage(c.c, c.x, c.y + off * .5, c.w, c.h);
   }
+  g.globalAlpha = 1;
   g.strokeStyle = 'rgba(30,40,55,.7)'; g.lineCap = 'round';
-  for(const b of Y.birds){
+  if(dk < .5) for(const b of Y.birds){
     const f = Math.sin(t * 9 + b.ph) * 5 * b.s, y = b.y + off*.5;
     g.lineWidth = 1.8 * b.s;
     g.beginPath(); g.moveTo(b.x - 9*b.s, y - f); g.quadraticCurveTo(b.x - 4*b.s, y - 3*b.s, b.x, y);
@@ -5236,7 +5308,9 @@ function drawYard(t, dt){
   }
   // the yard
   g.drawImage(Y.ground, 0, off, VW, VH);
+  if(dk > 0){ g.globalAlpha = dk; g.drawImage(Y.night, 0, off, VW, VH); g.globalAlpha = 1; }
   g.save(); g.translate(0, off);
+  if(xm) yLights(g, L, t, dk);
   drawPoolLive(g, L, t);
   drawHole(g, L, t);
   drawPile(g, L);
@@ -5250,7 +5324,7 @@ function drawYard(t, dt){
     g.fillStyle = c.c; g.beginPath(); g.arc(c.x, c.y, c.r, 0, 7); g.fill();
   }
   drawSparks(g);
-  for(const f of Y.flies){                                // butterflies
+  if(!xm && dk < .5) for(const f of Y.flies){                                // butterflies
     const w = Math.abs(Math.sin(t * 16 + f.ph)) * 7*S + 1;
     g.fillStyle = f.c;
     g.beginPath(); g.ellipse(f.x - w*.6, f.y, w, 5*S, -.3, 0, 7); g.fill();
@@ -5259,6 +5333,7 @@ function drawYard(t, dt){
   }
   g.restore();
 
+  if(xm) ySnow(g, t);
   // a soft vignette pulls the eye to the middle
   const vg = g.createRadialGradient(VW/2, VH*.55, Math.min(VW, VH)*.35, VW/2, VH*.55, Math.max(VW, VH)*.82);
   vg.addColorStop(0, 'rgba(10,25,10,0)'); vg.addColorStop(1, 'rgba(10,25,10,.32)');
@@ -5284,7 +5359,7 @@ function drawYard(t, dt){
     shadowText(g, 'Water! And tunnels going down...', VW/2, VH*.085 + 18, Math.min(VW*.055, 32), '#ffffff');
   } else if(yard.phase === 'climb' && yard.t > .4 && yard.t < 2.4){
     g.globalAlpha = clamp((2.4 - yard.t) / .5, 0, 1);
-    shadowText(g, 'Back up in the sunshine!', VW/2, VH*.085 + 18, Math.min(VW*.055, 32), '#ffffff');
+    shadowText(g, dk > .5 ? 'Back up under the stars!' : xm ? 'Back up in the snow!' : 'Back up in the sunshine!', VW/2, VH*.085 + 18, Math.min(VW*.055, 32), '#ffffff');
     g.globalAlpha = 1;
   }
 }
@@ -7978,12 +8053,22 @@ function frame(){
   try{ step(); }catch(e){ console.error('frame error', e); }
   requestAnimationFrame(frame);
 }
+/* the first page keeps the same time and season too: the sea darkens at night, and there are lights at Christmas */
+function titleSky(t){
+  const d = yDark(); if(d > 0){ ctx.fillStyle = 'rgba(2,5,28,' + (.55*d) + ')'; ctx.fillRect(0, 0, VW, VH); }
+  if(!yWhite()) return; const C = ['#ff4d4d', '#ffd23f', '#4fd06a', '#4fa8ff', '#ff8ad0'], sp = 150, y0 = 6; ctx.strokeStyle = '#1d4a3a'; ctx.lineWidth = 2.5; ctx.beginPath();
+  for(let x=0; x<=VW; x+=6) ctx.lineTo(x, y0 + Math.sin((x % sp)/sp*Math.PI)*22); ctx.stroke();
+  for(let i=0; i*30 + 12<VW; i++){ const x = i*30 + 12, y = y0 + Math.sin((x % sp)/sp*Math.PI)*22 + 6, on = Math.sin(t*2.6 + i*1.9) > -.3; ctx.fillStyle = C[i % 5]; if(on){ ctx.globalAlpha = .25; ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fill(); } ctx.globalAlpha = on ? 1 : .4; ctx.beginPath(); ctx.ellipse(x, y, 4.5, 6.5, 0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+  ySnow(ctx, t);
+}
 function step(){
+  if(window.Town3D) Town3D.show(scene === 'drive' && !!dv2);
   // a leaked ctx.save() from a bad frame must never distort the next one
   ctx.setTransform(DPR,0,0,DPR,0,0); ctx.globalAlpha = 1;
   const t = now();
   let dt = t - last; last = t;
   dt = Math.min(dt, 0.05);
+  if(window.Life && Life.pass && scene !== 'drive' && scene !== 'title') Life.pass(dt);      // the day goes on wherever you are
 
   if(scene === 'title'){
     // a quiet ocean behind the title card
@@ -7996,7 +8081,7 @@ function step(){
     updateFish(dt, t);
     for(const f of fish) drawFish(ctx, f, t);
     ctx.restore();
-    oceanVignette();
+    oceanVignette(); titleSky(t);
   } else if(scene === 'yard'){
     if(!overlay) updateYard(dt);
     updateSparks(dt); drawYard(t, dt);
@@ -8033,9 +8118,12 @@ function step(){
 requestAnimationFrame(frame);
 </script>
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
-<script src="house.js?v=2"></script>
+<script src="house.js?v=4"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
-<script src="townlife.js?v=2"></script>
+<script src="city.js?v=4"></script>
+<script src="townlife.js?v=4"></script>
+<!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
+<script src="town3d.js?v=4"></script>
 
 
 </body>

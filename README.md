@@ -149,3 +149,12 @@ difficulty: bus driver (counting), ice cream truck (money), save the cat (adding
 bicycle (odd, even, what comes next), cookie mystery (ruling things out) and Russian words (reading).
 A wrong answer gives a hint and costs nothing. Houses on Maple Lane are numbered odd on one side and
 even on the other.
+
+## Roads, driving and views (test version)
+
+- `city.js` holds the roads (2 and 4 lanes, turn lanes, double yellow lines), traffic lights, stop signs, crosswalks, the safe driving rules, and the city planner.
+- Safe driving earns bricks. A rumble means the car is out of its lane. Missions has a "Driving school".
+- Bricks build new roads and buildings: tap **Build**, or go to a yellow sign at the edge of town.
+- `town3d.js` draws the town in 3D with plain WebGL. The view button switches between behind the car, through your own eyes, and from above. If an iPad cannot keep up, the picture softens, and then the flat town is used.
+- The ball: tap it, or tap **Get the ball**, and it rolls back.
+- The first page and the backyard use the same clock and season as the town.

@@ -38,6 +38,8 @@ function lf(){
   L.mem = L.mem || []; L.stars = L.stars || 0; L.fav = L.fav || {}; L.orn = L.orn || {d:'', g:[]}; L.gift = L.gift || {}; L.jobs = L.jobs || 0; L.done = L.done || {};
   return L;
 }
+/* who is waiting at a stand. It must never be saved: people point back at the stand, and a loop like that makes the whole save fail */
+function line(s){ Object.defineProperty(s, 'wait', {value:[], writable:true, enumerable:false, configurable:true}); }
 function dirty(){ if(!dirtyT) dirtyT = 3; }
 function pay(n){ save.pearls += n; updateHud(); dirty(); }
 
@@ -69,7 +71,13 @@ var SAY = {
   fire:'You are the one who helped the firefighters save the cat!',
   paper:'My newspaper came right to my door. Was that you on the bicycle?',
   hunt:'I heard you can read Russian words. Молодец! That means well done.',
-  detective:'You solved the cookie mystery! What a clever detective.'
+  detective:'You solved the cookie mystery! What a clever detective.',
+  school:'You went to driving school. I feel so safe on the crosswalk now!',
+  road1:'You built a whole new road! Our town is growing.',
+  goal2:'I was in the stadium when you scored! What a goal!',
+  build_stadium:'A real stadium! And you built it.',
+  build_homes:'My cousin moved into the new homes you built.',
+  build_garden:'I love to sit in the garden you made.'
 };
 function remember(k, ic, text){
   var L = lf(), i; for(i=0; i<L.mem.length; i++) if(L.mem[i].k === k) return false;
@@ -108,7 +116,7 @@ var PARTY = ['#ff6f9c', '#ffd479', '#57e0f0', '#9d8cff', '#6ee6a0', '#ffffff'];
 
 /* ---------------- the streets, as a map people and cars can follow ---------------- */
 function buildGraph(){
-  var R = ROADS.filter(function(r){ return r.name; }), on = R.map(function(){ return []; });
+  nodes = []; adj = []; var R = ROADS.filter(function(r){ return r.name; }), on = R.map(function(){ return []; });
   function add(x, y){ for(var i=0; i<nodes.length; i++) if(nodes[i].x === x && nodes[i].y === y) return i; nodes.push({x:x, y:y}); adj.push([]); return nodes.length - 1; }
   R.forEach(function(r, i){ on[i].push(add(r.x1, r.y1), add(r.x2, r.y2)); });
   R.forEach(function(a, i){ R.forEach(function(b, j){
@@ -123,15 +131,23 @@ function dir(a, b){ var dx = nodes[b].x - nodes[a].x, dy = nodes[b].y - nodes[a]
 /* walk the map keeping `o` to the right of the middle of the road (a lane, or a sidewalk) */
 function nextLeg(a){
   var opts = adj[a.n].filter(function(k){ return k !== a.p; }), m = opts.length ? pick(opts) : a.p;
-  var d1 = dir(a.p, a.n), d2 = dir(a.n, m), N = nodes[a.n], o = a.o, r1 = [-d1[1]*o, d1[0]*o], r2 = [-d2[1]*o, d2[0]*o];
+  var d1 = dir(a.p, a.n), d2 = dir(a.n, m), N = nodes[a.n], R1 = roadOf(a.p, a.n), R2 = roadOf(a.n, m), o, o2, trn = d1[0]*d2[1] - d1[1]*d2[0];
+  if(a.car){ if(trn < -.1) a.ln = 0; else if(trn > .1) a.ln = 1; o = City.lane(R1, a.ln); o2 = City.lane(R2, a.ln); a.road = R1; } else { o = walkSide(a, R1); o2 = walkSide(a, R2); }
+  var r1 = [-d1[1]*o, d1[0]*o], r2 = [-d2[1]*o2, d2[0]*o2];
+  // changing lanes happens at the start of a block, not slowly all the way along it
+  if(a.car && R1.n > 1){ var al = (a.x - N.x)*-d1[0] + (a.y - N.y)*-d1[1]; if(al > 260) a.q.push([N.x + r1[0] - d1[0]*(al - 130), N.y + r1[1] - d1[1]*(al - 130)]); }
+  if(a.car && Math.abs(trn) > .1){ a.q.push([N.x + r1[0] + r2[0] - d1[0]*24, N.y + r1[1] + r2[1] - d1[1]*24], [N.x + r1[0] + r2[0] + d2[0]*24, N.y + r1[1] + r2[1] + d2[1]*24]); a.turn = trn > 0 ? 'r' : 'l'; a.tn = N; a.p = a.n; a.n = m; return; }
   if(d1[0]*d2[0] + d1[1]*d2[1] > .9) a.q.push([N.x + r1[0], N.y + r1[1]]);
   else if(d1[0]*d2[0] + d1[1]*d2[1] < -.9) a.q.push([N.x + r1[0], N.y + r1[1]], [N.x + r2[0], N.y + r2[1]]);
   else a.q.push([N.x + r1[0] + r2[0], N.y + r1[1] + r2[1]]);
   a.p = a.n; a.n = m;
 }
+/* which road joins two corners, and where on it somebody walks */
+function roadOf(p, n){ var a = nodes[p], b = nodes[n], h = a.y === b.y, x = (a.x + b.x)/2, y = (a.y + b.y)/2, i, r; for(i=0; i<ROADS.length; i++){ r = ROADS[i]; if(r.name && r.hor === h && (h ? r.y1 === a.y && x >= r.x1 && x <= r.x2 : r.x1 === a.x && y >= r.y1 && y <= r.y2)) return r; } return ROADS[0]; }
+function walkSide(a, r){ return (a.o > 0 ? 1 : -1)*(r.half + 9 + Math.abs(a.o) % 8); }
 function placeOn(a){
   a.p = Math.floor(Math.random()*nodes.length); a.n = pick(adj[a.p]); a.q = [];
-  var d = dir(a.p, a.n), k = Math.random(); a.x = lerp(nodes[a.p].x, nodes[a.n].x, k) - d[1]*a.o; a.y = lerp(nodes[a.p].y, nodes[a.n].y, k) + d[0]*a.o; a.a = Math.atan2(d[1], d[0]);
+  var d = dir(a.p, a.n), k = Math.random(), r = roadOf(a.p, a.n), o = a.car ? City.lane(r, a.ln) : walkSide(a, r); a.road = r; a.x = lerp(nodes[a.p].x, nodes[a.n].x, k) - d[1]*o; a.y = lerp(nodes[a.p].y, nodes[a.n].y, k) + d[0]*o; a.a = Math.atan2(d[1], d[0]);
 }
 
 /* ---------------- the people ---------------- */
@@ -148,9 +164,15 @@ function makePed(i){
   if(i % 8 === 5){ a.bike = 1; a.dog = a.gift = false; a.sp = 88; a.bikeC = SHIRT[(i + 3) % SHIRT.length]; }       // some people are out on bicycles
   placeOn(a); return a;
 }
+/* look both ways: is anything coming along this road, close and fast? */
+function carComing(p, r){
+  function bad(x, y, a, v){ if(v < 30) return false; var dx = p.x - x, dy = p.y - y, f = dx*Math.cos(a) + dy*Math.sin(a), s = Math.abs(-dx*Math.sin(a) + dy*Math.cos(a)); return f > 0 && f < v*1.5 + 20 && s < r.half*2 + 10; }
+  for(var i=0; i<cars.length; i++) if(bad(cars[i].x, cars[i].y, cars[i].a, cars[i].v)) return true;
+  var D = dv2; return !D.foot && bad(D.x, D.y, D.a, Math.abs(D.v));
+}
 function goTo(p, x, y, sp, dt){
   var dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy); if(d < 3) return true;
-  var s = Math.min(d, sp*dt); p.x += dx/d*s; p.y += dy/d*s; p.mv = 1; if(Math.abs(dx) > 2) p.dirx = dx > 0 ? 1 : -1; p.back = dy < -Math.abs(dx); return d - s < 3;
+  var s = Math.min(d, sp*dt); p.x += dx/d*s; p.y += dy/d*s; p.mv = 1; p.a = Math.atan2(dy, dx); if(Math.abs(dx) > 2) p.dirx = dx > 0 ? 1 : -1; p.back = dy < -Math.abs(dx); return d - s < 3;
 }
 function seen(x, y, m){ var D = dv2; if(!D) return false; var z = zoom(); return Math.abs(x - D.x) < VW/2/z + (m || 60) && Math.abs(y - D.y) < VH/2/z + (m || 60); }
 function zoom(){ return clamp(Math.min(VW, VH)/760, .6, 1.25); }
@@ -162,7 +184,7 @@ function pedTick(p, dt, D){
   var d = dist(p.x, p.y, D.x, D.y);
   if(!D.foot && d < 62 && Math.abs(D.v) > 50 && p.h === 0){
     var s = (p.x - D.x)*-Math.sin(D.a) + (p.y - D.y)*Math.cos(D.a) >= 0 ? 1 : -1;
-    p.dvx = -Math.sin(D.a)*s*260; p.dvy = Math.cos(D.a)*s*260; p.vh = 170; p.h = .1; say(p, pick(['Whoa!', 'Hop!', 'Careful!']), 1.2); D.v *= .55;
+    p.dvx = -Math.sin(D.a)*s*260; p.dvy = Math.cos(D.a)*s*260; p.vh = 170; p.h = .1; say(p, pick(['Whoa!', 'Hop!', 'Careful!']), 1.2); D.v *= .55; City.bumped();
   }
   if(p.st === 'walk'){
     // at night half the town goes home, but only while you are not looking
@@ -172,7 +194,10 @@ function pedTick(p, dt, D){
     if(d < 70 && D.foot && Math.random() < dt*.25 && !p.sayT){ p.wave = 1.6; say(p, pick(['Hi!', 'Hello!', holiday() ? 'Merry Christmas!' : 'Nice day!']), 1.6); }
     if(p.wave > 0) p.wave -= dt;
     if(p.t > 0){ p.t -= dt; return; }
-    if(goTo(p, p.q[0][0], p.q[0][1], p.sp, dt)) p.q.shift();
+    // stop at the curb until it is safe to cross
+    var at = City.onPave(p.x, p.y), hdg = Math.atan2(p.q[0][1] - p.y, p.q[0][0] - p.x), to = at ? null : City.onPave(p.x + Math.cos(hdg)*9, p.y + Math.sin(hdg)*9); p.wait = 0;
+    if(to){ var cr = City.crossNear(p.x, p.y); if(cr && !City.walkOk(cr, to)){ p.wait = 1; p.a = hdg; return; } if(carComing(p, to)){ p.wait = 1; p.a = hdg; return; } }
+    if(goTo(p, p.q[0][0], p.q[0][1], at ? Math.max(p.sp, 62) : p.sp, dt)) p.q.shift();
     if(p.kid && Math.random() < dt*.35 && !p.h){ p.vh = 110; p.h = .1; }
     // two friends meet and have a chat
     if(Math.random() < dt*.12) for(var i=0; i<peds.length; i++){ var o = peds[i];
@@ -227,28 +252,35 @@ function me(){ var d = playerDef(P), k = d.look || 'kid'; return {kid:k === 'kid
 
 /* ---------------- traffic ---------------- */
 var PAINT = ['#d9534f','#4a78c2','#f3c36a','#6fb074','#ffffff','#9d86d6','#2f8f8a','#ff9a5c'];
-function makeCar(i, kind){ var c = {o:20, v:0, top:85 + (i*17 % 45), col:PAINT[i % PAINT.length], wait:0, pass:0, shift:0, kind:kind || (i % 5 === 3 ? 'bus' : 'car')}; placeOn(c); return c; }
+function makeCar(i, kind){ var c = {car:1, ln:i % 2, gas:.72 + (i*17 % 25)/100, o:20, v:0, top:0, col:PAINT[i % PAINT.length], wait:0, pass:0, shift:0, kind:kind || (i % 5 === 3 ? 'bus' : 'car')}; placeOn(c); return c; }
 function carPos(c){ return [c.x + Math.sin(c.a)*c.shift, c.y - Math.cos(c.a)*c.shift]; }
 function ahead(p, a, x, y, len, half){ var dx = x - p[0], dy = y - p[1], f = dx*Math.cos(a) + dy*Math.sin(a), s = -dx*Math.sin(a) + dy*Math.cos(a); return f > 4 && f < len && Math.abs(s) < half; }
 function trafficTick(c, dt, D){
   if(!c.q.length) nextLeg(c);
-  var q = c.q[0], dx = q[0] - c.x, dy = q[1] - c.y, d = Math.hypot(dx, dy), want = c.top, i, stop = 0, pos = carPos(c), len = 52 + c.v*.35;
-  if(d < 60) want = Math.min(want, 58);
+  var q = c.q[0], dx = q[0] - c.x, dy = q[1] - c.y, d = Math.hypot(dx, dy), rd = c.road || {lim:20}, want = c.top || rd.lim*10*c.gas*(rd.jam ? .35 : 1), i, stop = 0, pos = carPos(c), len = 52 + c.v*.35;
+  var tc = c.tn ? dist(c.x, c.y, c.tn.x, c.tn.y) : 999; if(tc < 230) want = Math.min(want, 62 + Math.max(0, tc - 90)*.8); c.sig = tc < 260 ? c.turn : '';
+  c.hold = 0; var nx = d > 1 ? City.next(c.x, c.y, dx, dy, 60 + c.v*.9) : null;
+  if(nx && nx.d > 6){
+    if(nx.st === 'r' || (nx.st === 'y' && nx.d > c.v*.3)){ want = Math.min(want, Math.max(0, nx.d - 28)*2); c.hold = 1; }
+    else if(nx.st === 'stop' && c.did !== nx.c){ want = Math.min(want, Math.max(0, nx.d - 28)*2 + 5); if(nx.d < 33){ want = 0; c.hold = 1; c.st = (c.st || 0) + dt; if(c.st > 1){ c.did = nx.c; c.st = 0; } } }
+  } else if(!nx) c.did = null;
   for(i=0; i<peds.length; i++) if(!peds[i].home && !peds[i].hide && ahead(pos, c.a, peds[i].x, peds[i].y, len, 19)){ stop = 1; break; }
   if(c.pass <= 0){
-    if(ahead(pos, c.a, D.x, D.y, len + 8, 24)) stop = 2;
+    if(ahead(pos, c.a, D.x, D.y, len + 8, D.foot ? 22 : 24)){ stop = 2; var dh = City.heading(D), dn = D.foot ? null : City.next(D.x, D.y, dh[0], dh[1], 150); if(dn && (dn.st === 'r' || dn.st === 'y' || dn.st === 'stop')) c.hold = 1; }
     if(D.foot && D.foot.car && ahead(pos, c.a, D.foot.car.x, D.foot.car.y, len + 8, 24)) stop = 2;
-    for(i=0; i<cars.length; i++) if(cars[i] !== c){ var o = carPos(cars[i]); if(ahead(pos, c.a, o[0], o[1], len + 10, 20)){ stop = stop || 3; break; } }
+    for(i=0; i<cars.length; i++) if(cars[i] !== c){ var o = carPos(cars[i]); if(ahead(pos, c.a, o[0], o[1], len + 10, 18)){ stop = stop || 3; if(cars[i].hold) c.hold = 1; break; } }
   } else { c.pass -= dt; if(D.foot && ahead(pos, c.a, D.x, D.y, len, 20)) stop = 1; }
-  if(stop){ want = 0; c.wait += dt;
+  if(stop){ want = 0; if(!c.hold) c.wait += dt;
     if(c.wait > 2.6 && stop > 1){ c.pass = 2.4; c.wait = 0; if(stop === 2 && seen(c.x, c.y, 0)){ Audio_.tone(440, .16, 'square', .025); Audio_.tone(440, .16, 'square', .025, .22); } } }
   else c.wait = 0;
   c.shift += ((c.pass > .5 ? 40 : 0) - c.shift)*Math.min(1, dt*3);        // pull out around whatever is stopped there
   c.v += (want - c.v)*Math.min(1, dt*(want < c.v ? 7 : 1.6));
   if(d > 2){ var s = Math.min(d, c.v*dt); c.x += dx/d*s; c.y += dy/d*s; c.a += wrapA(Math.atan2(dy, dx) - c.a)*Math.min(1, dt*7); }
-  if(d < 4) c.q.shift();
+  c.brake = want < c.v - 8 || c.v < 4; if(d < 4){ c.q.shift(); if(c.tn && dist(c.x, c.y, c.tn.x, c.tn.y) < 140 && !c.q.length){ c.tn = null; c.turn = ''; } }
   // your car and theirs: a soft bump, never a crash
-  if(!D.foot){ var p2 = carPos(c), e = dist(p2[0], p2[1], D.x, D.y); if(e < 36 && Math.abs(D.v) > 5){ var ux = (D.x - p2[0])/(e || 1), uy = (D.y - p2[1])/(e || 1); D.x += ux*(37 - e); D.y += uy*(37 - e); if(D.v > 60){ Audio_.thud(); pop(D.x, D.y - 30, 'Oops! Sorry!'); } D.v *= -.25; c.v = 0; } }
+  if(!D.foot){ var p2 = carPos(c), ex = p2[0] - D.x, ey = p2[1] - D.y, ca = Math.cos(D.a), sa = Math.sin(D.a), fw = ex*ca + ey*sa, sd = -ex*sa + ey*ca;      // how far ahead of her it is, and how far to the side
+    if(Math.abs(fw) < 58 && Math.abs(sd) < 25){ if(Math.abs(fw) > 34){ if(D.v*fw > 0){ if(Math.abs(D.v) > 90){ Audio_.thud(); pop(D.x, D.y - 30, 'Oops! Sorry!'); } D.v = 0; } if(fw > 0 && Math.abs(fw) < 54){ var bx = D.x - ca*20*dt, by = D.y - sa*20*dt; if(!inSolid(bx, by, 12)){ D.x = bx; D.y = by; } } }
+      else { var sg = sd > 0 ? 1 : -1, qx = D.x + sa*sg*50*dt, qy = D.y - ca*sg*50*dt; D.v *= .96; if(!inSolid(qx, qy, 12)){ D.x = qx; D.y = qy; } } } }
 }
 function drawCar(g, x, y, c, z, t){
   if(c.kind === 'car'){ carTop(g, x, y, c.a, z, c.col);
@@ -269,9 +301,10 @@ function drawCar(g, x, y, c, z, t){
 /* ---------------- things to knock over (they always pop back up) ---------------- */
 var BALL0 = [2140, 1015], GOAL = {x:2290, y1:965, y2:1045};
 function makeItems(){
-  var want = [['cone',1250,860],['cone',1275,872],['cone',1262,900],['box',2290,770],['box',2312,762],['box',2300,740],['can',1060,560],['can',720,560],['can',1590,860],['box',1690,1290],['box',1670,1310],['cone',1960,900],['cone',1945,925],['can',1255,740]];
-  if(holiday()) want = want.concat([['snow',690,410],['snow',120,560],['snow',940,560],['snow',1420,770],['snow',1300,1130],['snow',2110,1130],['snow',2270,960]]);
+  var want = [['cone',1282,860],['cone',1296,872],['cone',1288,900],['box',2290,770],['box',2312,762],['box',2300,740],['can',1060,560],['can',720,560],['can',1590,860],['box',1690,1290],['box',1670,1310],['cone',1960,900],['cone',1945,925],['can',1278,752]];
+  if(holiday()) want = want.concat([['snow',690,410],['snow',120,560],['snow',940,560],['snow',1420,752],['snow',1310,1100],['snow',2030,1100],['snow',2270,900]]);
   items = want.filter(function(w){ return !inSolid(w[1], w[2], 4); }).map(function(w){ return {k:w[0], x:w[1], y:w[2], hx:w[1], hy:w[2], h:0, vx:0, vy:0, vh:0, r:0, vr:0, t:0}; });
+  var S = City.stadium(); if(S) items.push({k:'ball', big:1, x:S.x + S.w/2, y:S.y + S.h/2 + 20, hx:S.x + S.w/2, hy:S.y + S.h/2 + 20, h:0, vx:0, vy:0, vh:0, r:0, vr:0, t:0});
   items.push({k:'ball', x:BALL0[0], y:BALL0[1], hx:BALL0[0], hy:BALL0[1], h:0, vx:0, vy:0, vh:0, r:0, vr:0, t:0});
 }
 function kick(o, a, pw){ o.vx = Math.cos(a)*pw; o.vy = Math.sin(a)*pw; o.vh = o.k === 'ball' ? 90 : 170; o.h = .1; o.vr = (Math.random() - .5)*14; o.t = .01; Audio_.bonk(); if(o.k === 'snow') puff(o.x, o.y, 16, '#fff', 20); }
@@ -281,12 +314,19 @@ function itemTick(o, dt, D){
   o.t += dt; o.vh -= 620*dt; o.h += o.vh*dt; if(o.h <= 0){ o.h = 0; o.vh = Math.abs(o.vh) > 60 ? Math.abs(o.vh)*.45 : 0; }
   var f = Math.pow(o.k === 'ball' ? .45 : .12, dt), nx = o.x + o.vx*dt, ny = o.y + o.vy*dt;
   if(inSolid(nx, o.y, 6)) o.vx *= -.6; else o.x = nx; if(inSolid(o.x, ny, 6)) o.vy *= -.6; else o.y = ny;
+  // the ball never leaves town: it bounces off the edges, and comes back out of the sea
+  if(o.x < 30 || o.x > TOWN.w - 30){ o.x = clamp(o.x, 30, TOWN.w - 30); o.vx *= -.6; } if(o.y < 30 || o.y > 1430){ o.y = clamp(o.y, 30, 1430); o.vy *= -.6; }
+  if(o.k === 'ball' && o.call){ o.call -= dt; var cd = dist(o.x, o.y, D.x, D.y); if(cd < 40 || o.call <= 0){ o.call = 0; o.vx *= .1; o.vy *= .1; } else { var ca = Math.atan2(D.y - o.y, D.x - o.x), cs = Math.max(200, cd*2.4); o.x += Math.cos(ca)*Math.min(cd - 34, cs*dt); o.y += Math.sin(ca)*Math.min(cd - 34, cs*dt); if(o.h === 0) o.vh = 130; } }
   o.vx *= f; o.vy *= f; o.r += o.vr*dt; if(o.h === 0) o.vr *= Math.pow(.05, dt);
   if(o.k === 'ball'){
     if(o.x > GOAL.x && o.x < GOAL.x + 34 && o.y > GOAL.y1 && o.y < GOAL.y2 && o.vx > 0){ toast('⚽ GOAL!!!'); Audio_.great(); puff(o.x, o.y, 26, PARTY, 20); pay(1); remember('goal', '⚽', 'I scored a goal in the park'); home(o); return; }
-    if(o.t > 14 && dist(o.x, o.y, o.hx, o.hy) > 150 && !seen(o.x, o.y)) home(o);
+    var S = City.stadium(); if(S && o.x > S.x + 40 && o.x < S.x + S.w - 40 && o.y > S.y + 30 && o.y < S.y + S.h - 10 && (o.x < S.x + 58 || o.x > S.x + S.w - 58) && Math.abs(o.y - S.y - S.h/2 - 12) < 34 && Math.abs(o.vx) > 20){ toast('⚽ GOOOAL! The whole stadium cheers!'); Audio_.great(); puff(o.x, o.y, 40, PARTY, 30); pay(2); remember('goal2', '🏟️', 'I scored in my own stadium'); home(o); return; }
+    if(o.t > 60 && dist(o.x, o.y, o.hx, o.hy) > 150 && !seen(o.x, o.y)) home(o);
   } else if(o.t > 5){ home(o); puff(o.x, o.y, 8, ['#fff', '#ffd479']); Audio_.pop(.05); }
 }
+/* tap the ball, or the button, and it comes hopping back to you */
+function farBall(){ var b = null, bd = 1e9; items.forEach(function(o){ if(o.k !== 'ball') return; var d = dist(o.x, o.y, dv2.x, dv2.y); if(d < bd){ bd = d; b = o; } }); return b && b.t && bd > 60 && bd < 1500 ? b : null; }
+function callBall(o){ o = o || farBall(); if(!o) return; o.t = Math.max(o.t, .01); o.call = 4; o.vx = o.vy = 0; Audio_.sweep(500, 900, .18, 'sine', .08); toast('⚽ Here it comes!'); }
 function home(o){ o.x = o.hx; o.y = o.hy; o.h = o.r = o.t = o.vx = o.vy = o.vh = o.vr = 0; }
 function drawItem(g, x, y, o, z){
   g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y, 9*z, 4*z, 0, 0, 7); g.fill();
@@ -301,7 +341,7 @@ function drawItem(g, x, y, o, z){
 }
 
 /* ---------------- floating ornaments: the high ones need a triple jump ---------------- */
-var ORN = [[640,555,1],[330,445,2],[1040,555,3],[1255,640,1],[1400,855,3],[1720,860,2],[1930,745,3],[2060,745,1],[2100,960,2],[1800,1145,3],[1150,1000,2],[600,1145,1]];
+var ORN = [[640,555,1],[330,445,2],[1040,555,3],[1282,640,1],[1400,855,3],[1720,860,2],[1930,745,3],[2060,745,1],[2100,960,2],[1800,1108,3],[1118,1000,2],[600,1108,1]];
 function ornH(n){ return save.mode === 'easy' ? 26 + (n - 1)*20 : [0, 30, 82, 140][n]; }
 function ornTick(D){
   var L = lf(), F = D.foot; if(L.orn.d !== dayKey()) L.orn = {d:dayKey(), g:[]};
@@ -328,21 +368,21 @@ function getIn(){ var D = dv2, c = D.foot.car; D.x = c.x; D.y = c.y; D.a = c.a; 
 function callCar(){
   var D = dv2, c = D.foot.car, best = null, bd = 1e9;
   ROADS.forEach(function(r){ var px = clamp(D.x, Math.min(r.x1, r.x2), Math.max(r.x1, r.x2)), py = clamp(D.y, Math.min(r.y1, r.y2), Math.max(r.y1, r.y2)), d = dist(D.x, D.y, px, py); if(r.name && d < bd){ bd = d; best = [px, py, r]; } });
-  c.a = best[2].y1 === best[2].y2 ? 0 : Math.PI/2; c.x = best[0] + (c.a ? -22 : 0); c.y = best[1] + (c.a ? 0 : 22); puff(c.x, c.y, 16, '#fff'); Audio_.tone(392, .15, 'square', .05); Audio_.tone(523, .2, 'square', .05, .18); toast('🚗 Beep beep! Here I am');
+  c.a = best[2].y1 === best[2].y2 ? 0 : Math.PI/2; c.x = best[0] + (c.a ? -City.lane(best[2], 1) : 0); c.y = best[1] + (c.a ? 0 : City.lane(best[2], 1)); puff(c.x, c.y, 16, '#fff'); Audio_.tone(392, .15, 'square', .05); Audio_.tone(523, .2, 'square', .05, .18); toast('🚗 Beep beep! Here I am');
 }
 function footTick(dt){
   var D = dv2, F = D && D.foot; if(!F) return false;
   D.t += dt; F.ph += dt; D.door = lerp(D.door, dist(D.x, D.y, 570, 420) < 120 ? 1 : 0, Math.min(1, dt*3));
   var v = stickVec(), m = Math.hypot(v.x, v.y), top = F.ride === 'bike' ? 340 : F.ride ? 290 : 170, want = null, sp = 0;
   if(D.work === undefined){
-    if(m > .2){ want = Math.atan2(v.y, v.x); sp = Math.min(1, m)*top; D.auto = D.goal = null; }
+    if(m > .2){ want = window.Town3D && Town3D.ok() ? Town3D.walk(v, dt) : Math.atan2(v.y, v.x); sp = want === null ? 0 : Math.min(1, m)*top; D.auto = D.goal = null; }
     else if(D.goal){ if(dist(D.goal.x, D.goal.y, D.x, D.y) < 10) D.goal = null; else { want = Math.atan2(D.goal.y - D.y, D.goal.x - D.x); sp = top; } }
     else if(D.auto){ var p = D.auto[D.ai]; if(!p || dist(p[0], p[1], D.x, D.y) < 14){ D.ai++; if(D.ai >= D.auto.length) D.auto = null; } else { want = Math.atan2(p[1] - D.y, p[0] - D.x); sp = top; } }
   }
   if(want !== null) D.a = want;
   D.v = lerp(D.v, sp, Math.min(1, dt*(F.ride === 'bike' ? 4 : 10))); if(D.v < 4 && !sp) D.v = 0;      // a bicycle rolls a little
   if(D.v){
-    var nx = clamp(D.x + Math.cos(D.a)*D.v*dt, 20, TOWN.w - 20), ny = clamp(D.y + Math.sin(D.a)*D.v*dt, 20, 1490), hit = 0;
+    var nx = clamp(D.x + Math.cos(D.a)*D.v*dt, 20, TOWN.w - 20), ny = clamp(D.y + Math.sin(D.a)*D.v*dt, 20, 1490), hit = 0; footRules(D);
     if(!inSolid(nx, D.y, 5)) D.x = nx; else hit++; if(!inSolid(D.x, ny, 5)) D.y = ny; else hit++;
     if(hit && D.goal && (F.stuck = (F.stuck || 0) + dt) > .6){ D.goal = null; F.stuck = 0; }
     if(Math.abs(Math.cos(D.a)) > .2) F.dir = Math.cos(D.a) > 0 ? 1 : -1; F.back = Math.sin(D.a) < -.8;
@@ -351,6 +391,12 @@ function footTick(dt){
   D.park = D.x > GARAGE.x1 - 30 && D.x < GARAGE.x2 + 30 && D.y > GARAGE.y1 && D.y < GARAGE.y2 + 50 ? 'garage' : D.x > 1990 && D.x < 2130 && D.y > 1400 ? 'lot' : null;
   townTick(D, dt); Life.tick(dt); if(dv2) driveBar();
   return true;
+}
+/* crossing the street on foot has rules too */
+function footRules(D){
+  var F = D.foot, r = City.onPave(D.x, D.y), c = r && City.crossNear(D.x, D.y, 190); if(!r){ if(F.xok){ F.xok = 0; City.stat.walk++; City.good(1, 'Safe crossing!'); } F.x = null; return; }
+  if(F.x === r) return; F.x = r; F.xok = 0; if(!c || !c.light || D.auto) return;
+  if(City.walkOk(c, r) || City.light(c, r.hor ? 'h' : 'v') === 'r') F.xok = 1; else if(!(F.xt > D.t)){ F.xt = D.t + 9; toast('✋ Wait for the walking light, then cross'); if(easy()) sayEn('Wait for the walking light, then cross.'); }
 }
 function jump(){
   var D = dv2, F = D.foot; if(F.j >= 3) return; F.j++; F.vh = [0, 230, 230, 300][F.j]; if(!F.h) F.h = .1;
@@ -481,6 +527,7 @@ function startJob(j){ job = j; j.i = 0; j.wait = .9; j.skip = 0; if(j.veh) drive
 function stepAt(){ var s = job.steps[job.i]; return s.at ? s.at() : [s.x, s.y]; }
 function jobTick(dt){
   if(!job) return; var s = job.steps[job.i], D = dv2;
+  if(s.until){ if(!s.until()) return; jobNext(); return; }
   if(s.at || s.x){ var a = stepAt(); if(dist(a[0], a[1], D.x, D.y) > (s.r || 75) || Math.abs(D.v) > 240) return; }
   if(s.q){ job.wait -= dt; if(job.wait <= 0 && !job.skip && !overlay) openQ(); return; }
   jobNext();
@@ -518,7 +565,7 @@ function doorNo(n){ return door(HOUSE_NO.indexOf(n)); }
 function someDoors(n){ var a = TOWN_HOUSES.map(function(h, i){ return i; }).sort(function(){ return Math.random() - .5; }); return a.slice(0, n).map(door); }
 function pizza(){ var ds = someDoors(3); startJob({n:'Pizza delivery', ic:'🍕', pay:10, coins:9, thanks:'Hot and yummy!', mem:['pizza', '🍕', 'I delivered pizza all over town'],
   steps:[{x:2095, y:800, ic:'🛒', txt:'Pick up 3 pizzas at the grocery store'}].concat(ds.map(function(d, i){ return {x:d.x, y:d.y, ic:'🍕', txt:['First', 'Second', 'Last'][i] + ' pizza: follow the arrow to the house'}; }))}); }
-function helpSanta(){ var ds = someDoors(2), sp = [[1500, 1185], [700, 1215], [1215, 620], [1950, 1000], [1480, 815]].sort(function(){ return Math.random() - .5; });
+function helpSanta(){ var ds = someDoors(2), sp = [[1500, 1108], [700, 1108], [1284, 620], [1950, 1000], [1480, 852]].sort(function(){ return Math.random() - .5; });
   startJob({n:'Help Santa', ic:'🎁', pay:15, thanks:'Santa says thank you!', mem:['helpsanta', '🎁', 'I helped Santa deliver lost presents'], steps:[{x:sp[0][0], y:sp[0][1], r:50, ic:'🎁', txt:'A present fell off the sleigh! Go and get it'}, {x:ds[0].x, y:ds[0].y, ic:'🏠', txt:'Take it to this house'}, {x:sp[1][0], y:sp[1][1], r:50, ic:'🎁', txt:'There is one more! Get it'}, {x:ds[1].x, y:ds[1].y, ic:'🏠', txt:'Take it to this house'}]}); }
 function jobsMenu(){
   if(job) return placeShow('⭐ Missions', job.ic + ' ' + job.n, null, (job.steps[job.i].txt || 'There is a question waiting for you') + '.', function(b){ if(job.steps[job.i].q && !job.steps[job.i].x) plBtn(b, '❓ Go to the question', function(){ placeLeave(); openQ(); }); plBtn(b, '✖ Stop this mission', function(){ stopJob(); placeLeave(); }, 'ghost'); });
@@ -526,10 +573,10 @@ function jobsMenu(){
     var grid = el('div', 'grid3'); b.appendChild(grid);
     function add(ic, t, s, fn){ var c = el('div', 'tile'); big(c, ic); c.appendChild(document.createTextNode(t)); sub(c, s); c.onclick = function(){ placeLeave(); fn(); }; grid.appendChild(c); }
     function m(id, ic, t, s, fn){ var n = lf().done[id]; add(ic, t, (n ? '⭐ done ' + n + (n === 1 ? ' time' : ' times') : s), fn); }
-    m('bus', '🚌', 'Bus driver', 'Drive the bus and count', busJob); m('cones', '🍦', 'Ice cream truck', 'Sell cones, count money', coneJob);
+    m('school', '🚦', 'Driving school', 'Learn the rules of the road', schoolJob); m('bus', '🚌', 'Bus driver', 'Drive the bus and count', busJob); m('cones', '🍦', 'Ice cream truck', 'Sell cones, count money', coneJob);
     m('fire', '🚒', 'Save the cat', 'Drive the fire truck', fireJob); m('paper', '🚲', 'Paper route', 'Ride and find numbers', paperJob);
     m('detective', '🔍', 'Cookie mystery', 'Find the clues', detectiveJob); m('hunt', '🔤', 'Russian words', 'Read and find the place', huntJob);
-    add('🍕', 'Pizza delivery', '10 pearls and 9 coins', pizza); if(santaTime()) add('🎁', 'Help Santa', '15 pearls', helpSanta);
+    add('🏗️', 'Build the city', 'Roads, homes, a stadium', City.planner); add('🍕', 'Pizza delivery', '10 pearls and 9 coins', pizza); if(santaTime()) add('🎁', 'Help Santa', '15 pearls', helpSanta);
     b.appendChild(el('p', 'eyebrow', 'Just for fun: what do you want to drive?')); var g2 = el('div', 'grid3'); b.appendChild(g2);
     [['', '🚗', 'My car'], ['bus', '🚌', 'Bus'], ['fire', '🚒', 'Fire truck'], ['ice', '🍦', 'Ice cream truck']].forEach(function(v){ var c = el('div', 'tile' + ((dv2.veh || '') === v[0] ? ' sel' : '')); big(c, v[1]); c.appendChild(document.createTextNode(v[2])); c.onclick = function(){ placeLeave(); drive(v[0]); }; g2.appendChild(c); });
     b.appendChild(el('p', 'note', 'People with a ❗ need help too. Walk up to them and say hi. The neighbors on Maple Lane have more favors once you know them.'));
@@ -564,10 +611,27 @@ function coneJob(){
   var deals = [{ic:'4 💰', t:'for 1 cone'}, {ic:'6 💰', t:'for 2 cones'}, {ic:'12 💰', t:'for 3 cones'}];
   startJob({id:'cones', veh:'ice', n:'Ice cream truck', ic:'🍦', pay:14, coins:8, thanks:'Everybody loved the ice cream!', mem:['cones', '🍦', 'I drove the ice cream truck and sold cones'], steps:[
     {x:1865, y:800, ic:'🍦', txt:'Load the truck at the ice cream shop'},
-    {x:1255, y:1000, ic:'🙋', txt:'Somebody wants ice cream! Follow the arrow', q:numQ({t:'First customer', say:e ? 'One cone costs 2 coins. How many coins do they give you?' : 'They want ' + n1 + ' cones. Each cone costs ' + p1 + ' coins. How many coins is that?', pic:e ? '💰💰' : rep('🍦', n1), hint:e ? 'Count the money bags.' : 'Add ' + p1 + ', ' + n1 + ' times.', yes:e ? 'Yes, 2 coins!' : n1 + ' × ' + p1 + ' = ' + n1*p1}, e ? 2 : n1*p1)},
+    {x:1250, y:1000, ic:'🙋', txt:'Somebody wants ice cream! Follow the arrow', q:numQ({t:'First customer', say:e ? 'One cone costs 2 coins. How many coins do they give you?' : 'They want ' + n1 + ' cones. Each cone costs ' + p1 + ' coins. How many coins is that?', pic:e ? '💰💰' : rep('🍦', n1), hint:e ? 'Count the money bags.' : 'Add ' + p1 + ', ' + n1 + ' times.', yes:e ? 'Yes, 2 coins!' : n1 + ' × ' + p1 + ' = ' + n1*p1}, e ? 2 : n1*p1)},
     {x:635, y:500, ic:'🙋', txt:'Another customer on Maple Lane!', q:e ? numQ({t:'Two friends', say:'Two friends want one cone each. How many cones do you make?', pic:'🧒🧒', hint:'One cone for each friend.', yes:'Yes, 2 cones!'}, 2)
       : numQ({t:'Can you give change?', say:n2 + ' cones at ' + p2 + ' coins each is ' + cost + ' coins. They give you ' + pay_ + '. How many coins do you give back?', pic:rep('🍦', n2), hint:'Count up from ' + cost + ' to ' + pay_ + '.', yes:pay_ + ' − ' + cost + ' = ' + ch}, ch)},
     {x:2000, y:1010, ic:'🌳', txt:'One more, at the park!', q:e ? pickQ({t:'What is the best deal?', say:'Which one costs the least? You save money when you pay less.', hint:'Which number is the smallest?', yes:'Yes, one coin is the least!'}, big3, big3[0]) : pickQ({t:'What is the best deal?', say:'Which one is the best deal? Think about how much each cone costs.', pic:'🍦', hint:'2 cones for 6 coins is 3 coins for each cone.', yes:'Yes! 3 coins for each cone. The others cost 4 each.'}, deals, deals[1])}]});
+}
+function schoolJob(){
+  var e = easy(), S = City.stat, b = {}, L = [{ic:'❤️', t:'Red'}, {ic:'💛', t:'Yellow'}, {ic:'💚', t:'Green'}];
+  function mark(){ b = {red:S.red, stop:S.stop, lane:S.lane, sig:S.sig}; } mark(); if(dv2.foot){ callCar(); getIn(); } dv2.veh = null;
+  var steps = [
+    {ic:'🚦', txt:'Welcome to driving school!', q:pickQ({t:'Traffic lights', say:'Which color means stop?', pic:'🚦', hint:'It is the color of a fire truck.', yes:'Red means stop, and wait behind the white line.'}, L, L[0]), done:mark},
+    {ic:'➡️', txt:'Drive on the right side of the yellow line', until:function(){ return S.lane - b.lane > (e ? 4 : 7); }},
+    {ic:'🚦', q:pickQ({t:'Yellow light', say:'The light turns yellow. What do you do?', pic:'💛', hint:'Yellow comes just before red.', yes:'Yes! Slow down and get ready to stop.'}, [{ic:'🐢', t:'Slow down'}, {ic:'🚀', t:'Go faster'}], null), done:mark},
+    {ic:'🚦', txt:'Find a red light on Main Street or Coast Road. Stop, and wait for green', until:function(){ return S.red > b.red; }},
+    {ic:'🛑', q:pickQ({t:'A sign with eight sides', say:'You see a red sign with eight sides. What does it mean?', pic:'🛑', hint:'Your wheels must not move at all.', yes:'Stop all the way, look both ways, then go.'}, [{ic:'✋', t:'Stop all the way'}, {ic:'👋', t:'Wave and drive by'}, {ic:'📯', t:'Honk'}], null), done:mark},
+    {ic:'🛑', txt:'Find a stop sign, at the end of Maple Lane or Bell Lane, and stop all the way', until:function(){ return S.stop > b.stop; }},
+    {ic:'🚶', q:pickQ({t:'White stripes', say:'Somebody is waiting at the white stripes on the road. Who goes first?', pic:'🚶', hint:'Cars are big and strong. People are not.', yes:'People go first. Always.'}, [{ic:'🚶', t:'The person'}, {ic:'🚗', t:'The car'}], null)}];
+  if(!e) steps.push({ic:'🛣️', q:pickQ({t:'Yellow lines', say:'Two solid yellow lines are in the middle of the road. May you drive over them to pass a slow car?', pic:'🚗 🚙', hint:'A dashed line means you may pass. A solid line is like a wall.', yes:'Right. Two solid yellow lines mean no passing.'}, [{ic:'🙅', t:'No, stay in my lane'}, {ic:'🏎️', t:'Yes, go around'}], null), done:mark},
+    {ic:'◀', txt:'Tap ◀ or ▶ before you turn at a corner', until:function(){ return S.sig > b.sig; }});
+  steps.push({x:1340, y:800, ic:'🏫', txt:'Drive to the school to get your license'});
+  steps.forEach(function(s){ if(s.q && s.q.ok < 0) s.q.ok = s.q.c.map(function(c){ return c.t; }).indexOf({'Yellow light':'Slow down', 'A sign with eight sides':'Stop all the way', 'White stripes':'The person', 'Yellow lines':'No, stay in my lane'}[s.q.t]); });
+  startJob({id:'school', n:'Driving school', ic:'🚦', pay:20, coins:6, thanks:'You know the rules of the road!', mem:['school', '🚦', 'I finished driving school'], steps:steps, end:function(){ City.city().br += 15; toast('+15 🧱'); }});
 }
 function fireJob(){
   var e = easy(), n = ri(e ? 2 : 4, 7), a = e ? 1 : ri(1, n - 1), rungs = e ? 4 : ri(10, 15), up = e ? 3 : ri(4, 8), d = doorNo(n);
@@ -586,7 +650,7 @@ function paperJob(){
   if(!dv2.foot) getOut(); mount('bike');
 }
 function detectiveJob(){
-  var A = {sq:{ic:'🐿️', t:'Squirrel'}, cat:{ic:'🐈', t:'Cat'}, dog:{ic:'🐕', t:'Dog'}, duck:{ic:'🦆', t:'Duck'}}, cat = Math.random() < .5, who = cat ? A.cat : A.sq, sp = mix([[620, 1145], [1255, 1000], [1950, 1050], [900, 560]]);
+  var A = {sq:{ic:'🐿️', t:'Squirrel'}, cat:{ic:'🐈', t:'Cat'}, dog:{ic:'🐕', t:'Dog'}, duck:{ic:'🦆', t:'Duck'}}, cat = Math.random() < .5, who = cat ? A.cat : A.sq, sp = mix([[620, 1108], [1285, 930], [1950, 1050], [900, 560]]);
   startJob({id:'detective', n:'Cookie mystery', ic:'🔍', pay:16, thanks:'Mystery solved!', mem:['detective', '🔍', 'I solved the cookie mystery'], steps:[
     {x:155, y:500, ic:'🍪', txt:'Mrs. Rosa’s cookies are gone! Go and see her'},
     {x:sp[0][0], y:sp[0][1], r:55, ic:'🔍', txt:'Look for the first clue', q:pickQ({t:'Clue 1: footprints', say:'These footprints were made by four feet! Who can it not be?', pic:'🐾🐾', hint:'Who has only two feet?', yes:'Right! A duck has two feet. It was not the duck.'}, [A.sq, A.cat, A.dog, A.duck], A.duck)},
@@ -602,7 +666,7 @@ function huntJob(){
   startJob({id:'hunt', n:'Russian words', ic:'🔤', pay:14, thanks:'Молодец! Well done!', mem:['hunt', '🔤', 'I found places by reading Russian words'], steps:steps});
 }
 /* strangers with a small problem */
-var SPOTS = [[1500, 1145], [620, 1145], [1255, 1000], [1950, 1050], [2250, 745], [900, 560]];
+var SPOTS = [[1500, 1108], [620, 1108], [1285, 930], [1950, 1050], [2250, 745], [900, 560]];
 var ASKS = [
   {t:'Oh no, I dropped my red mitten somewhere. Could you look for it?', b:'🧤 I will find it!', f:'🧤', find:'Look for the mitten', back:'Bring the mitten back'},
   {t:'My hat blew away in the wind! Can you help me?', b:'🎩 I will catch it!', f:'🎩', find:'Find the hat', back:'Bring the hat back'},
@@ -624,7 +688,7 @@ function talkPed(p){
 /* the neighbors, after their first favor: they remember, and have something new */
 var FAV = {
   rosa:[{ask:'My winter roses are blooming! Could you take some to Ms. Lily at the school?', b:'🌹 Yes!', ic:'🌹', to:[1340, 800], txt:'Take the roses to the school', mem:'You took my roses to Ms. Lily. She put them on her desk!'},
-        {ask:'I baked too many cookies. Could you take some to Mr. Gus at the gas station?', b:'🍪 Yum, yes!', ic:'🍪', to:[1440, 1290], txt:'Take the cookies to Gus’s Gas', mem:'Mr. Gus called me. He ate all the cookies in one minute!'}],
+        {ask:'I baked too many cookies. Could you take some to Mr. Gus at the gas station?', b:'🍪 Yum, yes!', ic:'🍪', to:[1440, 1335], txt:'Take the cookies to Gus’s Gas', mem:'Mr. Gus called me. He ate all the cookies in one minute!'}],
   ivan:[{ask:'Pastor James likes my tea with jam. Could you bring him some while it is hot?', b:'🍵 Right away!', ic:'🍵', to:[1700, 800], txt:'Bring the tea to the church', mem:'Pastor James said the tea was still hot. You are fast!'},
         {ask:'I have a book for the children at school. Can you take it?', b:'📚 Of course!', ic:'📚', to:[1340, 800], txt:'Take the book to the school', mem:'The children read my book in class. Спасибо!'}],
   kims:[{ask:'We are having a party! Can you bring this invitation to Sunny at the ice cream shop?', b:'💌 Yes!', ic:'💌', to:[1865, 800], txt:'Take the invitation to the ice cream shop', mem:'Sunny came to our party with ten flavors!'},
@@ -651,7 +715,7 @@ function talk(id){
    ================================================================= */
 var HOUR = 60, REACH = 520;                   // seconds in a town hour; closer than this and two stands share customers
 var PRICE = {1:1.3, 2:1, 3:.72, 4:.42, 5:.2};
-var GREEN = {x:1690, y:1080};                 // the lemon greenhouse
+var GREEN = {x:1690, y:1070};                 // the lemon greenhouse
 var CREW = [
   {id:'theo',  name:'Theo',  wage:6, sp:1.15, note:'very quick'},
   {id:'nora',  name:'Nora',  wage:5, sp:1,    note:'steady and friendly'},
@@ -702,7 +766,7 @@ function simHours(h){
 }
 function bizEnter(){
   var b = biz(), h = Math.min(8, (Date.now() - b.last)/1000/HOUR), run = b.stands.some(function(s){ return s.helper; }); b.last = Date.now();
-  b.stands.forEach(function(s){ s.wait = []; }); if(h < 1 || !run) return;
+  b.stands.forEach(function(s){ line(s); }); if(h < 1 || !run) return;
   var r = simHours(h); dirty(); if(!r.cups) return;
   setTimeout(function(){ if(dv2 && scene === 'drive') toast('🍋 While you were away your helpers sold ' + r.cups + ' cups! ' + (r.coins >= 0 ? '+' : '') + r.coins + ' 💰'); }, 2200);
 }
@@ -711,7 +775,7 @@ function bizTick(dt){
   var b = biz(), h = dt/HOUR; b.last = Date.now(); b.tree = Math.min(20, b.tree + h*4);
   if(b.picker){ b.pkOff = !wage(b, PICKER.wage, h); if(!b.pkOff){ b.pk = (b.pk || 0) + PICKER.rate*h; if(b.pk >= 1){ b.pk--; b.lemons = Math.min(99, b.lemons + 1); if(seen(GREEN.x, GREEN.y, 0)) pop(GREEN.x, GREEN.y - 50, '+1 🍋'); } } }
   b.stands.forEach(function(s){
-    var c = crew(s.helper), mine = atWork(s); s.wait = (s.wait || []).filter(function(p){ return p.st === 'buy' && p.at === s; });
+    var c = crew(s.helper), mine = atWork(s); if(!s.wait) line(s); s.wait = s.wait.filter(function(p){ return p.st === 'buy' && p.at === s; });
     s.off = 0; if(!c && !mine) return;
     if(b.lemons < 1){ s.off = 1; return; }                    // no lemons: the helper takes a break, and is not paid
     if(c && !mine && !wage(s, c.wage, h)){ s.off = 2; return; }
@@ -766,7 +830,7 @@ function bizAct(id){
   else if(id === 'build'){
     var at = spot(), c = standCost(); if(!at){ toast(badSpot(D.x, D.y)); Audio_.nope(); return; } if(b.coins < c){ toast('You need ' + c + ' coins'); Audio_.nope(); return; }
     D.x = at.x; D.y = at.y; b.coins -= c; b.led.stand += c; var nm = 'Town', bd = 1e9; PLACES.forEach(function(p){ var d = dist(D.x, D.y, p.x + p.w/2, p.y + p.h/2); if(d < bd){ bd = d; nm = p.name; } }); if(D.y < 620 && D.x < 1100) nm = 'Maple Lane'; else if(D.x > 1700 && D.y > 1240) nm = 'Harbor';
-    b.stands.push({x:Math.round(D.x), y:Math.round(D.y), name:nm, helper:'', sold:0, cost:c}); D.placing = false; D.y += 30; if(inSolid(D.x, D.y, 5)) D.y -= 60; dirty(); Audio_.great(); puff(D.x, D.y - 30, 30, ['#ffe45c', '#fff'], 20);
+    b.stands.push({x:Math.round(D.x), y:Math.round(D.y), name:nm, helper:'', sold:0, cost:c}); line(b.stands[b.stands.length - 1]); D.placing = false; D.y += 30; if(inSolid(D.x, D.y, 5)) D.y -= 60; dirty(); Audio_.great(); puff(D.x, D.y - 30, 30, ['#ffe45c', '#fff'], 20);
     if(b.stands.length === 1){ toast('🍋 Your first lemonade stand!'); remember('stand1', '🍋', 'I opened my first lemonade stand'); }
     else { toast('🍋 Stand number ' + b.stands.length + '! It needs a helper'); if(b.stands.length === 2) remember('stand2', '🍋', 'I opened a second lemonade stand'); if(b.stands.length === 3) remember('stand3', '👑', 'I have three lemonade stands'); }
   }
@@ -880,6 +944,7 @@ function bar(want, D){
     if(giftNear() >= 0) top.push(['gift', '🎁 Open your present']);
     if(santa && santa.h < 90 && dist(santa.x, santa.y, D.x, D.y) < 330) top.push(['wave', '🎅 Wave to Santa']);
     var s = standNear(); if(s >= 0) top.push(!biz().stands[s].helper ? ['work', '🥤 Sell lemonade'] : ['biz', '🍋 Check this stand']);
+    if(farBall()) top.push(['ball', '⚽ Get the ball']);
     if(dist(D.x, D.y, GREEN.x, GREEN.y) < 95) top.push(['pick', '🍋 Pick a lemon (' + Math.floor(biz().tree) + ')']);
     if(holiday() && dist(D.x, D.y, MANGER[0], MANGER[1]) < 75) top.push(['manger', '✨ Visit the manger']);
     if(ev && ev.k === 'carol' && dist(D.x, D.y, CAROL[0], CAROL[1]) < 150) top.push(['sing', '🎶 Sing along']);
@@ -894,7 +959,7 @@ function bar(want, D){
 }
 function act(id){
   var D = dv2, i;
-  if(id === 'out') getOut(); else if(id === 'getin') getIn(); else if(id === 'call') callCar();
+  if(id === 'ball') callBall(); else if(id === 'out') getOut(); else if(id === 'getin') getIn(); else if(id === 'call') callCar();
   else if(id === 'bike' || id === 'scoot' || id === 'walk') mount(id === 'walk' ? '' : id);
   else if(id === 'quiz'){ if(job && job.steps[job.i].q) openQ(); }
   else if(id === 'gift'){ i = giftNear(); if(i >= 0) openGift(i); }
@@ -913,6 +978,7 @@ function pads(){
 function tap(x, y){
   var D = dv2; if(!D.foot) return false; if(D.work !== undefined || D.placing) return D.work !== undefined;
   if(santa && dist(x, y, santa.x, santa.y - santa.h) < 50){ act('wave'); return true; }
+  var bl = null; items.forEach(function(o){ if(o.k === 'ball' && dist(x, y, o.x, o.y) < 34) bl = o; }); if(bl){ callBall(bl); return true; }
   var b = null; peds.forEach(function(p){ if(!p.home && !p.hide && p.st !== 'buy' && p.st !== 'follow' && Math.abs(x - p.x) < 20 && y < p.y + 10 && y > p.y - 45) b = p; });
   if(b && dist(b.x, b.y, D.x, D.y) < 170){ talkPed(b); return true; }
   return false;
@@ -992,8 +1058,11 @@ function sky(g, t, sx, sy, z){
   // which way: the job, and a peek at where Santa is
   if(job && (job.steps[job.i].at || job.steps[job.i].x)){ var a = stepAt(); arrow(g, sx(a[0]), sy(a[1]), job.steps[job.i].ic, '#ffd479', t); }
   if(santa && !job) arrow(g, sx(santa.x), sy(santa.y) - santa.h*z, '🎅', '#ff6b6b', t);
+  hudTown(g);
+}
+function hudTown(g){
   // kindness stars
-  var s = '', L = lf(); for(i=0; i<5; i++) s += i < L.stars ? '★' : '☆'; g.fillStyle = 'rgba(3,24,43,.6)'; roundRect(g, 14, VH - 98, 178, 30, 12); g.fill(); g.font = '700 13px Comfortaa, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#ffd479'; g.fillText('Kindness ' + s, 26, VH - 78);
+  var i, D = dv2, s = '', L = lf(); for(i=0; i<5; i++) s += i < L.stars ? '★' : '☆'; g.fillStyle = 'rgba(3,24,43,.6)'; roundRect(g, 14, VH - 98, 178, 30, 12); g.fill(); g.font = '700 13px Comfortaa, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#ffd479'; g.fillText('Kindness ' + s, 26, VH - 78);
   if(D.placing) placingText(g); if(D.work !== undefined) workText(g);
 }
 function arrow(g, x, y, ic, col, t){
@@ -1001,14 +1070,90 @@ function arrow(g, x, y, ic, col, t){
   g.save(); g.translate(px, py); g.fillStyle = 'rgba(3,24,43,.7)'; g.beginPath(); g.arc(0, 0, 22, 0, 7); g.fill(); g.rotate(a); g.fillStyle = col; var b = 26 + Math.sin(t*6)*3; g.beginPath(); g.moveTo(b + 12, 0); g.lineTo(b, -9); g.lineTo(b, 9); g.fill(); g.restore(); g.font = '22px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ic, px, py + 1); g.textBaseline = 'alphabetic';
 }
 
+
+/* ---------------- the same town for the 3D view: who and what is where ---------------- */
+var SANTA = {skin:'#f7dcc6', hair:'#ffffff', style:'short', shirt:'#d9302f', beard:'#ffffff', santaHat:1, scarf:'#ffffff', pants:'#d9302f'};
+function roofH(h){ return h.ours ? 74 : h.kid ? 66 : 70; }
+function santaAt(){          // how high he is above the ground: over the roofs, then down onto one
+  var S = santa, h = TOWN_HOUSES[S.st === 'fly' ? S.to || 0 : S.last]; return S.st === 'fly' ? roofH(h) + S.h*1.15 : roofH(h);
+}
+function scene3(t){
+  var D = dv2, P = [], C = [], O = [], v = City.view(), xm = holiday(), i, L = lf();
+  function man(x, y, h, a, f, o){ o = o || {}; o.x = x; o.y = y; o.h = h; o.a = a; o.f = f; P.push(o); return o; }
+  function toMe(x, y){ return Math.atan2(D.y - y, D.x - x); }
+  peds.forEach(function(p){ if(p.home || p.hide || (parade && p.i < 16)) return; var near = dist(p.x, p.y, D.x, D.y) < 80 && !p.mv, a = near ? toMe(p.x, p.y) : p.a || 0; if(p.st === 'buy' && p.ready) a = -Math.PI/2;
+    man(p.x, p.y, p.h, a, p, {ph:p.ph, mv:p.mv, ride:p.bike && p.st === 'walk' ? 'bike' : '', wave:p.wave > 0 || (p.ask && !job)}); if(p.dog) O.push({k:'dog', x:p.x + Math.cos(a)*22 - Math.sin(a)*9, y:p.y + Math.sin(a)*22 + Math.cos(a)*9, h:p.mv ? Math.abs(Math.sin(p.ph*9))*1.5 : 0, a:a, s:.8}); });
+  Object.keys(FOLKS).forEach(function(id){ var f = FOLKS[id]; if(!f.at && !f.walk) return; var p = folkPos(id, t), near = dist(D.x, D.y, p[0], p[1]) < 220, w = near && (D.t - D.honk < 2 || Math.abs(D.v) < 40), a = near ? toMe(p[0], p[1]) : f.walk ? (p[2] > 0 ? 0 : Math.PI) : p[1] < 500 ? Math.PI/2 : -Math.PI/2;
+    if(f.twins){ var k = Object.assign({}, f, {kid:1}); man(p[0] - 10, p[1], 0, a, k, {ph:t, wave:w}); man(p[0] + 10, p[1] + 2, 0, a, Object.assign({}, k, {shirt:f.shirt2}), {ph:t + .5, wave:w}); } else man(p[0], p[1], 0, a, f, {ph:t, wave:w, mv:!!f.walk && !near}); });
+  if(ev && ev.k === 'carol') for(i=0; i<5; i++) man(CAROL[0] - 44 + i*22, CAROL[1], Math.abs(Math.sin(t*3 + i))*2, Math.PI/2, peds[i*2 + 1], {ph:t});
+  if(xm){ man(MANGER[0] - 13, MANGER[1] + 1, 0, .3, {skin:'#e9c39e', hair:'#4f8dff', style:'long', shirt:'#4f8dff', scarf:'#4f8dff'}, {sz:.8}); man(MANGER[0] + 14, MANGER[1] + 1, 0, Math.PI - .3, {skin:'#e9c39e', hair:'#3a2418', style:'short', shirt:'#8a6a4a', beard:'#3a2418', scarf:'#8a6a4a'}, {sz:.85}); }
+  if(biz().picker) man(GREEN.x + Math.sin(t*.4)*70, GREEN.y + 26, 0, Math.cos(t*.4) > 0 ? 0 : Math.PI, {kid:1, skin:'#f0cfb4', hair:'#1a1a22', style:'bob', shirt:'#6fb074'}, {ph:t, mv:!biz().pkOff});
+  biz().stands.forEach(function(s){ var c = crew(s.helper), mine = atWork(s); O.push({k:'stand', x:s.x, y:s.y}); if(mine) man(s.x, s.y - 16, 0, Math.PI/2, me(), {ph:t, wave:s.wait && s.wait.length > 1}); else if(c && s.off !== 2) man(s.x, s.y - 16, 0, Math.PI/2, Object.assign({kid:1, shirt:'#ffd23f', beanie:1, hatC:'#ffb02e'}, LOOK[c.id]), {ph:t}); });
+  items.forEach(function(o){ O.push({k:o.k, x:o.x, y:o.y, h:o.h, a:o.r}); });
+  if(dog && !(dog.follow && !D.foot)) O.push({k:'dog', x:dog.x, y:dog.y, h:dog.mv ? Math.abs(Math.sin(t*10))*2 : 0, a:dog.follow ? toMe(dog.x, dog.y) : Math.atan2(dog.ty - dog.y, dog.tx - dog.x)});
+  if(santa){ var S = santa, c = chim(TOWN_HOUSES[S.last < 0 ? 0 : S.last]), b = S.t, H = santaAt(); if(S.st === 'fly') S.yaw = S.yaw === undefined ? 0 : S.yaw; if(S.px !== undefined && Math.abs(S.x - S.px) + Math.abs(S.y - S.py) > .05 && S.st === 'fly'){ S.yaw += wrapA(Math.atan2(S.y - S.py, S.x - S.px) - S.yaw)*.05; } S.px = S.x; S.py = S.y;
+    O.push({k:'sleigh', x:S.x, y:S.y, h:H + (S.st === 'fly' ? Math.sin(t*3)*3 : 0), a:S.yaw || 0}); TOWN_HOUSES.forEach(function(h, k){ if(!S.gifts[k] || (myHouse(k) && L.gift[k] === dayKey())) return; var g = giftAt(k); O.push({k:'gift', x:g[0], y:g[1], h:myHouse(k) ? Math.abs(Math.sin(t*4))*6 : 0, a:t}); });
+    if(S.st === 'roof' && b > .8 && b < 8.4){ var k = b < 1 ? 0 : b < 2.4 ? (b - 1)/1.4 : b < 7 ? 1 : b < 8.3 ? 1 - (b - 7)/1.3 : 0, dn = b < 2.6 ? 0 : b < 3.6 ? b - 2.6 : b < 6.2 ? 1 : b < 7 ? 1 - (b - 6.2)/.8 : 0; if(dn < 1) man(lerp(S.x, c[0], k), lerp(S.y, c[1], k), H + 14*k - dn*34, b > 7 ? Math.PI : 0, SANTA, {ph:t, mv:(b > 1 && b < 2.4) || (b > 7 && b < 8.3), sz:1.1}); }
+    else man(S.x - Math.cos(S.yaw || 0)*4, S.y - Math.sin(S.yaw || 0)*4, H + 7 + (S.st === 'fly' ? Math.sin(t*3)*3 : 0), S.yaw || 0, SANTA, {ph:t, wave:S.sayT > 0, sz:1.1}); }
+  if(!parade) cars.forEach(function(c){ var p = carPos(c); C.push({x:p[0], y:p[1], a:c.a, kind:c.kind === 'car' && xm && c.col === '#d9534f' ? 'tree' : c.kind, col:c.col, brake:c.brake, sig:c.sig || (c.pass > .5 ? 'l' : '')}); });
+  else for(i=0; i<16; i++){ var px = 2330 - parade.t*48 + i*40; if(px < 1180 || px > 2330) continue; if(i % 5 === 2) C.push({x:px, y:800, a:Math.PI, kind:['ice', 'bus', 'fire'][Math.floor(i/5) % 3], col:'#fff'}); else man(px, 800 + (i % 2 ? 14 : -10), Math.abs(Math.sin(t*6 + i))*3, Math.PI, peds[i % peds.length], {ph:t + i, mv:1, wave:1}); }
+  var mine_ = D.foot ? D.foot.car : D; C.push({x:mine_.x, y:mine_.y, a:mine_.a, kind:D.veh || 'car', col:SUITS[save.suit], brake:!D.foot && D.brake, sig:D.foot ? '' : D.blink, me:!D.foot});
+  if(D.foot && D.work === undefined && v !== 'fp') man(D.x, D.y, D.foot.h, v === 'fp' ? D.foot.look : D.a, me(), {ph:D.foot.ph, mv:D.v > 10 && D.foot.ride !== 'scoot', ride:D.foot.ride, wave:D.foot.wave > D.t, me:1});
+  if(Net.st === 'on') peerList().forEach(function(pp){ var f = pp.s; if(f.sc !== 'drive' || f.fx === null) return; if(f.wk) man(f.fx, f.fy, f.jh || 0, f.fh, {kid:f.kind === 'kid', skin:'#f7dcc6', hair:HAIRS[f.ha] || HAIRS[0], style:f.kind === 'papa' ? 'short' : 'pony', shirt:SUITS[f.su] || SUITS[0], beanie:1}, {ph:t, ride:f.rd || '', mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); else C.push({x:f.fx, y:f.fy, a:f.fh, kind:'car', col:SUITS[f.su] || SUITS[0]}); });
+  return {people:P, cars:C, things:O};
+}
+/* words, bubbles and little pictures on top of the 3D view. P turns a place into pixels, see says if a wall hides it */
+function over3(g, t, P, see, cam, v){
+  var D = dv2, xm = holiday(), L = lf(), T = town(), i, F = D.foot;
+  function ic(s, x, y, h, size, far){ var p = P(x, y, h); if(!p || p.f > (far || 900) || !see(x, y, h)) return null; g.font = Math.round(clamp(size*p.k, 9, 90)) + 'px serif'; g.textAlign = 'center'; g.fillText(s, p.x, p.y); return p; }
+  function bubble(s, x, y, h, far){ var p = P(x, y, h); if(!p || p.f > (far || 520) || p.x < -50 || p.x > VW + 50 || !see(x, y, h)) return; talkBubble(g, p.x, p.y, s, clamp(p.k*.62, .55, 1.1)); }
+  peds.forEach(function(p){ if(p.home || p.hide) return; var top = (p.kid ? 25 : 33) + p.h; if(p.ask && !job) ic('❗', p.x, p.y, top + 5 + Math.sin(t*5)*3, 17, 1200); else if(p.sayT > 0) bubble(p.say, p.x, p.y, top + 4); if(p.cup || (xm && p.gift)) ic(p.cup || '🎁', p.x + 9*Math.cos((p.a || 0) + .6), p.y + 9*Math.sin((p.a || 0) + .6), 13, 8, 500); });
+  Object.keys(FOLKS).forEach(function(id){ var f = FOLKS[id]; if(!f.at && !f.walk) return; var q = folkPos(id, t); if(dist(D.x, D.y, q[0], q[1]) > 260) return; var p = P(q[0], q[1], 40); if(!p || !see(q[0], q[1], 40)) return; g.font = '700 14px Nunito, sans-serif'; g.textAlign = 'center'; var w = g.measureText(f.name).width + 12; g.fillStyle = 'rgba(3,24,43,.6)'; roundRect(g, p.x - w/2, p.y - 11, w, 20, 9); g.fill(); g.fillStyle = '#fff'; g.fillText(f.name, p.x, p.y + 4); });
+  if(T.q.rosa === 1 && T.cat) ic('🐈', T.cat[0], T.cat[1], 4 + Math.sin(t*3), 20, 1200); if(T.q.kims === 1) ic('⚽', BALL_AT[0], BALL_AT[1], 4, 15, 1200);
+  if(ev && ev.k === 'carol') for(i=0; i<3; i++){ var u = (t*.6 + i*.31) % 1; g.globalAlpha = 1 - u; ic('🎵', CAROL[0] - 40 + i*40, CAROL[1], 36 + u*36, 13); g.globalAlpha = 1; }
+  biz().stands.forEach(function(s){ var c = crew(s.helper), mine = atWork(s), p = P(s.x, s.y, 66); if(!p || p.f > 700 || !see(s.x, s.y, 60)) return; placeLabel(g, p.x, p.y, '🍋 ' + (s.off === 1 ? 'No lemons!' : s.off === 2 ? 'Pay day?' : c || mine ? (xm ? 'Hot lemonade' : 'Lemonade') : 'Closed'), .8); });
+  if(santa){ var sp = P(santa.x, santa.y, santaAt() + 50); if(santa.sayT > 0 && sp) talkBubble(g, sp.x, sp.y, santa.say, 1); }
+  if(parade) for(i=0; i<16; i++){ var px = 2330 - parade.t*48 + i*40; if(px > 1180 && px < 2330) ic(i % 5 === 2 ? ['🎂', '🐳', '🍋'][Math.floor(i/5) % 3] : i % 3 ? '🎈' : '🥁', px, 800 + (i % 2 ? 14 : -10), i % 5 === 2 ? 58 : 34, i % 5 === 2 ? 34 : 15); }
+  if(F) ORN.forEach(function(o, k){ if(L.orn.d === dayKey() && L.orn.g.indexOf(k) >= 0) return; var h = ornH(o[2])*.8 + 14 + Math.sin(t*2 + k)*2, p = P(o[0], o[1], h), q = P(o[0], o[1], 0); if(!p || !q || p.f > 700 || !see(o[0], o[1], h)) return; g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); g.stroke(); if(xm){ var r = 5.5*p.k; g.fillStyle = BULB[k % 5]; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(p.x - r*.35, p.y - r*.35, r*.26, 0, 7); g.fill(); } else ic('⭐', o[0], o[1], h, 13, 700); });
+  balls.forEach(function(b){ var p = P(b.x, b.y, b.h); if(p){ g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, Math.max(2, 3.4*p.k), 0, 7); g.fill(); } });
+  fx.forEach(function(p){ var q = P(p.x, p.k === 't' ? p.y + 46 : p.y, p.k === 't' ? 36 + p.t*16 : p.h); if(!q || q.f > 1200) return; g.globalAlpha = Math.max(0, 1 - p.t/p.life); if(p.k === 't'){ if(v === 'fp' && !F) shadowText(g, p.txt, VW/2, VH*.4 - p.t*30, 24, p.c); else shadowText(g, p.txt, q.x, q.y - 20, 22, p.c); } else { g.fillStyle = p.c; g.beginPath(); g.arc(q.x, q.y, Math.max(1, p.r*q.k*.8), 0, 7); g.fill(); } }); g.globalAlpha = 1;
+  // where to go: a light over the place, and an arrow at the edge when it is behind you
+  function ring(x, y, r, col){ g.beginPath(); for(var a=0, n=0; a<=16; a++){ var p = P(x + Math.cos(a/16*TAU)*r, y + Math.sin(a/16*TAU)*r, .5); if(p) n++ ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.strokeStyle = col; g.lineWidth = 4; g.stroke(); }
+  function point(x, y, h, s, col){ var p = P(x, y, h); if(p){ arrow(g, p.x, p.y, s, col, t); return; } var a = Math.atan2(y - cam.y, x - cam.x) - cam.yawNow; arrow(g, VW/2 + Math.sin(a)*VW*3, VH/2 + VH*3*Math.max(.2, -Math.cos(a)), s, col, t); }
+  var s = job && job.steps[job.i]; if(s && (s.at || s.x)){ var A = stepAt(); ring(A[0], A[1], 26 + Math.sin(t*5)*4, 'rgba(255,212,121,.9)'); var q = P(A[0], A[1], 40 + Math.abs(Math.sin(t*4))*10); if(q){ g.font = Math.round(clamp(30*q.k, 22, 60)) + 'px serif'; g.textAlign = 'center'; g.fillText(s.ic, q.x, q.y); } point(A[0], A[1], 20, s.ic, '#ffd479'); } else if(santa && !job) point(santa.x, santa.y, santaAt(), '🎅', '#ff6b6b');
+  var go = D.auto ? D.auto[D.auto.length - 1] : D.goal ? [D.goal.x, D.goal.y] : null; if(go) ring(go[0], go[1], 14 + Math.sin(t*6)*3, 'rgba(255,255,255,.85)');
+  if(D.placing){ var m = spot() || {x:D.x, y:D.y}, all = biz().stands.concat([m]); all.forEach(function(s){ ring(s.x, s.y, REACH/2, share(s, all) < .97 ? '#ff5050' : '#ffd23f'); }); ic('🍋', m.x, m.y, 10, 40, 2000); }
+  var fb = F && farBall(); if(fb){ var bp = P(fb.x, fb.y, 26); if(bp && bp.f < 1500) shadowText(g, 'Tap me!', bp.x, bp.y - 6, 16, '#ffffff'); }
+  if(xm){ g.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(function(f, k){ var x = ((f[0]*VW + Math.sin(t*.8 + k)*18 - (cam.yawNow || 0)*VW*.8) % VW + VW) % VW, y = ((f[1]*VH + t*70*f[2]) % VH + VH) % VH; g.beginPath(); g.arc(x, y, 1 + f[2]*1.9, 0, 7); g.fill(); }); }
+  if(Net.st === 'on') peerList().forEach(function(pp){ var f = pp.s; if(f.sc !== 'drive' || f.fx === null) return; var p = P(f.fx, f.fy, 44); if(p) drawFriendTag(g, p.x, p.y, f); });
+  hudTown(g);
+}
+/* a finger on somebody or something in the 3D view */
+function touch3(px, py, P, see){
+  var D = dv2, F = D.foot, b = null, bd = 1e9; function hit(x, y, h, r){ var p = P(x, y, h); if(!p || !see(x, y, h)) return 1e9; var d = Math.hypot(p.x - px, p.y - py); return d < Math.max(26, r*p.k) ? p.f : 1e9; }
+  if(D.placing) return false; var bl = null; items.forEach(function(o){ if(o.k === 'ball' && hit(o.x, o.y, o.h + 7, 14) < 1e9) bl = o; }); if(bl && F){ callBall(bl); return true; }
+  if(F && santa && hit(santa.x, santa.y, santaAt() + 20, 50) < 1e9 && santa.h < 90){ act('wave'); return true; }
+  if(F) peds.forEach(function(p){ if(p.home || p.hide || p.st === 'buy' || p.st === 'follow') return; var d = hit(p.x, p.y, 14, 15); if(d < bd){ bd = d; b = p; } }); if(b && dist(b.x, b.y, D.x, D.y) < 190){ talkPed(b); return true; }
+  for(var id in FOLKS){ var f = FOLKS[id]; if(!f.stop) continue; if(hit(f.at[0], f.at[1], 14, 16) < 1e9){ driveTo(f.stop[0], f.stop[1], '🏡 Driving to ' + f.name); return true; } }
+  return false;
+}
+
 /* ---------------- running it ---------------- */
 function setup(){
   if(ready) return; ready = true; buildGraph(); makeItems(); var i;
-  for(i=0; i<N_PED; i++) peds.push(makePed(i)); for(i=0; i<N_CAR; i++) cars.push(makeCar(i));
-  ROADS.forEach(function(r){ if(!r.name) return; var hor = r.y1 === r.y2, L = hor ? r.x2 - r.x1 : r.y2 - r.y1; for(var d=130, k=0; d<L - 60; d+=260, k++){ var x = hor ? r.x1 + d : r.x1 + (k % 2 ? 60 : -60), y = hor ? r.y1 + (k % 2 ? 60 : -56) : r.y1 + d; if(!inSolid(x, y, 2) && nearRoad(x, y) > 46 && dist(x, y, MANGER[0], MANGER[1]) > 60) LAMPS.push([x, y]); } });
+  for(i=0; i<N_PED; i++) peds.push(makePed(i)); for(i=0; i<N_CAR; i++) cars.push(makeCar(i)); lamps(); mapRev = City.rev();
+}
+var mapRev = -1;
+/* after a road or a building is added: a new street map, with everybody somewhere on it */
+function remap(){
+  if(!ready || mapRev === City.rev()) return; mapRev = City.rev(); buildGraph(); makeItems(); lamps(); var want = N_CAR + (LOW ? 0 : Object.keys(City.city().roads).length);
+  while(cars.length < want) cars.push(makeCar(cars.length)); cars.forEach(function(c){ c.tn = null; c.turn = ''; placeOn(c); }); peds.forEach(function(p){ if(p.st === 'walk') placeOn(p); });
+}
+function lamps(){
+  LAMPS = []; ROADS.forEach(function(r){ if(!r.name) return; var hor = r.y1 === r.y2, L = hor ? r.x2 - r.x1 : r.y2 - r.y1; for(var d=130, k=0; d<L - 60; d+=260, k++){ var x = hor ? r.x1 + d : r.x1 + (k % 2 ? 1 : -1)*(r.half + 17), y = hor ? r.y1 + (k % 2 ? 1 : -1)*(r.half + 17) : r.y1 + d; if(!inSolid(x, y, 2) && nearRoad(x, y) > 46 && dist(x, y, MANGER[0], MANGER[1]) > 60) LAMPS.push([x, y]); } });
 }
 function tick(dt){
-  var D = dv2; if(!D || !save) return; setup(); clock = (clock + dt/DAY) % 1;
+  var D = dv2; if(!D || !save) return; setup(); clock = (clock + dt/DAY) % 1; City.tick(dt);
   peds.forEach(function(p){ pedTick(p, dt, D); }); if(!parade) cars.forEach(function(c){ trafficTick(c, dt, D); });
   items.forEach(function(o){ itemTick(o, dt, D); }); ballTick(dt); ornTick(D); santaTick(dt); eventTick(dt); jobTick(dt); bizTick(dt);
   fx = fx.filter(function(p){ p.t += dt; if(p.k === 'p'){ p.x += p.vx*dt; p.y += p.vy*dt; p.h += p.vh*dt; if(!p.fl){ p.vh -= 260*dt; if(p.h < 0) p.h = 0; } } return p.t < p.life; }); if(fx.length > 300) fx.splice(0, fx.length - 300);
@@ -1019,9 +1164,13 @@ function safe(fn, back){ return function(){ if(errs > 20) return back; try{ var 
 
 window.Life = {
   date:null, foot:safe(footTick, false), tick:safe(tick), draw:safe(draw), drawMe:safe(drawMe, false), myCar:safe(myCar, false), horn:safe(horn, false), sky:safe(sky), bar:safe(bar), act:safe(act), pads:safe(pads), tap:safe(tap, false), talk:safe(talk, false),
-  enter:safe(function(){ setup(); job = null; dog = null; parade = null; balls = []; peds.forEach(function(p){ if(p.st !== 'walk') freePed(p); }); bizEnter(); }),
+  enter:safe(function(){ setup(); remap(); job = null; dog = null; parade = null; balls = []; peds.forEach(function(p){ if(p.st !== 'walk') freePed(p); }); bizEnter(); }),
   A:safe(function(){ var D = dv2; if(!D || !D.foot) return false; if(D.work !== undefined) pour(); else jump(); return true; }, false), B:safe(function(){ if(dv2 && dv2.foot) throwIt(); }),
-  white:holiday, ground:function(c){ return holiday() ? '#e6eff4' : c; },
+  scene:scene3, over:over3, touch:touch3, houseNo:function(k){ return HOUSE_NO[k]; }, chim:chim, lamps:function(){ return LAMPS; }, puff:function(x, y){ puff(x, y, 5, ['#e8d7a8', '#ffffff'], 10); },
+  remap:safe(remap), pop:function(txt, c){ if(dv2) pop(dv2.x, dv2.y - 46, txt, c); }, remember:remember, dark:dark, zoom:zoom,
+  pedAhead:function(x, y, a, len, half){ for(var i=0; i<peds.length; i++){ var p = peds[i]; if(!p.home && !p.hide && ahead([x, y], a, p.x, p.y, len, half) && City.onPave(p.x, p.y)) return p; } return null; },
+  carAhead:function(x, y, a, len){ var b = null; cars.forEach(function(c){ var p = carPos(c); if(ahead([x, y], a, p[0], p[1], len, 20)){ var d = dist(x, y, p[0], p[1]); if(b === null || d < b) b = d; } }); return b; },
+  white:holiday, pass:function(dt){ clock = (clock + dt/DAY) % 1; }, ground:function(c){ return holiday() ? '#e6eff4' : c; },
   peer:safe(function(g, x, y, z, f, t){ person(g, x, y, z, {kid:f.kind === 'kid', skin:'#f7dcc6', hair:HAIRS[f.ha] || HAIRS[0], style:f.kind === 'papa' ? 'short' : 'pony', shirt:SUITS[f.su] || SUITS[0], beanie:1}, {ph:t, ride:f.rd || '', h:f.jh || 0, dir:Math.cos(f.fh) >= 0 ? 1 : -1, mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); }),
   _:function(){ return {peds:peds, cars:cars, items:items, santa:santa, ev:ev, job:job, parade:parade, errs:errs, clock:clock, dog:dog, setClock:function(c){ clock = c; }, event:startEvent, parade_:startParade, biz:biz, sim:simHours, demand:demand, share:share, places:function(){ return ORN.concat(SPOTS, [[GREEN.x, GREEN.y], TREE, MANGER, CAROL, BALL0]).filter(function(p){ return inSolid(p[0], p[1], 5); }); }}; }
 };
