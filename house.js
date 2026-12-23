@@ -1193,10 +1193,7 @@ function drawTop(tg, h, x, y, w, hh, z){
     }
     tg.fillStyle = '#7a3a2a'; for(i=0; i<H.chim.length; i++) tg.fillRect(ox + (H.chim[i][0] + .3)*cs, oy + (H.chim[i][1] + .3)*cs, cs*.4, cs*.4);
     if(H.door){ tg.fillStyle = '#e8d7a8'; tg.fillRect(ox + (H.door.x + .3 + DX[H.door.s]*.7)*cs, oy + (H.door.y + .3 + DY[H.door.s]*.7)*cs, cs*.4, cs*.4); }
-    var txt = '🏡 ' + title(h.kid);
-    tg.font = '700 ' + Math.round(11*z + 3) + 'px Comfortaa, sans-serif'; tg.textAlign = 'center';
-    var lw = tg.measureText(txt).width + 16; tg.fillStyle = 'rgba(3,24,43,.62)'; roundRect(tg, x + w/2 - lw/2, y - 14*z - 13, lw, 24, 12); tg.fill();
-    tg.fillStyle = '#fff'; tg.fillText(txt, x + w/2, y - 14*z + 4);
+    placeLabel(tg, x + w/2, y - 14*z, '🏡 ' + (window.Tags ? Tags.who(h.kid) : ''), z, 'house:' + h.kid);
     return true;
   }catch(e){ return false; }
 }

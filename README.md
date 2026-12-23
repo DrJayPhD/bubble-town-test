@@ -94,6 +94,14 @@ have the same house open, each girl walks around in it on both screens, with a n
 sofa, one waits for a bed that is taken, a tap on someone walks over and gives a hug, and the wave, heart
 and talk buttons work there. The owner's changes show at once. The other girl's garage is not shared live.
 
+**One city:** everybody in the family builds the same city. Roads and lots are kept per iPad and sent between
+linked iPads; the newest change to a spot wins, and if two people built on the same spot while apart, one gets
+her bricks back. Each girl earns and spends her own bricks, and only the one who built something can take it down.
+A visiting friend keeps a city of her own. See the top of `city.js`.
+
+**Name tags:** an emoji, plus a short first name for the girls. Tap a tag and a card says who or what it is, out
+loud, with a button to go there. The words are in `tags.js`.
+
 **Playing together:** in the Home dome, make a family code on one iPad and type it on the others.
 Each iPad picks a different player: Diver One, Diver Two, **Papa**, **Mama** (grown-ups have their own
 look and saves), or **A friend** (a visiting friend's iPad asks for the code on the title screen; several

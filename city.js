@@ -70,6 +70,44 @@ function city(){ var L = lf(); if(!L.city) L.city = {br:30, good:0, roads:{}, lo
 function keep(){ try{ persist(); }catch(e){} }
 function each(o, f){ Object.keys(o).forEach(function(k){ f(o[k], k); }); }
 
+/* ---------------- one city for the whole family ----------------
+   Each road and lot is an entry in C.e: [what is there, when, who built it]. The newest entry wins, so
+   iPads can build apart and agree later. C.roads and C.lots are made from the entries. Every player on
+   this iPad shares them (localStorage), and linked iPads send them to each other (see index.html).
+   Bricks stay with the girl who earned them. A visiting friend keeps a city of her own. */
+var FAM = ['sophia', 'angelina', 'papa', 'mama'], STORE = 'bubbletown.city';
+function own(o, k){ return Object.prototype.hasOwnProperty.call(o, k); }
+function family(id){ return FAM.indexOf(id) >= 0; }
+function okEntry(key, v){
+  if(!Array.isArray(v) || typeof v[1] !== 'number' || !isFinite(v[1]) || v[1] < 1 || !family(v[2])) return false; var id = key.slice(2);
+  return key.slice(0, 2) === 'r:' ? own(NEW_ROADS, id) && typeof v[0] === 'number' && own(SPEC, v[0]) : key.slice(0, 2) === 'l:' && own(LOTS, id) && (v[0] === 0 || own(KINDS, v[0]));
+}
+function entries(){ var C = city(); if(!C.e){ C.e = {}; each(C.roads, function(k, id){ C.e['r:' + id] = [k, 1, P]; }); each(C.lots, function(k, id){ C.e['l:' + id] = [k, 1, P]; }); } return C.e; }
+function apply(){ var C = city(); C.roads = {}; C.lots = {}; each(C.e, function(v, key){ if(v[0]) C[key.charAt(0) === 'r' ? 'roads' : 'lots'][key.slice(2)] = v[0]; }); }
+function put(key, v){ var e = entries(), one = {}; e[key] = one[key] = [v, Math.max(Date.now(), (e[key] ? e[key][1] : 0) + 1), P]; apply(); if(family(P)){ stash(); try{ netBroadcast({k:'city', e:one}); }catch(x){} } }
+function stash(){ try{ localStorage.setItem(STORE, JSON.stringify(city().e)); }catch(x){} }
+/* take in somebody else's entries. If two people built on the same spot, the one who loses it gets the bricks back */
+function merge(inc){
+  var e = entries(), news = [], C = city(), back = 0;
+  if(inc && typeof inc === 'object') each(inc, function(v, key){ var o = e[key], id = key.slice(2); if(!okEntry(key, v)) return;
+    if(o && !(v[1] > o[1] || (v[1] === o[1] && v[0] + '|' + v[2] > o[0] + '|' + o[2]))) return;
+    if(o && o[0] && o[2] === P && v[2] !== P){ if(key.charAt(0) === 'l') back += KINDS[o[0]].cost; else if(o[1] === 1 && v[1] === 1) back += cost(id, o[0]); }
+    e[key] = [v[0], v[1], v[2]]; if(!o || o[0] !== v[0]) news.push({key:key, id:id, v:v[0], by:v[2]}); });
+  C.br += back; if(back) toast('+' + back + ' 🧱 back. Two people built on the same spot!'); return news;
+}
+function load(){ entries(); if(family(P)){ var s = null; try{ s = JSON.parse(localStorage.getItem(STORE) || 'null'); }catch(x){} merge(s); stash(); } apply(); rebuild(); }
+function send(){ try{ if(save && family(P)){ if(!dv2) load(); netBroadcast({k:'city', e:entries()}); } }catch(x){ console.error('city', x); } }
+function got(role, inc){
+  if(!save || !family(P) || !family(role)) return; var news = merge(inc); apply(); stash(); keep(); if(!news.length) return;
+  if(typeof scene === 'undefined' || scene !== 'drive' || !dv2) return; changed(); var n = news.filter(function(x){ return x.v; }), x = n[0]; clear();
+  if(n.length === 1){ var nm = window.Tags ? Tags.who(x.by) : diverName(playerDef(x.by)); if(x.key.charAt(0) === 'l'){ grow = {id:x.id, t:0}; toast(KINDS[x.v].ic + ' ' + nm + ' built a ' + KINDS[x.v].n.toLowerCase() + '!'); } else toast('🛣️ ' + nm + ' built ' + NEW_ROADS[x.id].name + '!'); Audio_.great(); }
+  else if(n.length) toast('🏙️ Your cities are one city now!');
+}
+/* never leave a car or a person inside a building that just went up */
+function clear(){ [dv2, dv2 && dv2.foot && dv2.foot.car].forEach(function(o){ if(o) each(city().lots, function(k, id){ var l = LOTS[id], s; if(o.x > l.x - 14 && o.x < l.x + l.w + 14 && o.y > l.y - 14 && o.y < l.y + l.h + 14 && (s = stop(id))){ o.x = s[0]; o.y = s[1]; if(o === dv2){ o.v = 0; o.auto = null; o.goal = null; } } }); }); }
+function by(id){ var v = entries()['l:' + id]; return v && v[0] ? v[2] : ''; }
+function stop(id){ var r = mainRoad(id); return r ? LOTS[id].rd[r.id] : null; }
+
 /* put the saved roads on the map */
 var rev = 0;
 function rebuild(){
@@ -319,7 +357,7 @@ function roadPanel(id){
   var busy = 0; each(C.lots, function(k, l){ if(LOTS[l].rd[id]) busy += KINDS[k].trips; });
   placeShow('🛣️ ' + (now_ ? 'Change a road' : 'A new road'), d.name, PLANNER, now_ ? 'This road has ' + (now_ === 5 ? '4 lanes and a turn lane' : now_ + ' lanes') + '.' : d.say + (d.k ? ' It gets 4 lanes and a turn lane in the middle, like the rest of Coast Road.' : ' How many lanes should it have?'), function(b){
     bricks(b); var g = el('div', 'grid3'); b.appendChild(g);
-    function opt(k, ic, t, s){ var c = now_ ? Math.max(0, cost(id, k) - cost(id, now_)) : cost(id, k); if(now_ === k) return tile(g, ic, t, 'You have this', function(){}, true); tile(g, ic, t, c + ' 🧱. ' + s, function(){ if(!afford(c)) return; C.br -= c; C.roads[id] = k; changed(); keep(); placeLeave(); Audio_.great(); toast('🛣️ ' + d.name + (now_ ? ' has new lanes!' : ' is open!')); if(!now_ && Life.remember) Life.remember('road1', '🛣️', 'I built my first road'); if(jamOn(id) && k === 2) setTimeout(function(){ toast('Hmm, there are a lot of cars here…'); }, 2500); }); }
+    function opt(k, ic, t, s){ var c = now_ ? Math.max(0, cost(id, k) - cost(id, now_)) : cost(id, k); if(now_ === k) return tile(g, ic, t, 'You have this', function(){}, true); tile(g, ic, t, c + ' 🧱. ' + s, function(){ if(C.roads[id] !== now_) return roadPanel(id); if(!afford(c)) return; C.br -= c; put('r:' + id, k); changed(); keep(); placeLeave(); Audio_.great(); toast('🛣️ ' + d.name + (now_ ? ' has new lanes!' : ' is open!')); if(!now_ && Life.remember) Life.remember('road1', '🛣️', 'I built my first road'); if(jamOn(id) && k === 2) setTimeout(function(){ toast('Hmm, there are a lot of cars here…'); }, 2500); }); }
     if(d.k) opt(5, '🛣️', '4 lanes and a turn lane', 'Good for busy roads');
     else { opt(2, '🚗', '2 lanes', 'Quiet and slow. Good for homes'); opt(4, '🚗🚗', '4 lanes', 'Many cars can go. Good for a stadium'); }
     if(busy) b.appendChild(el('p', 'note', 'Buildings beside this road bring ' + busy + ' groups of cars. 2 lanes can take 4. 4 lanes can take 11.'));
@@ -331,8 +369,8 @@ function changed(){ rebuild(); if(window.Life && Life.remap) Life.remap(); }
 function lotPanel(id){
   var L = LOTS[id], C = city(), k = C.lots[id];
   if(!open(id)){ placeSay('This lot has no road yet. How would people get here? Build a road next to it first.'); Audio_.nope(); return; }
-  if(k){ var q = KINDS[k]; return placeShow('🏙️ Your city', q.n, PLANNER, q.why, function(b){ bricks(b); plBtn(b, '🚗 Go there', function(){ placeLeave(); goLot(id); });
-    plBtn(b, 'Take it down (+' + q.cost + ' 🧱)', function(){ delete C.lots[id]; C.br += q.cost; changed(); keep(); lotPanel(id); }, 'ghost'); plBtn(b, '‹ Map', planner, 'ghost'); }); }
+  if(k){ var q = KINDS[k]; return placeShow('🏙️ Your city', q.n, PLANNER, (by(id) === P ? 'You built this. ' : diverName(playerDef(by(id))) + ' built this. ') + q.why, function(b){ bricks(b); plBtn(b, '🚗 Go there', function(){ placeLeave(); goLot(id); });
+    if(by(id) === P) plBtn(b, 'Take it down (+' + q.cost + ' 🧱)', function(){ if(by(id) !== P) return lotPanel(id); put('l:' + id, 0); C.br += q.cost; changed(); keep(); lotPanel(id); }, 'ghost'); plBtn(b, '‹ Map', planner, 'ghost'); }); }
   var r = mainRoad(id);
   placeShow('🏗️ An empty lot', 'What will you build here?', PLANNER, 'This lot is ' + (L.big ? 'big' : 'small') + ', and ' + r.name + ' has ' + (r.k === 2 ? '2 lanes, so it is a quiet road.' : '4 lanes, so many cars can come.'), function(b){
     bricks(b); var g = el('div', 'grid3'); b.appendChild(g);
@@ -342,7 +380,7 @@ function lotPanel(id){
 function confirmBuild(id, kind){
   var q = KINDS[kind], r = mainRoad(id), full = r.trips + q.trips > (r.k === 2 ? 4 : 11), fits = !q.likes || (q.likes === 4 ? r.k > 2 : r.k === 2);
   placeShow('🏗️ Ms. Nadia says', q.n, PLANNER, q.why + (full ? ' Careful! ' + r.name + ' would be too full of cars. You could make it 4 lanes first.' : fits ? ' This is a great place for it!' : q.likes === 4 ? ' ' + r.name + ' has only 2 lanes, but it will work for now.' : ' ' + r.name + ' is a bit busy for it, but you can still do it.'), function(b){
-    bricks(b); plBtn(b, '✅ Build it (' + q.cost + ' 🧱)', function(){ var C = city(); if(!afford(q.cost)) return; C.br -= q.cost; C.lots[id] = kind; if(fits && !full) C.br += 3; changed(); grow = {id:id, t:0}; keep(); placeLeave(); Audio_.great(); toast(q.ic + ' ' + q.n + ' is going up!' + (fits && !full ? ' Smart planning: +3 🧱' : '')); if(Life.remember) Life.remember('build_' + kind, q.ic, 'I built a ' + q.n.toLowerCase() + ' in the city'); if(r.jam) setTimeout(function(){ toast('🚗🚗🚗 Uh-oh, a traffic jam on ' + r.name + '!'); }, 3000); });
+    bricks(b); plBtn(b, '✅ Build it (' + q.cost + ' 🧱)', function(){ var C = city(); if(C.lots[id]) return lotPanel(id); if(!afford(q.cost)) return; C.br -= q.cost; put('l:' + id, kind); if(fits && !full) C.br += 3; changed(); grow = {id:id, t:0}; keep(); placeLeave(); Audio_.great(); toast(q.ic + ' ' + q.n + ' is going up!' + (fits && !full ? ' Smart planning: +3 🧱' : '')); if(Life.remember) Life.remember('build_' + kind, q.ic, 'I built a ' + q.n.toLowerCase() + ' in the city'); if(r.jam) setTimeout(function(){ toast('🚗🚗🚗 Uh-oh, a traffic jam on ' + r.name + '!'); }, 3000); });
     if(full && r.id && r.k === 2) plBtn(b, '🛣️ Make the road wider', function(){ roadPanel(r.id); }); plBtn(b, '‹ Pick something else', function(){ lotPanel(id); }, 'ghost'); });
 }
 var grow = null;
@@ -429,7 +467,15 @@ function hud(g, t){
 var css = el('style'); css.textContent = '.cityTools{position:fixed;right:12px;right:max(12px,env(safe-area-inset-right));top:62px;top:calc(max(10px,env(safe-area-inset-top)) + 52px);display:flex;pointer-events:none}.cityTools .chip{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:58px;border-radius:16px!important;padding:6px 8px!important;margin-left:8px}.cityTools .chip>*{margin:0!important}.cityTools .i{font-size:22px;line-height:26px}.cityTools .t{font-size:11px;line-height:14px}.cityTools .chip.on{background:#ffb02e;color:#12324a}@media(max-width:700px){.cityTools{flex-direction:column}.cityTools .chip{margin:0 0 8px 8px}}';
 document.head.appendChild(css);
 
-window.City = {rebuild:rebuild, rev:function(){ return rev; }, clock:function(){ return clock; }, setClock:function(c){ clock = c; }, crossings:crossings, light:light, walkOk:walkOk, next:next, roadAt:roadAt, onPave:onPave, crossNear:crossNear, lane:lane, marks:marks, arrows:getArrows,
+/* the same lots, seen from above, for the simple town */
+function flat(g, sx, sy, z){
+  var C = city(), snow = window.Life && Life.white(); each(LOTS, function(l, id){ var k = C.lots[id], x = sx(l.x), y = sy(l.y); if((!k && !open(id)) || x > VW + 60 || y > VH + 60 || x + l.w*z < -60 || y + l.h*z < -60) return;
+    g.fillStyle = k ? (snow ? '#e9f0f3' : '#a9cf8a') : snow ? '#e9e2d2' : '#cdb487'; g.fillRect(x, y, l.w*z, l.h*z); if(!k){ g.strokeStyle = '#ff7a2f'; g.lineWidth = 3*z; g.strokeRect(x, y, l.w*z, l.h*z); if(window.Tags) Tags.draw(g, x + l.w*z/2, y + l.h*z/2, '🏗️', 'edge'); return; }
+    parts(k, l).slice().sort(function(a, b){ return a.z1 - b.z1; }).forEach(function(p){ if(p.z1 > 24 && !p.flat){ g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(sx(p.x) + 5*z, sy(p.y) + 5*z, p.w*z, p.h*z); } g.fillStyle = p.t === 'none' ? p.c : p.r; g.fillRect(sx(p.x), sy(p.y), p.w*z, p.h*z); });
+    if(window.Tags) Tags.draw(g, x + l.w*z/2, y + l.h*z/2, KINDS[k].ic, 'lot:' + id); });
+  edges().forEach(function(e){ if(window.Tags) Tags.draw(g, sx(e[0]), sy(e[1]), '🏗️', 'edge'); });
+}
+window.City = {rebuild:load, flat:flat, send:send, got:got, by:by, stop:stop, _merge:merge, entries:entries, rev:function(){ return rev; }, clock:function(){ return clock; }, setClock:function(c){ clock = c; }, crossings:crossings, light:light, walkOk:walkOk, next:next, roadAt:roadAt, onPave:onPave, crossNear:crossNear, lane:lane, marks:marks, arrows:getArrows,
   grade:grade, steer:steer, lanePath:lanePath, autoMax:autoMax, bumped:bumped, good:good, stat:stat, city:city, LOTS:LOTS, KINDS:KINDS, NEW:NEW_ROADS, parts:parts, solids:solids, trees:trees, edges:edges, open:open, stadium:stadium, growing:function(){ return grow; }, SCHOOL_X:SCHOOL_X,
   view:view, tools:tools, toolKey:toolKey, bar:bar, act:act, tick:tick, hud:hud, planner:planner, lot:lotPanel, road:roadPanel, advice:advice, changed:changed, heading:heading, level:level};
 })();

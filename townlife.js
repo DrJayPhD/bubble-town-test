@@ -907,7 +907,7 @@ function drawGreen(g, sx, sy, z){
   g.fillStyle = '#ffe033'; for(i=0; i<n; i++){ g.beginPath(); g.arc(x + (-66 + (i % 4)*44 + Math.cos(i*2.4)*11)*z, y + (-26 + Math.sin(i*2.4)*11)*z, 4*z, 0, 7); g.fill(); }
   if(b.picker) person(g, x + Math.sin(now()*.4)*70*z, y + 14*z, z, {kid:1, skin:'#f0cfb4', hair:'#1a1a22', style:'bob', shirt:'#6fb074'}, {ph:now(), mv:!b.pkOff, dir:Math.cos(now()*.4) > 0 ? 1 : -1, carry:'🍋'});
   g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3*z; g.strokeRect(x - 92*z, y - 46*z, 184*z, 66*z); for(i=1; i<4; i++){ g.beginPath(); g.moveTo(x + (-92 + i*46)*z, y - 46*z); g.lineTo(x + (-92 + i*46)*z, y + 20*z); g.stroke(); } g.fillStyle = 'rgba(200,240,255,.16)'; g.fillRect(x - 92*z, y - 46*z, 184*z, 66*z);
-  placeLabel(g, x, y + 36*z, '🍋 Lemon greenhouse', z);
+  placeLabel(g, x, y + 36*z, '🍋', z, 'lemons');
 }
 function drawStands(g, add, z, t){
   biz().stands.forEach(function(s){ add(s.x, s.y, function(x, y){
@@ -950,7 +950,7 @@ function bar(want, D){
     if(holiday() && dist(D.x, D.y, MANGER[0], MANGER[1]) < 75) top.push(['manger', '✨ Visit the manger']);
     if(ev && ev.k === 'carol' && dist(D.x, D.y, CAROL[0], CAROL[1]) < 150) top.push(['sing', '🎶 Sing along']);
     if(ev && ev.k === 'ice' && dist(D.x, D.y, ev.c.x, ev.c.y) < 100) top.push(['cone', '🍦 Get an ice cream']);
-    var p = nearPed(); if(p && !(D.at && D.at.k === 'folk')) top.push(['ped', (p.ask && !job ? '❗ Help ' : '👋 Say hi to ') + p.name]);
+    var p = nearPed(); if(p && !(D.at && D.at.k === 'folk')) top.push(['ped', p.ask && !job ? '❗ Help' : '👋 Say hi']);
     want.unshift.apply(want, top);
     want.push(dist(D.x, D.y, F.car.x, F.car.y) < 75 ? ['getin', '🚗 Get in'] : ['call', '🚗 Call the car'], F.ride ? ['walk', '👟 Walk'] : ['bike', '🚲 Bicycle']);
     if(!F.ride) want.push(['scoot', '🛴 Scooter']);
@@ -1109,10 +1109,10 @@ function over3(g, t, P, see, cam, v){
   function ic(s, x, y, h, size, far){ var p = P(x, y, h); if(!p || p.f > (far || 900) || !see(x, y, h)) return null; g.font = Math.round(clamp(size*p.k, 9, 90)) + 'px serif'; g.textAlign = 'center'; g.fillText(s, p.x, p.y); return p; }
   function bubble(s, x, y, h, far){ var p = P(x, y, h); if(!p || p.f > (far || 520) || p.x < -50 || p.x > VW + 50 || !see(x, y, h)) return; talkBubble(g, p.x, p.y, s, clamp(p.k*.62, .55, 1.1)); }
   peds.forEach(function(p){ if(p.home || p.hide) return; var top = (p.kid ? 25 : 33) + p.h; if(p.ask && !job) ic('❗', p.x, p.y, top + 5 + Math.sin(t*5)*3, 17, 1200); else if(p.sayT > 0) bubble(p.say, p.x, p.y, top + 4); if(p.cup || (xm && p.gift)) ic(p.cup || '🎁', p.x + 9*Math.cos((p.a || 0) + .6), p.y + 9*Math.sin((p.a || 0) + .6), 13, 8, 500); });
-  Object.keys(FOLKS).forEach(function(id){ var f = FOLKS[id]; if(!f.at && !f.walk) return; var q = folkPos(id, t); if(dist(D.x, D.y, q[0], q[1]) > 260) return; var p = P(q[0], q[1], 40); if(!p || !see(q[0], q[1], 40)) return; g.font = '700 14px Nunito, sans-serif'; g.textAlign = 'center'; var w = g.measureText(f.name).width + 12; g.fillStyle = 'rgba(3,24,43,.6)'; roundRect(g, p.x - w/2, p.y - 11, w, 20, 9); g.fill(); g.fillStyle = '#fff'; g.fillText(f.name, p.x, p.y + 4); });
+  Object.keys(FOLKS).forEach(function(id){ var f = FOLKS[id]; if(!f.at && !f.walk) return; var q = folkPos(id, t); if(dist(D.x, D.y, q[0], q[1]) > 260) return; var p = P(q[0], q[1], 40); if(!p || !see(q[0], q[1], 40)) return; placeLabel(g, p.x, p.y, window.Tags ? Tags.folk(id) : f.name, 1, 'folk:' + id); });
   if(T.q.rosa === 1 && T.cat) ic('🐈', T.cat[0], T.cat[1], 4 + Math.sin(t*3), 20, 1200); if(T.q.kims === 1) ic('⚽', BALL_AT[0], BALL_AT[1], 4, 15, 1200);
   if(ev && ev.k === 'carol') for(i=0; i<3; i++){ var u = (t*.6 + i*.31) % 1; g.globalAlpha = 1 - u; ic('🎵', CAROL[0] - 40 + i*40, CAROL[1], 36 + u*36, 13); g.globalAlpha = 1; }
-  biz().stands.forEach(function(s){ var c = crew(s.helper), mine = atWork(s), p = P(s.x, s.y, 66); if(!p || p.f > 700 || !see(s.x, s.y, 60)) return; placeLabel(g, p.x, p.y, '🍋 ' + (s.off === 1 ? 'No lemons!' : s.off === 2 ? 'Pay day?' : c || mine ? (xm ? 'Hot lemonade' : 'Lemonade') : 'Closed'), .8); });
+  biz().stands.forEach(function(s, i){ var c = crew(s.helper), mine = atWork(s), p = P(s.x, s.y, 66); if(!p || p.f > 700 || !see(s.x, s.y, 60)) return; placeLabel(g, p.x, p.y, '🍋' + (s.off === 1 ? '❗' : s.off === 2 ? '💰' : c || mine ? '' : '💤'), .8, 'stand:' + i); });
   if(santa){ var sp = P(santa.x, santa.y, santaAt() + 50); if(santa.sayT > 0 && sp) talkBubble(g, sp.x, sp.y, santa.say, 1); }
   if(parade) for(i=0; i<16; i++){ var px = 2330 - parade.t*48 + i*40; if(px > 1180 && px < 2330) ic(i % 5 === 2 ? ['🎂', '🐳', '🍋'][Math.floor(i/5) % 3] : i % 3 ? '🎈' : '🥁', px, 800 + (i % 2 ? 14 : -10), i % 5 === 2 ? 58 : 34, i % 5 === 2 ? 34 : 15); }
   if(F) ORN.forEach(function(o, k){ if(L.orn.d === dayKey() && L.orn.g.indexOf(k) >= 0) return; var h = ornH(o[2])*.8 + 14 + Math.sin(t*2 + k)*2, p = P(o[0], o[1], h), q = P(o[0], o[1], 0); if(!p || !q || p.f > 700 || !see(o[0], o[1], h)) return; g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); g.stroke(); if(xm){ var r = 5.5*p.k; g.fillStyle = BULB[k % 5]; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(p.x - r*.35, p.y - r*.35, r*.26, 0, 7); g.fill(); } else ic('⭐', o[0], o[1], h, 13, 700); });

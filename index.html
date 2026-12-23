@@ -876,6 +876,10 @@ sz.addEventListener('pointerdown', e=>{ sz.setPointerCapture(e.pointerId);
   stick.on=true; stick.id=e.pointerId; stick.ox=stick.x=e.clientX; stick.oy=stick.y=e.clientY; });
 sz.addEventListener('pointermove', e=>{ if(stick.on && e.pointerId===stick.id){ stick.x=e.clientX; stick.y=e.clientY; } });
 const endStick = e=>{ if(e.pointerId===stick.id){ stick.on=false; stick.id=-1; } };
+let stickT = 0, stickM = 0;                     // a quick tap here is a tap on a name tag, not the joystick
+sz.addEventListener('pointerdown', ()=>{ stickT = performance.now(); stickM = 0; });
+sz.addEventListener('pointermove', ()=>{ stickM = Math.max(stickM, Math.hypot(stick.x - stick.ox, stick.y - stick.oy)); });
+sz.addEventListener('pointerup', e=>{ if(e.pointerId === stick.id && stickM < 12 && performance.now() - stickT < 400 && window.Tags) Tags.tap(e.clientX, e.clientY); });
 sz.addEventListener('pointerup', endStick); sz.addEventListener('pointercancel', endStick);
 
 function wirePad(el, fn){
@@ -2701,7 +2705,9 @@ function drawInstruments(g, t){
 const Net = {peer:null, st:'off', code:'', peers:{}, sendT:0, mic:null, holding:false, open:false, crewTalk:true, err:'', ice:null};
 const SCENE_SAYS = {title:'is choosing a diver', yard:'is in the backyard', drive:'is driving the car', tunnel:'is digging tunnels', maze:'is in the glowing cave',
   dive:'is diving down', ocean:'is swimming in Bubble Town', boat:'is out on the boat', run:'is in Coral Run', blocks:'is in the Snow Palace', show:'is dancing'};
-const whereSays = f=>f.hs && window.House ? 'is in ' + House.title(f.hs.id) : LAYER_SAYS[f.ov] || SCENE_SAYS[f.sc] || 'is playing';
+const WHERE_IC = {title:'🤔', yard:'🌻', drive:'🚗', tunnel:'⛏️', maze:'✨', dive:'🌊', ocean:'🐠', boat:'⛵', run:'🏃', blocks:'❄️', show:'💃', lMusic:'🎵', lDance:'💃', lDraw:'🎨', lHome:'🏠', lWord:'🔤', lDock:'🏝️', lChart:'⭐', lPlace:'🏪', lHouse:'🏡'};
+const whereIcon = f=>f.hs ? '🏡' : WHERE_IC[f.ov] || WHERE_IC[f.sc] || '🙂';
+const tagName = f=>window.Tags ? Tags.short(f.nm) : f.nm;
 const LAYER_SAYS = {lMusic:'is in the Music Dome', lDance:'is in the Dance Dome', lDraw:'is in the Draw Lab', lHome:'is in the Home dome', lWord:'is at a letter door', lDock:'is visiting an island', lChart:'is looking at the treasure chart', lPlace:'is visiting the town', lHouse:'is in a house'};
 const FIXED_ROLES = ['sophia', 'angelina', 'papa', 'mama'];
 function familyCode(){ try{ return localStorage.getItem('bubbletown.family') || ''; }catch(e){ return ''; } }
@@ -2780,7 +2786,7 @@ function netUse(c, out){
     }
     p.conn = c; p.dialing = 0;
     const was = Net.st === 'on'; Net.st = 'on';
-    netSend(true, c); netSendBackup(c); if(window.House) House.send(); if(Net.mic) netCallOut(role);
+    netSend(true, c); netSendBackup(c); if(window.House) House.send(); if(window.City && City.send) City.send(); if(Net.mic) netCallOut(role);
     try{ c.send({k:'roster', r:[Net.role].concat(Object.keys(Net.peers).filter(k=>Net.peers[k].conn && Net.peers[k].conn.open))}); }catch(e){}
     netUi();
   });
@@ -2828,6 +2834,7 @@ function netData(role, d){
     Net.roster = Array.from(new Set((Net.roster || []).concat((d.r || []).filter(r=>/^[a-z0-9-]{3,24}$/.test(r) && r !== Net.role))));
     netDial();
   } else if(d.k === 'house'){ if(window.House) House.got(role, d.H); }
+  else if(d.k === 'city'){ if(window.City && City.got) City.got(role, d.e); }
   else if(d.k === 'backup'){ storeBackup(d.id, d.data); }
   else if(d.k === 'habitAsk'){ habitAsked(role, d); }
   else if(d.k === 'habitOk'){ habitApproved(d); }
@@ -2887,9 +2894,10 @@ function netUi(){
 }
 function drawFriendTag(g, x, y, f){
   g.font = '700 13px Comfortaa, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const label = (f.talk ? '🔊 ' : '') + f.nm, w = g.measureText(label).width + 18;
+  const nm = window.Tags ? Tags.short(f.nm) : f.nm, label = (f.talk ? '🔊 ' : '') + nm, w = g.measureText(label).width + 18;
   g.fillStyle = f.grown ? 'rgba(79,141,255,.88)' : 'rgba(255,111,156,.85)'; roundRect(g, x - w/2, y - 11, w, 22, 11); g.fill();
   g.fillStyle = '#ffffff'; g.fillText(label, x, y);
+  if(g === ctx && scene === 'drive' && window.Tags) Tags.add(x, y, w, 'friend:' + f.role);
   if(f.emote && performance.now() - f.emoteT < 3000){ g.font = '34px serif'; g.fillText(f.emote, x, y - 32 - Math.sin(performance.now()/200)*4); }
 }
 const lookFrom = f=>({k:f.kind || 'kid', acc:f.acc || ''});
@@ -2955,8 +2963,8 @@ function drawRadar(t){
       const k = Math.min(1, d/range)*(R - 8), ang = Math.atan2(dy, dx);
       g.fillStyle = (f.grown ? 'rgba(110,170,255,' : 'rgba(255,111,156,') + (.6 + .4*Math.sin(t*6)) + ')';
       g.beginPath(); g.arc(cx + Math.cos(ang)*k, cy + Math.sin(ang)*k, 6, 0, 7); g.fill();
-      labels.push(`${f.talk ? '🔊 ' : ''}${f.nm} · ${Math.round(d/10)} m ${compass(ang)}`);
-    } else labels.push(`${f.talk ? '🔊 ' : ''}${f.nm} ${whereSays(f)}`);
+      labels.push(`${f.talk ? '🔊 ' : ''}${tagName(f)} ${Math.round(d/10)} m`);
+    } else labels.push(`${f.talk ? '🔊 ' : ''}${tagName(f)} ${whereIcon(f)}`);
   }
   g.font = '700 12px Nunito, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top';
   const ly = cy - labels.length*9;
@@ -3312,7 +3320,7 @@ function startDrive(from){
 function driveBar(){
   const bar = $('#boatBar'); bar.hidden = false;
   const D = dv2, want = [['places', '📍 Places'], ['home', '🏠 Drive home'], ['harbor', '⚓ Harbor'], ['honk', '📯 Honk']];
-  if(D.at && !D.park) want.unshift(D.at.k === 'talk' || D.at.k === 'folk' ? ['talk', `👋 Say hi to ${D.at.name}`] : ['enter', `🚪 Go into ${D.at.name}`]);
+  if(D.at && !D.park) want.unshift(D.at.k === 'talk' || D.at.k === 'folk' ? ['talk', '👋 Say hi'] : ['enter', '🚪 Go in']);
   if(D.park === 'garage'){ if(window.Garage && Garage.home()) want.unshift(['mygar', '🔧 See our garage']); want.unshift(['garage', '🏠 Park in the garage']); }
   if(D.park === 'lot') want.unshift(['boat', '⛵ Get on the boat']);
   if(window.Life) Life.bar(want, D);
@@ -3388,6 +3396,7 @@ function updateDrive(dt){
   driveBar();
 }
 function drawDrive(t){
+  if(window.Tags) Tags.reset();
   if(window.Garage && Garage.on){ Garage.draw(ctx, t); return; }
   if(window.Town3D && Town3D.draw(t)){ driveHud(ctx, t); return; }
   const D = dv2, g = ctx, z = clamp(Math.min(VW, VH)/760, .6, 1.25);
@@ -3413,7 +3422,8 @@ function drawDrive(t){
   g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2*z; for(let k=0; k<6; k++){ g.beginPath(); g.moveTo(sx(LOT.x1 + 30 + k*60), sy(LOT.y1 + 10)); g.lineTo(sx(LOT.x1 + 30 + k*60), sy(LOT.y1 + 70)); g.stroke(); }
   g.fillStyle = '#9b6a3c'; g.fillRect(sx(2040), sy(1420), 40*z, 200*z);
   drawBoatTop(g, sx(2120), sy(1580), -Math.PI/2, z*.8, t);
-  g.fillStyle = 'rgba(3,24,43,.6)'; roundRect(g, sx(1790), sy(1270) - 14, 120, 24, 12); g.fill(); g.fillStyle = '#fff'; g.font = `700 13px Comfortaa, sans-serif`; g.fillText('⚓ Harbor', sx(1790) + 60, sy(1270) + 3);
+  placeLabel(g, sx(1850), sy(1270), '⚓', z, 'harbor');
+  if(window.City) City.flat(g, sx, sy, z);
   // houses, trees
   for(const h of TOWN_HOUSES){
     const x = sx(h.x), y = sy(h.y), w = h.w*z, hh = h.h*z;
@@ -3432,9 +3442,7 @@ function drawDrive(t){
       const gx = sx(GARAGE.x1), gy = sy(GARAGE.y2 - 4);
       g.fillStyle = '#e8e2d6'; g.fillRect(gx, gy, (GARAGE.x2 - GARAGE.x1)*z, 6*z);
       g.fillStyle = 'rgba(40,40,50,' + (.9 - D.door*.6) + ')'; g.fillRect(gx + 4*z, gy - 3*z, (GARAGE.x2 - GARAGE.x1 - 8)*z, 4*z);
-      g.font = `700 ${Math.round(13*z + 3)}px Comfortaa, sans-serif`; g.fillStyle = 'rgba(3,24,43,.6)';
-      const lw = g.measureText('🏠 Our house').width + 14; roundRect(g, x + w/2 - lw/2, y + hh/2 - 12, lw, 24, 12); g.fill();
-      g.fillStyle = '#fff'; g.fillText('🏠 Our house', x + w/2, y + hh/2 + 5);
+      placeLabel(g, x + w/2, y + hh/2, '🏠', z, 'ours');
     }
   }
   for(const [tx, ty] of window.City ? City.trees() : []){
@@ -3464,6 +3472,7 @@ function driveHud(g, t){
 }
 cv.addEventListener('pointerdown', e=>{ if(scene !== 'drive' || !dv2 || overlay) return;
   if(window.Garage && Garage.on) return Garage.down(e);
+  if(window.Tags && Tags.tap(e.clientX, e.clientY)) return;
   if(window.Town3D && Town3D.tap(e.clientX, e.clientY)) return;
   const z = clamp(Math.min(VW, VH)/760, .6, 1.25), wx = dv2.x + (e.clientX - VW/2)/z, wy = dv2.y + (e.clientY - VH/2)/z;
   if(window.Life && Life.tap(wx, wy)) return;
@@ -3610,7 +3619,8 @@ function drawFolkTop(g, x, y, z, f, t, wave, color){
   if(f.style !== 'bald'){ g.fillStyle = f.hair; g.beginPath(); g.arc(x, y - 6*z, 6.5*z, Math.PI*.95, Math.PI*2.05); g.fill(); }
   if(f.hat){ g.fillStyle = f.hatC || '#fff'; g.beginPath(); g.arc(x, y - 7*z, 6*z, Math.PI, 0); g.fill(); }
 }
-function placeLabel(g, x, y, txt, z){
+function placeLabel(g, x, y, txt, z, key){
+  if(key && window.Tags){ Tags.draw(g, x, y, txt, key, 0, 11*z + 5); return; }
   g.font = `700 ${Math.round(11*z + 3)}px Comfortaa, sans-serif`; g.textAlign = 'center';
   const w = g.measureText(txt).width + 16; g.fillStyle = 'rgba(3,24,43,.62)'; roundRect(g, x - w/2, y - 13, w, 24, 12); g.fill();
   g.fillStyle = '#fff'; g.fillText(txt, x, y + 4);
@@ -3619,7 +3629,7 @@ function drawTown(g, t, sx, sy, z){
   const T = town(), D = dv2;
   // the gas station forecourt
   g.fillStyle = '#9aa1a7'; g.fillRect(sx(GAS_PAD.x1), sy(GAS_PAD.y1), (GAS_PAD.x2 - GAS_PAD.x1)*z, (GAS_PAD.y2 - GAS_PAD.y1)*z);
-  if(window.Garage) for(const q of Garage.solids()){ if(q.show) continue; const x = sx(q.x), y = sy(q.y); g.fillStyle = q.roof; g.fillRect(x, y, q.w*z, q.h*z); g.fillStyle = '#efe9dc'; g.fillRect(x + 8*z, y - 4*z, (q.w - 16)*z, 6*z); placeLabel(g, x + q.w*z/2, y + q.h*z/2, '🔧 ' + Garage.name(q.id), z*.8); }
+  if(window.Garage) for(const q of Garage.solids()){ if(q.show) continue; const x = sx(q.x), y = sy(q.y); g.fillStyle = q.roof; g.fillRect(x, y, q.w*z, q.h*z); g.fillStyle = '#efe9dc'; g.fillRect(x + 8*z, y - 4*z, (q.w - 16)*z, 6*z); placeLabel(g, x + q.w*z/2, y + q.h*z/2, '🔧', z*.8, 'garage:' + q.id); }
   if(window.Garage){ const q = Garage.YARD; g.fillStyle = '#9aa1a7'; g.fillRect(sx(q.x), sy(q.y), q.w*z, q.h*z); for(const c of Garage.onShow()) carTop(g, sx(c.x), sy(c.y), c.a, z, c.col); }
   for(const p of PLACES){
     const x = sx(p.x), y = sy(p.y), w = p.w*z, h = p.h*z;
@@ -3634,12 +3644,12 @@ function drawTown(g, t, sx, sy, z){
       g.fillStyle = '#ffcf3f'; g.beginPath(); g.moveTo(x + 150*z, y + 30*z); g.lineTo(x + 220*z, y + 30*z); g.lineTo(x + 230*z, y + 70*z); g.lineTo(x + 140*z, y + 70*z); g.fill();   // slide
       for(const [tx, ty] of [[30, 200], [235, 40], [80, 225], [30, 120]]){ g.fillStyle = '#3f8f45'; g.beginPath(); g.arc(x + tx*z, y + ty*z, 22*z, 0, 7); g.fill(); g.fillStyle = '#5fb15a'; g.beginPath(); g.arc(x + (tx - 6)*z, y + (ty - 6)*z, 13*z, 0, 7); g.fill(); }
       if(T.q.kims === 1){ g.fillStyle = '#fff'; g.beginPath(); g.arc(sx(BALL_AT[0]), sy(BALL_AT[1]), 9*z, 0, 7); g.fill(); g.fillStyle = '#e84a4a'; g.beginPath(); g.arc(sx(BALL_AT[0]), sy(BALL_AT[1]), 9*z, -.6, .6); g.fill(); }
-      placeLabel(g, x + w/2, y + h/2, '🌳 Park', z); continue;
+      placeLabel(g, x + w/2, y + h/2, '🌳', z, 'place:park'); continue;
     }
     if(p.id === 'gas'){
       for(let k=0; k<2; k++){ g.fillStyle = '#ddd'; g.fillRect(x + (60 + k*80)*z, y + 60*z, 16*z, 24*z); g.fillStyle = '#e84a4a'; g.fillRect(x + (60 + k*80)*z, y + 60*z, 16*z, 8*z); }
       g.fillStyle = 'rgba(232,74,74,.85)'; g.fillRect(x + 30*z, y + 40*z, 160*z, 10*z); g.fillRect(x + 30*z, y + 100*z, 160*z, 10*z);
-      placeLabel(g, x + w/2, y + h + 18*z, '⛽ Gus’s Gas', z); continue;
+      placeLabel(g, x + w/2, y + h + 18*z, '⛽', z, 'place:gas'); continue;
     }
     g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 7*z, y + 7*z, w, h);
     g.fillStyle = p.roof; g.fillRect(x, y, w, h);
@@ -3666,7 +3676,7 @@ function drawTown(g, t, sx, sy, z){
       g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x + w/2 - 18*z, y + 40*z); g.quadraticCurveTo(x + w/2, y + 30*z, x + w/2 + 18*z, y + 40*z);
       g.lineTo(x + w/2 + 12*z, y + 84*z); g.lineTo(x + w/2 + 4*z, y + 70*z); g.lineTo(x + w/2 - 4*z, y + 70*z); g.lineTo(x + w/2 - 12*z, y + 84*z); g.fill();
     }
-    placeLabel(g, x + w/2, p.stop[1] < p.y ? y - 16*z : y + h + 18*z, p.ic + ' ' + p.name, z);
+    placeLabel(g, x + w/2, p.stop[1] < p.y ? y - 16*z : y + h + 18*z, p.ic, z, 'place:' + p.id);
   }
   // the neighbors, waving when you honk or pull up
   for(const id in FOLKS){ const f = FOLKS[id]; if(!f.at && !f.walk) continue;
@@ -3674,8 +3684,7 @@ function drawTown(g, t, sx, sy, z){
     const near = D && Math.hypot(D.x - pos[0], D.y - pos[1]) < 220, wave = near && (D.t - D.honk < 2 || Math.abs(D.v) < 40);
     if(f.twins){ drawFolkTop(g, x - 9*z, y, z, f, t, wave); drawFolkTop(g, x + 9*z, y + 2*z, z, f, t + .5, wave, f.shirt2); }
     else drawFolkTop(g, x, y, z, f, t, wave);
-    if(near){ g.font = `700 ${Math.round(9*z + 4)}px Nunito, sans-serif`; g.textAlign = 'center'; g.fillStyle = 'rgba(3,24,43,.6)';
-      const w = g.measureText(f.name).width + 10; roundRect(g, x - w/2, y - 34*z - 9, w, 17, 8); g.fill(); g.fillStyle = '#fff'; g.fillText(f.name, x, y - 34*z + 4); }
+    if(near) placeLabel(g, x, y - 38*z, window.Tags ? Tags.folk(id) : f.name, z, 'folk:' + id);
   }
   if(T.q.rosa === 1 && T.cat){ const x = sx(T.cat[0]), y = sy(T.cat[1]); g.font = Math.round(22*z) + 'px serif'; g.textAlign = 'center'; g.fillText('🐈', x, y + Math.sin(t*3)*2); }
   if(window.Life) Life.draw(g, t, sx, sy, z);
@@ -3697,7 +3706,7 @@ function drawTownHud(g, t){
     const items = (T.q.rosa === 2 ? '🐈' : '') + (T.q.kims === 2 ? '⚽' : '') + Object.keys(T.bag || {}).map(k=>(GROCERIES.find(x=>x.id === k) || {ic:''}).ic).join('');
     g.fillStyle = 'rgba(3,24,43,.6)'; const w = 16 + items.length*12; roundRect(g, 260, VH - 60, Math.max(60, w), 40, 12); g.fill(); g.fillText(items, 270, VH - 33);
   }
-  if(D.at && !D.park && !D.placing && D.work === undefined) shadowText(g, D.at.k !== 'folk' ? `Tap 🚪 Go into ${D.at.name}` : `Tap 👋 Say hi to ${D.at.name}`, VW/2, VH*.265, 22, '#ffffff');
+  if(D.at && !D.park && !D.placing && D.work === undefined) shadowText(g, D.at.k !== 'folk' ? 'Tap 🚪' : 'Tap 👋', VW/2, VH*.265, 22, '#ffffff');
 }
 
 /* ---- a neighbor's face, for the conversations ---- */
@@ -8140,13 +8149,14 @@ function step(){
 requestAnimationFrame(frame);
 </script>
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
-<script src="house.js?v=6"></script>
+<script src="house.js?v=7"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
-<script src="city.js?v=5"></script>
-<script src="townlife.js?v=5"></script>
+<script src="tags.js?v=1"></script>
+<script src="city.js?v=6"></script>
+<script src="townlife.js?v=6"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=6"></script>
-<script src="town3d.js?v=5"></script>
+<script src="town3d.js?v=6"></script>
 
 
 </body>
