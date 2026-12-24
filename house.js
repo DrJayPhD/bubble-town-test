@@ -641,8 +641,8 @@ function goUse(it){
 function useItem(it){
   var by = taken(it); if(by){ nope(by + ' is there. Wait for a turn, or pick another one.'); return; }
   var k = it.k, snd = function(n){ try{ Audio_[n](); }catch(e){} };
-  if(k.indexOf('bed') === 0){ PL.attach = {it:it, pose:'sleep', boxes:pose('sleep'), fx:'zzz', bye:'☀️'}; PL.dark = true; snd('chirp'); hint('Shhh… she is asleep. Tap to wake her up.'); render(); }
-  else if(k === 'tub'){ PL.attach = {it:it, pose:'bath', boxes:pose('bath'), fx:'bub', bye:'✨'}; snd('splash'); hint('Splash! Tap to get out of the bath.'); render(); }
+  if(k.indexOf('bed') === 0){ PL.attach = {it:it, pose:'sleep', boxes:pose('sleep'), fx:'zzz', bye:'☀️'}; PL.dark = true; snd('chirp'); hint('Shhh… she is asleep. Tap to wake her up.'); render(); offer(it, dreamCard); }
+  else if(k === 'tub'){ PL.attach = {it:it, pose:'bath', boxes:pose('bath'), fx:'bub', bye:'✨'}; snd('splash'); hint('Splash! Tap to get out of the bath.'); render(); offer(it, tubCard); }
   else if(isSeat(k)){ sitOn(it); var tv = firstOf(function(q){ return q === 'tv'; }); hint(tv ? 'Comfy! Tap the TV to watch something.' : 'Comfy! Tap to stand up.'); }
   else if(k === 'tv') showTV();
   else if(k === 'stove' || k === 'counter' || k === 'sink') cook();
@@ -813,6 +813,24 @@ function openCard(title){
 }
 function closeCard(){ if(!el.card) return; el.card.style.display = 'none'; el.card.innerHTML = ''; PL.card = false; cancelAnimationFrame(PL.tv); PL.tv = 0; try{ speechSynthesis.cancel(); }catch(e){} }
 function cardBtn(c, label, cls, fn){ var b = mk('button', 'hzb big ' + (cls || ''), label, c); tap(b, fn); return b; }
+
+/* a moment after she lies down: a dream, or a dive through the tub. See deep.js */
+function offer(it, card){ if(!window.Deep) return; var a = PL.attach; setTimeout(function(){ if(isOpen() && S.mode === 'play' && PL.attach === a && !PL.card) card({id:S.id, it:{x:it.x, y:it.y, k:it.k}}); }, 1100); }
+function dreamCard(spot){
+  var c = openCard('💤 What will she dream about?'), grid = mk('div', '', '', c);
+  Deep.dreams.concat([{id:'any', ic:'🎲', n:'Surprise me'}]).forEach(function(d){ var b = cardBtn(grid, d.ic + ' ' + d.n, d.id === 'any' ? 'gold' : '', function(){ closeCard(); Deep.dream(d.id, spot); }); b.style.margin = '5px'; });
+  cardBtn(c, '😴 Just sleep', '', function(){ closeCard(); render(); }); try{ sayEn('What will she dream about? ' + Deep.dreams.map(function(d){ return d.n; }).join(', ') + ', or a surprise?'); }catch(e){}
+}
+function tubCard(spot){
+  var c = openCard('🛁 This tub is very deep…'); mk('div', 'hzP', 'Something is glowing at the bottom. Do you want to dive down?', c);
+  cardBtn(c, '🐠 Dive down!', 'gold', function(){ closeCard(); Deep.tub(spot); }); cardBtn(c, '🛁 Just a bath', '', function(){ closeCard(); render(); }); try{ sayEn('This tub is very deep. Do you want to dive down?'); }catch(e){}
+}
+/* back from a dream or a dive: she stands next to the bed or tub she left from */
+function backTo(q, say){
+  if(!isOpen() || S.mode !== 'play') return; var it = null, x, y, b = null, bd = 1e9; S.H.items.forEach(function(o){ if(o.x === q.x && o.y === q.y && o.k === q.k) it = o; }); if(!it) return;
+  var f = footprint(byK(FURN, it.k), it.r), cx = it.x + f[0]/2, cy = it.y + f[1]/2; for(y=0; y<GH; y++) for(x=0; x<GW; x++) if(freeCell(x, y)){ var d = Math.hypot(x + .5 - cx, y + .5 - cy) + (room(S.H, x, y) === room(S.H, it.x, it.y) ? 0 : 6); if(d < bd){ bd = d; b = [x, y]; } }
+  if(b){ PL.x = b[0] + .5; PL.y = b[1] + .5; } emote(say, 2.6); render();
+}
 
 var RECIPES = [
   {name:'Pancakes', ic:'🥞', steps:['🥚 Crack two eggs', '🥛 Pour in the milk', '🥄 Stir, stir, stir', '🍳 Flip it in the pan!']},
@@ -1208,6 +1226,6 @@ function shape(h){
   try{ var H = cachedHouse(h.kid).h, cs = Math.min(h.w/GW, h.h/GH), ox = h.x + (h.w - cs*GW)/2, oy = h.y + (h.h - cs*GH)/2, o = [], x, y; for(y=0; y<GH; y++) for(x=0; x<GW; x++) if(room(H, x, y)) o.push([x, y]);
     return {cs:cs, x:ox, y:oy, cells:o, wall:EXT[H.ext], roof:ROOFS[H.roof], chim:H.chim, door:H.door, key:JSON.stringify([H.cells, H.ext, H.roof, H.chim, H.door])}; }catch(e){ return null; }
 }
-window.House = {shape:shape, chimAt:chimAt, open:open, pick:pick, title:title, drawTop:drawTop, kids:KIDS, _s:S, _render:function(){ render(); }, _ui:function(){ ui(); }, _mode:setMode,
+window.House = {shut:close, backTo:backTo, shape:shape, chimAt:chimAt, open:open, pick:pick, title:title, drawTop:drawTop, kids:KIDS, _s:S, _render:function(){ render(); }, _ui:function(){ ui(); }, _mode:setMode,
   here:here, together:function(){ return isOpen() ? inside(S.id).length : 0; }, moved:moved, got:gotHouse, send:sendHouse, said:function(e){ if(isOpen() && S.mode === 'play') emote(e, 2.4); }};
 })();

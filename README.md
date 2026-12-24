@@ -203,3 +203,10 @@ even on the other.
 - `garage.js` holds the car shop on Coast Road (five cars, test drives, saving up for one, bicycle and scooter upgrades, things for the garage) and a garage beside each girl's house, where everything can be dragged, turned and painted.
 - Cars cost lemonade coins. What a girl owns is saved in `save.town.life.veh`.
 - The jeep and the pickup truck are faster than other cars off the road.
+
+## Secret ways to the sea (test version)
+
+- `deep.js` joins the town and the sea. Four manhole covers and the duck pond each have a green pipe under the sea, so they are shortcuts across town as well. The list is `HOLES`.
+- Lie down in a bed and pick a dream (`DREAMS`): the sea, Coral Run, the Glow Maze, the Snow Palace or a dance show. No letter door. When it ends she wakes up next to the same bed. A linked sister sees her asleep.
+- The bathtub goes down to the sea and back to the same bathroom.
+- One trip at a time is kept in `trip`, so the car and the house are where she left them. The first cover shows a safety note: never open a real one.
