@@ -268,6 +268,13 @@ shows both businesses. Linked iPads see each other's easels and can buy: the buy
 art arrives, and every drawing from another iPad is checked first. A picture can hang in the house
 (Decorate, Pictures), and a drawn pet can move in. A work that is sold comes off the wall.
 
+## When 3D is slow or fails (test version)
+
+A slow iPad gets a softer 3D picture in five steps. Only under about 7 pictures a second does it go to the
+flat town, and then a "3D" button stays in the corner; tapping it keeps 3D on no matter how slow. If the
+iPad drops the 3D picture for lack of memory, the game starts it again by itself. `Town3D.why()` has the
+reason, and the button says it when 3D cannot start.
+
 ## Room for the driveways (test version)
 
 Maple Lane runs at y 440, the north houses and the home garage sit 110 further up, and Main Street

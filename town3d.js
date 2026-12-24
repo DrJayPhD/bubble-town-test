@@ -40,15 +40,20 @@ function init(){
   try{
     if(!window.City || !window.Life) { dead = true; return; }
     can = document.createElement('canvas'); can.id = 'cv3'; can.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;display:none';
-    var o = {alpha:false, antialias:!LOW, depth:true, stencil:false, preserveDrawingBuffer:false}; gl = can.getContext('webgl', o) || can.getContext('experimental-webgl', o); if(!gl){ dead = true; return; }
+    var o = {alpha:false, antialias:!LOW, depth:true, stencil:false, preserveDrawingBuffer:false}; gl = can.getContext('webgl', o) || can.getContext('experimental-webgl', o); if(!gl){ dead = true; why = 'no 3D drawing here'; return; }
     cv.parentNode.insertBefore(can, cv);
     var sh = function(t, s){ var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if(!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
     prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link'); gl.useProgram(prog);
     ['uV', 'uM', 'uT', 'uR', 'uA', 'uL', 'uPal', 'uF', 'uG'].forEach(function(n){ U[n] = gl.getUniformLocation(prog, n === 'uPal' ? 'uPal[0]' : n); }); ['aP', 'aN', 'aC', 'aE'].forEach(function(n){ A[n] = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(A[n]); });
     gl.uniformMatrix4fv(U.uM, false, ONE);
-    can.addEventListener('webglcontextlost', function(e){ e.preventDefault(); dead = true; show(false); });      // the flat town takes over
-  }catch(e){ console.error('3D is off:', e); dead = true; gl = null; }
+    can.addEventListener('webglcontextlost', function(e){ e.preventDefault(); if(e.target !== can) return; why = 'the iPad ran short of memory'; dead = true; show(false); if(lost++ < 2) setTimeout(function(){ if(dead) again(); }, 1500); });      // the flat town takes over for a moment
+  }catch(e){ console.error('3D is off:', e); why = String(e && e.message || e).slice(0, 60); dead = true; gl = null; }
 }
+/* start 3D over with a new canvas and new models. Everything on the old one is gone */
+var why = '', lost = 0, asked = false;
+function again(){ if(can){ if(can.parentNode) can.parentNode.removeChild(can); can = null; } gl = null; world = null; wkey = ''; models = {}; cur = null; errs = 0; dead = false; cam.set = 0; spd.n = spd.s = 0; bad = 0; init(); if(dead || !gl) return false; show(true); return true; }
+/* the 3D button in the flat town. She asked for it, so it stays on even when it is slow */
+function retry(){ asked = true; slow = LOW ? 4 : 2; if(again()) toast('🎥 Here is the 3D town!'); else toast('This iPad cannot show 3D: ' + (why || 'no reason given')); }
 function show(on){ on = on && !dead; if(on && !gl) init(); if(!can) return; on = on && !!gl && !dead; if(can.on !== on){ can.on = on; can.style.display = on ? 'block' : 'none'; cv.style.background = on ? 'transparent' : ''; } }
 function ok(){ if(!gl && !dead) init(); return !!gl && !dead; }
 
@@ -396,7 +401,7 @@ function put(m, x, y, h, a, s, sy){ use(m); gl.uniform4f(U.uT, x, h || 0, y, s |
 function near(x, y, m){ var dx = x - cam.x, dy = y - cam.y; if(dx*dx + dy*dy > m*m) return false; return dx*cf[0] + dy*cf[2] > -70 || City.view() === 'up'; }
 function light(t, al){ gl.uniform4f(U.uL, dk, t % 1000, 0, al === undefined ? 1 : al); }
 function scene_(t, dt){
-  var D = dv2, w = can.width, h = can.height, k = (LOW ? .8 : Math.min(DPR, 1.75))*[1, .75, .55][slow], sc = Life.scene(t), xm = Life.white(), i, far = (LOW ? 750 : 1300)*[1, .8, .6][slow];
+  var D = dv2, w = can.width, h = can.height, k = (LOW ? .8 : Math.min(DPR, 1.75))*[1, .75, .55, .45, .36][slow], sc = Life.scene(t), xm = Life.white(), i, far = (LOW ? 750 : 1300)*[1, .8, .6, .5, .4][slow];
   if(w !== Math.round(VW*k) || h !== Math.round(VH*k)){ can.width = Math.round(VW*k); can.height = Math.round(VH*k); } gl.viewport(0, 0, can.width, can.height);
   dk = Life.dark(); place(dt); cur = null;
   var lo = mixc(xm ? '#dfeaf2' : '#d3ecf8', '#27356a', dk), hi = mixc(xm ? '#8fbce0' : '#58aee8', '#0a1030', dk);
@@ -600,10 +605,11 @@ function dash(g, t){
   if(D.blink && D.bon){ g.fillStyle = '#4fff8a'; g.font = '700 ' + Math.round(34*s) + 'px sans-serif'; g.textAlign = 'center'; g.fillText(D.blink === 'l' ? '◀' : '▶', cx + (D.blink === 'l' ? -190 : 190)*s, y + 66*s); }
 }
 /* an iPad that cannot keep up gets a softer picture, then a softer one still, then the flat town */
-var slow = 0, spd = {n:0, s:0};
+var slow = 0, spd = {n:0, s:0}, bad = 0;
 function pace(d){
   if(d <= 0 || d > .4) return; spd.n++; spd.s += d; if(spd.s < 4) return; var a = spd.s/spd.n; spd.n = spd.s = 0;
-  if(a < .05) return; if(slow < 2){ slow++; return; } if(a > .1){ dead = true; show(false); toast('🗺️ Using the simple town, so it runs fast'); }
+  if(a < .05){ bad = 0; return; } if(slow < 4){ slow++; return; }
+  if(a < .14 || asked){ bad = 0; return; } if(++bad >= 3){ why = 'only ' + Math.round(1/a) + ' pictures a second'; dead = true; show(false); toast('🗺️ 3D is slow here, so this is the simple town. Tap 3D to go back'); }
 }
 function draw(t){
   if(!ok() || !dv2) return false; show(true);
@@ -612,7 +618,7 @@ function draw(t){
     var key = [City.rev(), Life.white(), City.growing() ? City.growing().id : ''].join(); if(!world || key !== wkey || t > (world.chk || 0)){ var hk = window.House && House.shape ? TOWN_HOUSES.map(function(h){ if(!h.kid) return ''; var s = House.shape(h); return s ? s.key : ''; }).join() : ''; if(!world || key + hk !== world.key){ makeWorld(); world.key = key + hk; } wkey = key; world.chk = t + 3; }
     scene_(t, dt); var g = ctx; g.clearRect(0, 0, VW, VH); over(g, t); dash(g, t); Life.over(g, t, proj, sees, cam, City.view());
     g.globalAlpha = 1; return true;
-  }catch(e){ console.error('3D', e); if(++errs > 5){ dead = true; show(false); return false; } return true; }
+  }catch(e){ console.error('3D', e); if(++errs > 5){ why = String(e && e.message || e).slice(0, 60); dead = true; show(false); return false; } return true; }
 }
 /* a finger on the glass */
 function tap(px, py){
@@ -624,5 +630,5 @@ function tap(px, py){
   if(d[1] >= -.01) return true; q = -cam.h/d[1]; X = clamp(cam.x + d[0]*q, 30, TOWN.w - 30); Y = clamp(cam.y + d[2]*q, -30, 1430); if(q > 1600) return true;
   if(D.placing || D.foot){ D.goal = {x:X, y:Y}; D.auto = null; } else if(City.roadAt(X, Y, 20)) driveTo(X, Y); else { D.goal = {x:X, y:Y}; D.auto = null; } return true;
 }
-window.Town3D = {ok:ok, show:show, draw:draw, tap:tap, walk:walk, room:room, gym:gym, hall:hall, hallAt:hallAt, fly:fly, airCam:airCam, airProj:airProj, roomAt:roomAt, roomPick:roomPick, pic:pic, reset:function(){ cam.set = 0; cur = null; }, proj:function(a, b, c){ return proj(a, b, c); }, _:function(){ return {world:world, errs:errs, dead:dead, slow:slow, cam:cam, models:models, gates:gates}; }, off:function(b){ dead = b; if(b) show(false); }};
+window.Town3D = {retry:retry, why:function(){ return why; }, ok:ok, show:show, draw:draw, tap:tap, walk:walk, room:room, gym:gym, hall:hall, hallAt:hallAt, fly:fly, airCam:airCam, airProj:airProj, roomAt:roomAt, roomPick:roomPick, pic:pic, reset:function(){ cam.set = 0; cur = null; }, proj:function(a, b, c){ return proj(a, b, c); }, _:function(){ return {world:world, errs:errs, dead:dead, slow:slow, cam:cam, models:models, gates:gates}; }, off:function(b){ dead = b; if(b) show(false); }};
 })();

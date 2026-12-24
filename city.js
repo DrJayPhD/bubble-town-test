@@ -446,7 +446,7 @@ function toolKey(){ var D = dv2; return D ? [view(), D.foot ? 1 : 0, D.blink, D.
 function tools(bar){
   var D = dv2; if(!D || D.work !== undefined || D.placing) return; var box = el('div', 'cityTools'); bar.appendChild(box);
   function b(ic, t, fn, on){ var x = el('button', 'chip' + (on ? ' on' : '')); x.type = 'button'; x.appendChild(el('span', 'i', ic)); x.appendChild(el('span', 't', t)); x.onclick = function(e){ e.stopPropagation(); Audio_.blip(700); fn(); if(dv2){ bar.dataset.key = ''; driveBar(); } }; box.appendChild(x); }
-  if(window.Town3D && Town3D.ok()) b(VN[view()][0], VN[view()][1], nextView);
+  if(window.Town3D && Town3D.ok()) b(VN[view()][0], VN[view()][1], nextView); else if(window.Town3D) b('🎥', '3D', Town3D.retry);
   b('🏗️', 'Build', planner);
   if(!D.foot){ b('◀', 'Left', function(){ D.blink = D.blink === 'l' ? '' : 'l'; }, D.blink === 'l'); b('▶', 'Right', function(){ D.blink = D.blink === 'r' ? '' : 'r'; }, D.blink === 'r'); }
 }
