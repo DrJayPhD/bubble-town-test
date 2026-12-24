@@ -252,3 +252,19 @@ music service involved. Add only songs that are already released.
 Two girls in the store see each other dance, and "Listen with" joins the other one's song at the same moment.
 `Voices.say` stays quiet while a song plays. Favorites are kept in `save.town.life.records`. The store
 shares the gym's parking lot.
+
+## Help with the questions, and Russian (test version)
+
+`help.js` keeps a child who cannot read from getting stuck. At every letter door, in the Russian words
+mission and at school, the right answer starts to glow after 5 seconds (8 for reading a word in the harder
+mode), and "Help me" reads the word aloud with its picture. A letter answered with help counts half, so it
+comes back once more. Home has a family setting, "Russian practice", kept on the device in
+`bubbletown.russian`: every letter door, as a bonus (a "Just go in" button), or English only (English letters
+at the doors, no Russian in the shops, school or missions).
+
+## Town map (test version)
+
+`map.js` replaces the long list behind Places. Every place has a picture on a drawn map with road names, a
+compass, a one block scale and a red arrow for "you are here". Tapping a picture says its name, its direction,
+how many blocks and how long, and dots the way along the roads. New roads and buildings appear by themselves.
+A new place in `PLACES` is on the map right away; `SHORT` holds the shorter labels.

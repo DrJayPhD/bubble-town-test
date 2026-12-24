@@ -550,9 +550,11 @@ function openQ(){
     var grid = el('div', 'grid3'), hint = el('p', 'note'); hint.style.fontSize = '17px'; hint.style.color = '#ffd479'; b.appendChild(grid); b.appendChild(hint);
     q.c.forEach(function(c, k){ var t = el('div', 'tile'); big(t, String(c.ic === undefined ? c.t : c.ic)); if(c.ic !== undefined) t.appendChild(document.createTextNode(c.t));
       t.onclick = function(){ if(job !== j || t.used) return;
-        if(k === q.ok){ t.used = 1; t.className = 'tile sel'; Audio_.good(); hint.textContent = '⭐ ' + (q.yes || 'Yes! That is right.'); setTimeout(function(){ if(job !== j || !dv2) return; if(overlay === 'lPlace') placeLeave(); jobNext(); }, 1300); [].forEach.call(grid.children, function(x){ x.used = 1; }); }
+        if(k === q.ok){ Help.clear(); t.used = 1; t.className = 'tile sel'; Audio_.good(); hint.textContent = '⭐ ' + (q.yes || 'Yes! That is right.'); setTimeout(function(){ if(job !== j || !dv2) return; if(overlay === 'lPlace') placeLeave(); jobNext(); }, 1300); [].forEach.call(grid.children, function(x){ x.used = 1; }); }
         else { t.used = 1; t.style.opacity = .35; Audio_.nope(); hint.textContent = '💡 ' + q.hint; sayEn(q.hint, q.who); } };
       grid.appendChild(t); });
+    if(q.ru){ var right = function(){ return job === j && overlay === 'lPlace' && !grid.children[q.ok].used ? grid.children[q.ok] : null; }; Help.watch(right);
+      var hb = plBtn(b, '🙋 Help me', function(){ hb.hidden = true; if(Help.glow(right)){ hint.textContent = '💡 ' + q.hint; sayEn('Here is some help. This word is ' + q.ru + '. Tap the glowing picture.', q.who); } }); }
   });
   if(q.ru) setTimeout(function(){ if(overlay === 'lPlace') Audio_.say(q.ru); }, 1500);
 }
@@ -578,7 +580,7 @@ function jobsMenu(){
     function m(id, ic, t, s, fn){ var n = lf().done[id]; add(ic, t, (n ? '⭐ done ' + n + (n === 1 ? ' time' : ' times') : s), fn); }
     m('school', '🚦', 'Driving school', 'Learn the rules of the road', schoolJob); m('bus', '🚌', 'Bus driver', 'Drive the bus and count', busJob); m('cones', '🍦', 'Ice cream truck', 'Sell cones, count money', coneJob);
     m('fire', '🚒', 'Save the cat', 'Drive the fire truck', fireJob); m('paper', '🚲', 'Paper route', 'Ride and find numbers', paperJob);
-    m('detective', '🔍', 'Cookie mystery', 'Find the clues', detectiveJob); m('hunt', '🔤', 'Russian words', 'Read and find the place', huntJob);
+    m('detective', '🔍', 'Cookie mystery', 'Find the clues', detectiveJob); if(!Help.off()) m('hunt', '🔤', 'Russian words', 'Read and find the place', huntJob);
     add('🏗️', 'Build the city', 'Roads, homes, a stadium', City.planner); add('🍕', 'Pizza delivery', '10 pearls and 9 coins', pizza); if(santaTime()) add('🎁', 'Help Santa', '15 pearls', helpSanta);
     b.appendChild(el('p', 'eyebrow', 'Just for fun: what do you want to drive?')); var g2 = el('div', 'grid3'); b.appendChild(g2);
     [['', '🚗', 'My car'], ['bus', '🚌', 'Bus'], ['fire', '🚒', 'Fire truck'], ['ice', '🍦', 'Ice cream truck']].forEach(function(v){ var c = el('div', 'tile' + ((dv2.veh || '') === v[0] ? ' sel' : '')); big(c, v[1]); c.appendChild(document.createTextNode(v[2])); c.onclick = function(){ placeLeave(); drive(v[0]); }; g2.appendChild(c); });

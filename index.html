@@ -111,6 +111,8 @@ body{margin:0;background:var(--abyss);color:var(--mist);font-family:var(--body);
 .choice .tr{display:block;font-family:var(--body);font-size:13px;font-weight:600;
   color:#7fc0d6;letter-spacing:.06em;margin-top:4px}
 .choice.good{background:rgba(110,230,160,.26);border-color:#6ee6a0;animation:pop .32s}
+.choice.glow,.tile.glow{border-color:#ffd479;background:rgba(255,212,121,.24);box-shadow:0 0 0 3px rgba(255,212,121,.55),0 0 26px 6px rgba(255,212,121,.6);animation:helpglow 1.1s ease-in-out infinite}
+@keyframes helpglow{50%{transform:scale(1.06);box-shadow:0 0 0 5px rgba(255,212,121,.75),0 0 38px 12px rgba(255,212,121,.75)}}
 .choice.bad{background:rgba(255,111,156,.2);border-color:var(--coral);animation:shake .3s}
 @keyframes pop{50%{transform:scale(1.08)}}
 @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
@@ -388,7 +390,10 @@ canvas,#cv,#pads,#stickz,#pad{touch-action:none}
   <p class="eyebrow">Grown-ups · keeping progress safe</p>
   <div id="grownBox"></div>
   <hr class="rule">
-  <p class="eyebrow">Russian alphabet · Азбука</p>
+  <p class="eyebrow">Grown-ups · Russian practice</p>
+  <div id="ruBox"></div>
+  <hr class="rule">
+  <p class="eyebrow" id="abcEye">Russian alphabet · Азбука</p>
   <div class="abc" id="abc"></div>
   <p class="note" id="abcNote"></p>
   <hr class="rule">
@@ -412,6 +417,7 @@ canvas,#cv,#pads,#stickz,#pad{touch-action:none}
     <button class="btn ghost" id="wordSlow" type="button">🐢 Slowly</button>
   </div>
   <div class="choices" id="wordChoices"></div>
+  <div class="row center" style="margin-top:14px"><button class="btn gold" id="wordHelp" type="button">🙋 Help me</button><button class="btn" id="wordSkip" type="button">🚪 Just go in</button></div>
   <p class="note" style="margin-top:14px;text-align:center" id="wordHint"></p>
   <div class="row center" style="margin-top:12px"><button class="btn ghost" id="wordOut" type="button">Not now</button></div>
 </div></div>
@@ -1976,6 +1982,7 @@ function updateBoat(dt){
     if(it.k === 'pearl'){ save.pearls++; Audio_.blip(980); splashAt(it.x, it.y, 8, '#ffd479'); }
     else if(it.k === 'shell'){ sv().shells++; Audio_.sparkle(); splashAt(it.x, it.y, 10, '#b8fff0');
       toast(sv().lit ? 'A glowing shell! +2 🫧' : `A glowing shell! ${Math.min(5, sv().shells)}/5 for the lighthouse keeper`); if(sv().lit) save.pearls += 2; }
+    else if(Help.off()){ save.pearls += 2; Audio_.sparkle(); toast('A message in a bottle! “You are a wonderful sailor!” +2 🫧'); }
     else {
       const known = abcKnown(), a = pick(known.length ? known.concat([abcNext() || ABC[0]]) : [abcNext() || ABC[0]]);
       save.pearls += 2; Audio_.sparkle();
@@ -2716,7 +2723,7 @@ function drawInstruments(g, t){
 const Net = {peer:null, st:'off', code:'', peers:{}, sendT:0, mic:null, holding:false, open:false, crewTalk:true, err:'', ice:null};
 const SCENE_SAYS = {title:'is choosing a diver', yard:'is in the backyard', drive:'is driving the car', tunnel:'is digging tunnels', maze:'is in the glowing cave',
   dive:'is diving down', ocean:'is swimming in Bubble Town', boat:'is out on the boat', run:'is in Coral Run', blocks:'is in the Snow Palace', show:'is dancing'};
-const WHERE_IC = {title:'🤔', yard:'🌻', drive:'🚗', tunnel:'⛏️', maze:'✨', dive:'🌊', ocean:'🐠', boat:'⛵', run:'🏃', blocks:'❄️', show:'💃', lMusic:'🎵', lDance:'💃', lDraw:'🎨', lHome:'🏠', lWord:'🔤', lDock:'🏝️', lChart:'⭐', lPlace:'🏪', lHouse:'🏡'};
+const WHERE_IC = {title:'🤔', yard:'🌻', drive:'🚗', tunnel:'⛏️', maze:'✨', dive:'🌊', ocean:'🐠', boat:'⛵', run:'🏃', blocks:'❄️', show:'💃', lMusic:'🎵', lDance:'💃', lDraw:'🎨', lMap:'🗺️', lHome:'🏠', lWord:'🔤', lDock:'🏝️', lChart:'⭐', lPlace:'🏪', lHouse:'🏡'};
 const whereIcon = f=>f.dr ? '💤' : f.ps ? '🐾' : f.rs ? '🎵' : f.hs ? '🏡' : f.ga ? '🔧' : WHERE_IC[f.ov] || WHERE_IC[f.sc] || '🙂';
 const tagName = f=>window.Tags ? Tags.short(f.nm) : f.nm;
 const LAYER_SAYS = {lMusic:'is in the Music Dome', lDance:'is in the Dance Dome', lDraw:'is in the Draw Lab', lHome:'is in the Home dome', lWord:'is at a letter door', lDock:'is visiting an island', lChart:'is looking at the treasure chart', lPlace:'is visiting the town', lHouse:'is in a house'};
@@ -3132,7 +3139,7 @@ function renderChart(){
   const me = playerDef(P);
   $('#chartTitle').textContent = `${diverName(me)}’s treasure chart`;
   const box = $('#chartCats'); box.innerHTML = '';
-  for(const c of CHART){
+  for(const c of CHART){ if(c.id === 'letters' && Help.off()) continue;
     const v = c.get(), got = c.tiers.filter(x=>v >= x).length, next = c.tiers[got];
     const prev = got ? c.tiers[got - 1] : 0, pr = next ? Math.min(1, (v - prev)/(next - prev)) : 1;
     const t = document.createElement('div'); t.className = 'tc';
@@ -3350,7 +3357,7 @@ function startDrive(from){
 }
 function driveBar(){
   const bar = $('#boatBar'); bar.hidden = false;
-  const D = dv2, want = [['places', '📍 Places'], ['home', '🏠 Drive home'], ['harbor', '⚓ Harbor'], ['honk', '📯 Honk']];
+  const D = dv2, want = [['places', '🗺️ Town map'], ['home', '🏠 Drive home'], ['harbor', '⚓ Harbor'], ['honk', '📯 Honk']];
   if(D.at && !D.park) want.unshift(D.at.k === 'talk' || D.at.k === 'folk' ? ['talk', '👋 Say hi'] : ['enter', D.at.k === 'garage' && !D.foot && !D.veh ? '🚗 Drive in' : '🚪 Go in']);
   if(D.park === 'garage'){ if(window.Garage && Garage.home()) want.unshift(['mygar', '🔧 See our garage']); want.unshift(['garage', '🏠 Park in the garage']); }
   if(D.park === 'lot') want.unshift(['boat', '⛵ Get on the boat']);
@@ -3936,11 +3943,11 @@ function enterPlace(id){
     const name = id=>GROCERIES.find(x=>x.id === id);
     return placeShow(eye, p.name, f, `Welcome, ${nm}! Here is your shopping list. Can you find everything on the shelves?`, b=>{
       const ls = document.createElement('p'); ls.className = 'sub'; b.appendChild(ls);
-      const show = ()=>{ ls.innerHTML = '🧾 ' + list.map(k=>`<span style="${got[k] ? 'text-decoration:line-through;opacity:.5' : ''}">${easy ? name(k).ic + ' ' + name(k).en : name(k).ru + ' (' + name(k).en + ')'}</span>`).join(' · '); };
+      const show = ()=>{ ls.innerHTML = '🧾 ' + list.map(k=>`<span style="${got[k] ? 'text-decoration:line-through;opacity:.5' : ''}">${easy || Help.off() ? name(k).ic + ' ' + name(k).en : name(k).ru + ' (' + name(k).en + ')'}</span>`).join(' · '); };
       show();
       const grid = document.createElement('div'); grid.className = 'grid3'; b.appendChild(grid);
       for(const it of GROCERIES.slice().sort(()=>Math.random() - .5)){
-        const t2 = document.createElement('div'); t2.className = 'tile'; t2.innerHTML = `<span class="big">${it.ic}</span>${it.ru}<span class="cost">${it.en}</span>`;
+        const t2 = document.createElement('div'); t2.className = 'tile'; t2.innerHTML = `<span class="big">${it.ic}</span>${Help.label(it.ru, it.en)}`;
         t2.onclick = ()=>{ Audio_.say(it.ru);
           if(list.indexOf(it.id) < 0 || got[it.id]){ Audio_.nope(); toast(list.indexOf(it.id) < 0 ? `${it.en} is not on the list` : 'Already in the basket'); return; }
           got[it.id] = 1; if(need.indexOf(it.id) >= 0) T.bag[it.id] = 1; t2.classList.add('sel'); Audio_.blip(880); show();
@@ -3966,15 +3973,19 @@ function enterPlace(id){
           if(!T.q.lily){ T.q.lily = 1; persist(); }
           plBtn(ans, '🔁 Another lesson', ()=>{ qn = 0; right = 0; ask(); }, 'ghost'); return; }
         let q, opts, good;
-        const kind = easy ? (qn % 2 ? 'count' : 'ru') : ['add', 'sub', 'ru', 'add', 'ru'][qn];
+        let kind = easy ? (qn % 2 ? 'count' : 'ru') : ['add', 'sub', 'ru', 'add', 'ru'][qn];
+        if(kind === 'ru' && Help.off()) kind = easy ? 'count' : 'sub';
         if(kind === 'count'){ const n = 1 + Math.floor(Math.random()*6), e = pick(['🐟','🌸','⭐','🍎','🐚']); q = 'How many? ' + e.repeat(n); good = n; opts = [n, n + 1, Math.max(1, n - 1)]; }
         else if(kind === 'ru'){ const n = 1 + Math.floor(Math.random()*10); q = `Which number is “${RU_N[n]}”?`; good = n; opts = [n, (n % 10) + 1, ((n + 4) % 10) + 1]; setTimeout(()=>Audio_.say(RU_N[n]), 700); }
         else if(kind === 'add'){ const a = 2 + Math.floor(Math.random()*9), c = 1 + Math.floor(Math.random()*9); q = `${a} + ${c} = ?`; good = a + c; opts = [good, good + 1, good - 2]; }
         else { const a = 8 + Math.floor(Math.random()*11), c = 1 + Math.floor(Math.random()*7); q = `${a} − ${c} = ?`; good = a - c; opts = [good, good + 2, good - 1]; }
         opts = Array.from(new Set(opts)).sort(()=>Math.random() - .5);
         qp.textContent = `${qn + 1}. ${q}`;
-        for(const o of opts){ const t2 = document.createElement('div'); t2.className = 'tile'; t2.innerHTML = `<span class="big">${o}</span>${kind === 'ru' ? RU_N[o] || '' : ''}`;
-          t2.onclick = ()=>{ if(o === good){ right++; Audio_.blip(900); toast('✓ Right!'); } else { Audio_.nope(); toast(`It was ${good}`); } qn++; ask(); }; ans.appendChild(t2); }
+        for(const o of opts){ const t2 = document.createElement('div'); t2.className = 'tile'; t2.innerHTML = `<span class="big">${o}</span>${kind === 'ru' ? RU_N[o] || '' : ''}`; if(o === good) t2.dataset.ok = 1;
+          t2.onclick = ()=>{ if(o === good){ right++; Audio_.blip(900); toast('✓ Right!'); } else { Audio_.nope(); toast(`It was ${good}`); } Help.clear(); qn++; ask(); }; ans.appendChild(t2); }
+        const right_ = ()=>overlay === 'lPlace' ? ans.querySelector('[data-ok]') : null;
+        Help.watch(right_, null, kind === 'ru' ? Help.WAIT : 12000);
+        const hb = plBtn(ans, '🙋 Help me', ()=>{ hb.hidden = true; Help.glow(right_); if(kind === 'ru') sayEn(`${RU_N[good]} is ${good}. Tap the glowing number.`); else sayEn(`The answer is ${good}. Tap the glowing number.`); }, 'ghost');
       };
       ask();
     });
@@ -4058,9 +4069,9 @@ function enterPlace(id){
       const row = t=>{ const p = document.createElement('p'); p.className = 'eyebrow'; p.textContent = t; b.appendChild(p); const q = document.createElement('div'); q.className = 'grid3'; b.appendChild(q); return q; };
       const grid = row('1. Scoops'), grid2 = row('2. Toppings');
       const say2 = (ru, say)=>{ if(say) placeSay(say); else Audio_.say(ru); };
-      for(const fl of FL){ const t2 = document.createElement('div'); t2.className = 'tile'; t2.innerHTML = `<span class="big" style="color:${fl.c}">●</span>${fl.ru}<span class="cost">${fl.en}</span>`;
+      for(const fl of FL){ const t2 = document.createElement('div'); t2.className = 'tile'; t2.innerHTML = `<span class="big" style="color:${fl.c}">●</span>${Help.label(fl.ru, fl.en)}`;
         t2.onclick = ()=>{ if(eating) return; if(scoops.length >= 3){ toast('Three scoops is the most!'); return; } scoops.push(fl); Audio_.say(fl.ru); Audio_.pop(); draw(); }; grid.appendChild(t2); }
-      const tiles = TOP.map(tp=>{ const t2 = document.createElement('div'); t2.className = 'tile'; t2.innerHTML = `<span class="big">${tp.ic}</span>${tp.ru}<span class="cost">${tp.en}</span>`;
+      const tiles = TOP.map(tp=>{ const t2 = document.createElement('div'); t2.className = 'tile'; t2.innerHTML = `<span class="big">${tp.ic}</span>${Help.label(tp.ru, tp.en)}`;
         t2.onclick = ()=>{ if(eating) return; if(!scoops.length){ Audio_.nope(); placeSay('First pick a scoop, so the toppings have somewhere to sit!'); return; }
           if(tops[tp.k]) delete tops[tp.k]; else tops[tp.k] = 1; t2.className = 'tile' + (tops[tp.k] ? ' sel' : ''); draw();
           if(!tops[tp.k]){ Audio_.blip(400); return; }
@@ -4080,6 +4091,7 @@ function enterPlace(id){
   }
 }
 function placesMenu(){
+  if(window.TownMap) return TownMap.open();
   placeShow('🚗 Where to?', 'Places in town', null, 'Tap a place and the car will drive you there.', b=>{
     const grid = document.createElement('div'); grid.className = 'grid3'; b.appendChild(grid);
     const add = (ic, label, x, y)=>{ const t2 = document.createElement('div'); t2.className = 'tile'; t2.innerHTML = `<span class="big">${ic}</span>${label}`;
@@ -6838,7 +6850,7 @@ function bkScore(n){
   bk.lines += n; bk.got += gain; save.pearls += gain; persist(); updateHud();
   bk.level = 1 + Math.floor(bk.lines / 8);
   const w = RU_NUM[n - 1];
-  toast(`${w[0]}! (${w[1]}) +${gain}`);
+  toast(Help.off() ? `${['One', 'Two', 'Three', 'Four'][n - 1]}! +${gain}` : `${w[0]}! (${w[1]}) +${gain}`);
   Audio_.say(w[0]);
   [523.25, 659.25, 783.99, 1046.5].slice(0, n + 1).forEach((f, i)=>Audio_.tone(f, .3, 'triangle', .1, i*.06));
 }
@@ -7222,6 +7234,7 @@ function abcReadable(){
 }
 function shuffle(a){ a = a.slice(); for(let i=a.length-1; i>0; i--){ const j = Math.floor(Math.random()*(i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function abcQuestion(){
+  if(Help.off()) return Help.letter(save.mode === 'easy');
   const known = abcKnown(), next = abcNext(), words = abcReadable(), lp = save.lp || {};
   const easy = save.mode === 'easy';
   // keep teaching new letters while there are few, then mix in reading and review
@@ -7241,15 +7254,22 @@ function openWordDoor(d){
   wordState = {q, dome:d, tries:0};
   const box = $('#wordChoices'); box.innerHTML = '';
   const n = easy ? 3 : 4;
-  let opts, say;
-  if(q.type === 'read'){
+  let opts, say, line;
+  if(q.type === 'en'){
+    // Russian is off: English letters. Older divers hear a word and choose its first letter
+    $('#wordEye').textContent = `${d.label} · ${easy ? 'find the letter' : 'first letter'}`;
+    $('#wordPic').innerHTML = (easy ? `<span class="cyr">${q.l}${q.l.toLowerCase()}</span>` : '') + `<span class="expic">${q.ic}</span>`;
+    $('#wordAsk').textContent = line = easy ? `${q.l} is for ${q.w}. Tap the letter ${q.l}.` : `Which letter does “${q.w}” start with?`;
+    opts = shuffle([q.l].concat(shuffle(q.pool.map(x=>x[0]).filter(x=>x !== q.l && !(q.l === 'C' && x === 'K') && !(q.l === 'K' && x === 'C'))).slice(0, n - 1))).map(l=>({key:l, html:`<span class="cyr">${l}${l.toLowerCase()}</span>`}));
+    wordState.key = q.l; $('#wordHint').textContent = '';
+  } else if(q.type === 'read'){
     // read a whole word, then pick its picture
     $('#wordEye').textContent = `${d.label} · read the word`;
     $('#wordPic').innerHTML = `<span class="cyr big">${q.w[0]}</span>`;
     $('#wordAsk').textContent = 'What does it say? Tap the picture.';
     const others = shuffle(READ_WORDS.filter(w=>w[0] !== q.w[0] && w[1] !== q.w[1])).slice(0, n - 1);
     opts = shuffle([q.w].concat(others)).map(w=>({key:w[0], html:`<span class="pic">${w[1]}</span>`}));
-    wordState.key = q.w[0]; say = q.w[0];
+    wordState.key = q.w[0]; say = q.w[0]; line = easy ? `What is this word? ${say}. Tap the picture.` : 'Read this word, then tap the picture.';
     $('#wordHint').textContent = easy ? 'Sound it out letter by letter, or tap 🔊 to hear it.' : 'Sound it out first. Tap 🔊 if you need help.';
   } else {
     const a = q.a, pool = shuffle(ABC.filter(x=>x.l !== a.l && (q.type === 'find' || x.s !== a.s)));
@@ -7270,10 +7290,11 @@ function openWordDoor(d){
       opts = shuffle(sounds).map(s=>({key:s, html:`<span class="snd">${s}</span>`}));
     }
     wordState.key = q.type === 'find' ? a.l : a.s;
-    say = a.l + '. ' + a.ex;
+    say = a.l + '. ' + a.ex; line = q.type === 'find' ? `Listen, then find this letter. ${say}.` : `What sound does this letter make? ${say}.`;
     $('#wordHint').textContent = '';
   }
-  wordState.say = say;
+  wordState.say = say; wordState.line = line;
+  $('#wordSlow').hidden = q.type === 'en'; $('#wordSkip').hidden = Help.ru() !== 'bonus'; $('#wordHelp').hidden = false;
   for(const o of opts){
     const b = document.createElement('button');
     b.className = 'choice'; b.type = 'button'; b.innerHTML = o.html;
@@ -7282,28 +7303,41 @@ function openWordDoor(d){
     box.appendChild(b);
   }
   openLayer('lWord');
-  if(q.type !== 'read' || easy) setTimeout(()=>Audio_.say(say), 420);
+  // spoken in English first, so a child who cannot read knows what to do; then the answer starts to glow by itself
+  const me = wordState; setTimeout(()=>{ if(wordState === me && !me.done && !me.spoke) sayEn(line); }, 420);
+  Help.watch(wordRight, wordHelped, q.type === 'read' && !easy ? 8000 : Help.WAIT);
 }
-$('#wordSay').onclick = ()=>{ if(wordState) Audio_.say(wordState.say); };
-$('#wordSlow').onclick = ()=>{ if(wordState) Audio_.say(wordState.say, true); };
+function wordRight(){ return wordState && !wordState.done ? $$('#wordChoices .choice').filter(b=>b.dataset.key === wordState.key)[0] : null; }
+function wordHelped(){ if(wordState) wordState.helped = true; }
+$('#wordHelp').onclick = ()=>{
+  if(!wordState || wordState.done) return; const q = wordState.q; wordState.spoke = true; Audio_.blip(700); Help.glow(wordRight, wordHelped); $('#wordHelp').hidden = true;
+  if(q.type === 'read' || q.type === 'sound'){ const pic = $('#wordPic'); if(!pic.querySelector('.expic')) pic.insertAdjacentHTML('beforeend', `<span class="expic">${q.type === 'read' ? q.w[1] : q.a.ic}</span>`); }
+  $('#wordHint').textContent = q.type === 'read' ? `It sounds like “${translit(q.w[0])}”. Tap the glowing picture.` : q.type === 'sound' ? `It says “${q.a.s}”, like ${q.a.ex}. Tap the glowing button.` : 'Tap the glowing letter.';
+  sayEn(q.type === 'read' ? `Here is some help. This word is ${q.w[0]}. Tap the glowing picture.` : q.type === 'en' ? `Here is some help. ${q.w} starts with ${q.l}. Tap the glowing letter.` : `Here is some help. ${wordState.say}. Tap the glowing button.`);
+};
+$('#wordSkip').onclick = ()=>{ if(!wordState || wordState.done) return; const id = wordState.dome.id; Help.clear(); try{ speechSynthesis.cancel(); }catch(e){} wordState = null; Audio_.good(); runDome(id); };
+$('#wordSay').onclick = ()=>{ if(!wordState) return; wordState.spoke = true; if(wordState.q.type === 'en') sayEn(wordState.line); else Audio_.say(wordState.say); };
+$('#wordSlow').onclick = ()=>{ if(wordState) wordState.spoke = true; if(wordState) Audio_.say(wordState.say, true); };
 $('#wordOut').onclick = ()=>{
-  const d = wordState && wordState.dome; wordState = null;
+  const d = wordState && wordState.dome; wordState = null; Help.clear(); try{ speechSynthesis.cancel(); }catch(e){}
   openLayer(null);
   if(d && scene === 'ocean'){ putOutside(d); showHud(true); }
 };
 function answerWord(btn, key){
-  if(!wordState) return;
+  if(!wordState || wordState.done) return;
   const q = wordState.q;
   if(key === wordState.key){
+    wordState.done = true; Help.clear(); btn.classList.remove('glow');
     btn.classList.add('good'); Audio_.good();
     let msg = '';
-    if(q.type === 'read') Audio_.say(q.w[0]);
+    if(q.type === 'en') sayEn(`${q.l} is for ${q.w}!`);
+    else if(q.type === 'read') Audio_.say(q.w[0]);
     else {
       Audio_.say(q.a.l + '. ' + q.a.ex);
       save.lp = save.lp || {};
       const before = save.lp[q.a.l] || 0;
-      save.lp[q.a.l] = before + 1;
-      if(before + 1 === abcNeed()) msg = `You learned ${q.a.l}! That's ${abcKnown().length} of ${ABC.length} letters.`;
+      const now = save.lp[q.a.l] = before + (wordState.helped ? .5 : 1);      // with help it counts half, so the letter comes back once more
+      if(before < abcNeed() && now >= abcNeed()) msg = `You learned ${q.a.l}! That's ${abcKnown().length} of ${ABC.length} letters.`;
     }
     if(!save.words.includes(wordState.dome.id)) save.words.push(wordState.dome.id);
     save.pearls += 5; persist(); updateHud();
@@ -7313,14 +7347,16 @@ function answerWord(btn, key){
     btn.classList.add('bad'); Audio_.nope(); wordState.tries++;
     setTimeout(()=>btn.classList.remove('bad'), 340);
     if(q.type === 'read') $('#wordHint').textContent = `It sounds like “${translit(q.w[0])}”. Listen with 🔊 and try again.`;
-    else $('#wordHint').textContent = q.a.tip;
-    if(wordState.tries >= 2) $$('#wordChoices .choice').forEach(b=>{ if(b.dataset.key === wordState.key) b.classList.add('good'); });
+    else $('#wordHint').textContent = q.type === 'en' ? `Listen: ${q.w}.` : q.a.tip;
+    if(wordState.tries >= 2) Help.glow(wordRight, wordHelped);
   }
 }
 
 /* ---- the alphabet wall in the Home dome ---- */
 function renderAbc(){
   const box = $('#abc'); if(!box) return;
+  Help.settings($('#ruBox'), renderAbc);
+  $('#abcEye').hidden = $('#abcNote').hidden = Help.off(); box.style.display = Help.off() ? 'none' : '';
   box.innerHTML = '';
   const n = abcNeed(), lp = save.lp || {}, next = abcNext();
   for(const a of ABC){
@@ -7335,7 +7371,7 @@ function renderAbc(){
     };
     box.appendChild(t);
   }
-  $('#abcNote').textContent = `${abcKnown().length} of ${ABC.length} letters learned. Every locked door teaches one. Tap a letter to hear it.`;
+  $('#abcNote').textContent = `${abcKnown().length} of ${ABC.length} letters learned. Every letter door teaches one. Tap a letter to hear it.`;
 }
 
 /* ---- MUSIC DOME ----------------------------------------------------------
@@ -8267,6 +8303,7 @@ function step(){
 requestAnimationFrame(frame);
 </script>
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
+<script src="help.js?v=1"></script>
 <script src="voices.js?v=2"></script>
 <script src="house.js?v=10"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
@@ -8274,7 +8311,7 @@ requestAnimationFrame(frame);
 <script src="link.js?v=8"></script>
 <script src="city.js?v=8"></script>
 <script src="parking.js?v=2"></script>
-<script src="townlife.js?v=14"></script>
+<script src="townlife.js?v=15"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=9"></script>
 <script src="gym.js?v=3"></script>
@@ -8283,6 +8320,7 @@ requestAnimationFrame(frame);
 <script src="deep.js?v=2"></script>
 <script src="pets.js?v=2"></script>
 <script src="records.js?v=1"></script>
+<script src="map.js?v=1"></script>
 <script src="town3d.js?v=15"></script>
 
 
