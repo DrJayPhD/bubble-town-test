@@ -449,36 +449,56 @@ function gymMesh(k){
       M.ball(.285, .1, 0, .065, {s:1}, 9, 6); M.stick([.29, .1, .02], [.33, -.2, .13], .034, {s:1}); M.stick([.29, .1, -.02], [.32, -.2, -.12], .034, {s:1}); M.stick([.325, -.12, .105], [.33, -.19, .127], .042, {s:4}); M.stick([.27, .2, -.07], [.265, .72, .1], .03, {s:0, k:[.86, .87, .9]}); M.stick([.27, .72, .1], [.14, .98, .15], .034, {s:0, k:[.86, .87, .9]}); M.stick([.27, .55, .0], [.265, .72, -.1], .03, {s:0, k:[.86, .87, .9]}); M.stick([.265, .72, -.1], [.14, .98, -.15], .034, {s:0, k:[.86, .87, .9]}); M.ball(.2, .84, 0, .1, {s:5}, 9, 6, 0, 1, .15, .1); }
     else M.lathe(0, 0, [[.31, -.02], [.33, .0], [.33, .1], [.30, .12]], {s:1}, LOW ? 10 : 18, .76, 1.08); }
   else if(k === 'bag'){ M.lathe(0, 0, [[0, -38], [6, -37.4], [8, -35], [8.2, -20], [8, -2], [6, 0], [0, .4]], '#c22a2a', LOW ? 10 : 20); M.lathe(0, 0, [[8.2, -14], [8.5, -13.6], [8.5, -9.4], [8.2, -9]], '#ffffff', LOW ? 10 : 20); M.lathe(0, 0, [[8.1, -32], [8.4, -31.6], [8.4, -30], [8.1, -29.6]], '#7a1a1a', LOW ? 10 : 20); for(i=0; i<4; i++) M.stick([Math.cos(i*1.571)*6, 0, Math.sin(i*1.571)*6], [0, 12, 0], .5, '#8a939b'); M.stick([0, 12, 0], [0, 62, 0], .7, '#8a939b'); }
+  else if(k === 'front'){ // the wall behind you: left out when you walk around, so you can see in
+    benchAt(M, 198); var R = 230, H = 118; M.quad([-R,-1,R],[R,-1,R],[R,H,R],[-R,H,R],[0,0,-1],rgb('#f1e6d2')); M.box(-R, R, 0, 30, R - 3, R, '#3f6ea8');
+    M.box(-90, 90, 46, 100, R - 2, R, '#2b3138'); M.box(-86, 86, 50, 96, R - 2.8, R - 2, '#ffffff'); [-60, -20, 20, 60].forEach(function(x, i){ M.ball(x, 76, R - 3, 8, ['#4a78c2', '#d9302f', '#ffb02e', '#2f9a55'][i], 10, 7, 0, 1, 8, 1); M.box(x - 7, x + 7, 58, 66, R - 4, R - 2.8, ['#4a78c2', '#d9302f', '#ffb02e', '#2f9a55'][i]); }); }
   else { // the room
     var R = 230, H = 118, wall = '#f1e6d2', j; M.flat(-R, -R, R*2, R*2, '#c9a06a', -.4); M.flat(-150, -150, 300, 300, '#e9b93f', 0); for(i=0; i<6; i++) for(j=0; j<6; j++) M.flat(-132 + i*44 + .5, -132 + j*44 + .5, 43, 43, (i + j) % 2 ? '#4f86c6' : '#5b93d2', .15);
-    M.quad([-R,-1,-R],[R,-1,-R],[R,H,-R],[-R,H,-R],[0,0,1],rgb(wall)); M.quad([-R,-1,R],[R,-1,R],[R,H,R],[-R,H,R],[0,0,-1],rgb(wall)); M.quad([-R,-1,-R],[-R,-1,R],[-R,H,R],[-R,H,-R],[1,0,0],rgb('#ecdfc8')); M.quad([R,-1,-R],[R,-1,R],[R,H,R],[R,H,-R],[-1,0,0],rgb('#ecdfc8'));
-    [[-1, 'z'], [1, 'z'], [-1, 'x'], [1, 'x']].forEach(function(s){ var w = s[0]*R, a = Math.min(w, w - s[0]*3), b = Math.max(w, w - s[0]*3); if(s[1] === 'z') M.box(-R, R, 0, 30, a, b, '#3f6ea8'); else M.box(a, b, 0, 30, -R, R, '#3f6ea8'); });
+    M.quad([-R,-1,-R],[R,-1,-R],[R,H,-R],[-R,H,-R],[0,0,1],rgb(wall)); M.quad([-R,-1,-R],[-R,-1,R],[-R,H,R],[-R,H,-R],[1,0,0],rgb('#ecdfc8')); M.quad([R,-1,-R],[R,-1,R],[R,H,R],[R,H,-R],[-1,0,0],rgb('#ecdfc8'));
+    [[-1, 'z'], [-1, 'x'], [1, 'x']].forEach(function(s){ var w = s[0]*R, a = Math.min(w, w - s[0]*3), b = Math.max(w, w - s[0]*3); if(s[1] === 'z') M.box(-R, R, 0, 30, a, b, '#3f6ea8'); else M.box(a, b, 0, 30, -R, R, '#3f6ea8'); });
     // the belts on the wall, windows, a mirror, a clock and a bench
     M.box(-96, 96, 50, 100, -R, -R + 2, '#8a5f38'); ['#f6f6f2', '#9aa0a8', '#ffd23f', '#ff8a2f', '#2f9a55', '#2f62d0', '#7a3fb0', '#6b4423', '#22262e'].forEach(function(c, i){ var x = -80 + i*20; M.box(x - 4, x + 4, 56, 94, -R + 2, -R + 4, c); M.box(x - 4, x + 4, 60, 66, -R + 4, -R + 4.6, i === 8 ? '#c22a2a' : '#22262e'); if(i < 5) M.box(x - 1, x + 1, 68, 94, -R + 4, -R + 4.4, i ? '#ffffff' : '#dfe4e8'); });
     [-170, 170].forEach(function(x){ M.box(x - 34, x + 34, 46, 100, -R, -R + 2, '#ffffff'); M.box(x - 30, x + 30, 50, 96, -R + 2, -R + 2.6, '#a9d8f2'); M.box(x - 1.4, x + 1.4, 50, 96, -R + 2.6, -R + 4, '#ffffff'); }); [-100, 0, 100].forEach(function(z){ M.box(-R, -R + 2, 46, 100, z - 34, z + 34, '#ffffff'); M.box(-R + 2, -R + 2.6, 50, 96, z - 30, z + 30, '#a9d8f2'); M.box(R - 2, R, 40, 104, z - 46, z + 46, '#cfe0ea'); M.box(R - 2.6, R - 2, 43, 101, z - 43, z + 43, '#dceaf2'); });
-    M.box(-90, 90, 46, 100, R - 2, R, '#2b3138'); M.box(-86, 86, 50, 96, R - 2.8, R - 2, '#ffffff'); [-60, -20, 20, 60].forEach(function(x, i){ M.ball(x, 76, R - 3, 8, ['#4a78c2', '#d9302f', '#ffb02e', '#2f9a55'][i], 10, 7, 0, 1, 8, 1); M.box(x - 7, x + 7, 58, 66, R - 4, R - 2.8, ['#4a78c2', '#d9302f', '#ffb02e', '#2f9a55'][i]); });
-    [-1, 1].forEach(function(s){ M.box(-60, 60, 12, 16, s*198 - 9, s*198 + 9, '#b98a52'); M.box(-54, -48, 0, 12, s*198 - 7, s*198 + 7, '#7a5230'); M.box(48, 54, 0, 12, s*198 - 7, s*198 + 7, '#7a5230'); }); [[-196, -190, '#d9302f'], [-196, -166, '#4a78c2'], [196, -190, '#ffb02e']].forEach(function(b){ M.ball(b[0], 12, b[1], 12, b[2]); }); }
+    benchAt(M, -198); [[-196, -190, '#d9302f'], [-196, -166, '#4a78c2'], [196, -190, '#ffb02e']].forEach(function(b){ M.ball(b[0], 12, b[1], 12, b[2]); }); }
   return models[key] = M.done();
 }
 var MM = new Float32Array(16);
 /* draw m with its x, y and z sides along X, Y and Z, starting from o */
 function turned(m, o, X, Y, Z){ MM[0] = X[0]; MM[1] = X[1]; MM[2] = X[2]; MM[3] = 0; MM[4] = Y[0]; MM[5] = Y[1]; MM[6] = Y[2]; MM[7] = 0; MM[8] = Z[0]; MM[9] = Z[1]; MM[10] = Z[2]; MM[11] = 0; MM[12] = o[0]; MM[13] = o[1]; MM[14] = o[2]; MM[15] = 1; gl.uniformMatrix4fv(U.uM, false, MM); put(m, 0, 0, 0); }
 function times(a, k){ return [a[0]*k, a[1]*k, a[2]*k]; }
+/* the round pieces that gym.js makes from a pose */
+function benchAt(M, z){ M.box(-60, 60, 12, 16, z - 9, z + 9, '#b98a52'); M.box(-54, -48, 0, 12, z - 7, z + 7, '#7a5230'); M.box(48, 54, 0, 12, z - 7, z + 7, '#7a5230'); }
+/* people in the gym are as tall as the two who train */
+function big(p){ p.sz = p.f.kid ? 1.9 : 1.78; human(p); }
+function bodies(parts){
+    var last_ = '', a, l;
+    function tint(c){ if(c !== last_){ colors([c]); last_ = c; } }
+    parts.forEach(function(o){ var X, Y, Z, a, l; if(o.k === 'ball'){ tint(o.c); turned(gymMesh('ball'), o.p, [o.r, 0, 0], [0, o.r, 0], [0, 0, o.r]); }
+      else if(o.k === 'limb'){ tint(o.c); Y = [o.b[0] - o.a[0], o.b[1] - o.a[1], o.b[2] - o.a[2]]; X = cross(Y, Math.abs(Y[1]) > Math.abs(Y[0]) + Math.abs(Y[2]) ? [1, 0, 0] : [0, 1, 0]); norm(X); Z = cross(X, Y); norm(Z); turned(gymMesh('limb'), o.a, times(X, o.r), Y, times(Z, o.r)); }
+      else if(o.k === 'foot'){ tint(o.c); X = o.d; Y = [0, 1, 0]; if(Math.abs(X[1]) > .8) Y = [1, 0, 0]; Z = cross(X, Y); norm(Z); Y = cross(Z, X); turned(gymMesh('foot'), o.p, times(X, 4), times(Y, 4), times(Z, 4)); }
+      else if(o.k === 'torso'){ last_ = ''; colors([o.gi, o.belt, o.trim, '#ffffff', '#22262e', '#e8b896']); turned(gymMesh(o.kick ? 'shirt' : 'gi'), o.p, times(o.f, o.s), times(o.u, o.s), times(o.r, o.s)); }
+      else if(o.k === 'head'){ last_ = ''; l = o.look.kid ? 38 : 46; a = o.look.kid ? .8 : .84; Z = cross(o.f, o.u); norm(Z); colors([o.look.skin, o.look.hair, o.look.shirt, o.look.shirt, '#ffffff', '#ffffff']); turned(personMesh(o.look), [o.p[0] - o.u[0]*a*l, o.p[1] - o.u[1]*a*l, o.p[2] - o.u[2]*a*l], times(o.f, l), times(o.u, l), times(Z, l)); } });
+    gl.uniformMatrix4fv(U.uM, false, ONE);
+}
+/* the gym as a room to walk in */
+function hall(t, S){
+  if(!ok()) return false; show(true); try{
+    var k = LOW ? .8 : Math.min(DPR, 1.75), c = Math.cos(S.sw), q = Math.sin(S.sw); if(can.width !== Math.round(VW*k) || can.height !== Math.round(VH*k)){ can.width = Math.round(VW*k); can.height = Math.round(VH*k); } S.cam.lift = S.lift; S.cam.slide = S.slide; airCam(S.cam); inside(can.width, can.height, rgb('#e6dac4'), t); put(gymMesh('room'), 0, 0, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); colors(['#0b1830']); light(t, .3); S.people.forEach(function(p){ put(thing('blob'), p.x, p.y, .5, 0, p.f.kid ? 12 : 15); }); put(thing('blob'), 88, -62, .5, 0, 34); put(thing('blob'), 180, 80, .5, 0, 13); if(S.goal){ colors(['#ffd23f']); light(t, .8); put(thing('blob'), S.goal[0], S.goal[1], .7, 0, 11 + Math.sin(t*6)*1.5); } gl.depthMask(true); gl.disable(gl.BLEND); light(t);
+    S.people.forEach(big); gl.uniform4f(U.uA, 0, 0, 0, 0); turned(gymMesh('bag'), [180 + q*50, 51 + (1 - c)*20, 80], [c, q, 0], [-q, c, 0], [0, 0, 1]); bodies(S.parts); gl.uniformMatrix4fv(U.uM, false, ONE); ctx.clearRect(0, 0, VW, VH); return true;
+  }catch(e){ console.error('3D gym room', e); try{ gl.uniformMatrix4fv(U.uM, false, ONE); }catch(e2){} return false; }
+}
+function hallAt(px, py){ return roomAt(px - slide*VW/2, py + lift*VH/2); }
 function gym(t, S){
   if(!ok()) return false; show(true); try{
     var k = LOW ? .8 : Math.min(DPR, 1.75), i, last_ = ''; if(can.width !== Math.round(VW*k) || can.height !== Math.round(VH*k)){ can.width = Math.round(VW*k); can.height = Math.round(VH*k); }
     var fy = S.side ? .84 : S.frac, fx = S.side ? S.frac : 1, W_ = VW/VH; tanV = .36; tanH = tanV*W_; var d = clamp(Math.max((S.top + 22)/(2*tanV*fy), 88/(2*tanH*fx)), 90, 215), cp = Math.cos(S.pit), yaw = S.yaw - Math.PI/2; aim(S.c[0] - Math.cos(yaw)*cp*d, S.c[1] - Math.sin(yaw)*cp*d, S.top*.46 - Math.sin(S.pit)*d, yaw, S.pit);
     var oy = S.side ? -.14 : 1 - S.frac, ox = S.side ? S.frac - 1 : 0; for(i=0; i<4; i++){ V[i*4] += ox*V[i*4 + 3]; V[i*4 + 1] += oy*V[i*4 + 3]; }      // the picture sits in the part of the glass the buttons leave free
-    inside(can.width, can.height, rgb('#e6dac4'), t); put(gymMesh('room'), 0, 0, 0);
+    inside(can.width, can.height, rgb('#e6dac4'), t); put(gymMesh('room'), 0, 0, 0); put(gymMesh('front'), 0, 0, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); colors(['#0b1830']); light(t, .3); S.blobs.forEach(function(b){ put(thing('blob'), b[0], b[2], .5, 0, clamp(20 - b[1]*.18, 11, 20)); }); if(S.bag) put(thing('blob'), 29, 0, .5, 0, 12); put(thing('blob'), -78, -92, .5, 0, 16); gl.depthMask(true); gl.disable(gl.BLEND); light(t);
-    if(S.coach) human({x:-78, y:-92, a:Math.atan2(92, 78), f:S.coach, h:0}); gl.uniform4f(U.uA, 0, 0, 0, 0);
+    if(S.coach) big({x:-78, y:-92, a:Math.atan2(92, 78), f:S.coach, h:0}); gl.uniform4f(U.uA, 0, 0, 0, 0);
     if(S.bag){ var c = Math.cos(S.sw), q = Math.sin(S.sw); turned(gymMesh('bag'), [29 + q*50, 51 + (1 - c)*20, 0], [c, q, 0], [-q, c, 0], [0, 0, 1]); }
-    function tint(c){ if(c !== last_){ colors([c]); last_ = c; } }
-    S.parts.forEach(function(o){ var X, Y, Z, a, l; if(o.k === 'ball'){ tint(o.c); turned(gymMesh('ball'), o.p, [o.r, 0, 0], [0, o.r, 0], [0, 0, o.r]); }
-      else if(o.k === 'limb'){ tint(o.c); Y = [o.b[0] - o.a[0], o.b[1] - o.a[1], o.b[2] - o.a[2]]; X = cross(Y, Math.abs(Y[1]) > Math.abs(Y[0]) + Math.abs(Y[2]) ? [1, 0, 0] : [0, 1, 0]); norm(X); Z = cross(X, Y); norm(Z); turned(gymMesh('limb'), o.a, times(X, o.r), Y, times(Z, o.r)); }
-      else if(o.k === 'foot'){ tint(o.c); X = o.d; Y = [0, 1, 0]; if(Math.abs(X[1]) > .8) Y = [1, 0, 0]; Z = cross(X, Y); norm(Z); Y = cross(Z, X); turned(gymMesh('foot'), o.p, times(X, 4), times(Y, 4), times(Z, 4)); }
-      else if(o.k === 'torso'){ last_ = ''; colors([o.gi, o.belt, o.trim, '#ffffff', '#22262e', '#e8b896']); turned(gymMesh(o.kick ? 'shirt' : 'gi'), o.p, times(o.f, o.s), times(o.u, o.s), times(o.r, o.s)); }
-      else if(o.k === 'head'){ last_ = ''; l = o.look.kid ? 38 : 46; a = o.look.kid ? .8 : .84; Z = cross(o.f, o.u); norm(Z); colors([o.look.skin, o.look.hair, o.look.shirt, o.look.shirt, '#ffffff', '#ffffff']); turned(personMesh(o.look), [o.p[0] - o.u[0]*a*l, o.p[1] - o.u[1]*a*l, o.p[2] - o.u[2]*a*l], times(o.f, l), times(o.u, l), times(Z, l)); } });
+    bodies(S.parts); (S.people || []).forEach(big); gl.uniform4f(U.uA, 0, 0, 0, 0);
     gl.uniformMatrix4fv(U.uM, false, ONE); ctx.clearRect(0, 0, VW, VH); return true;
   }catch(e){ console.error('3D gym', e); try{ gl.uniformMatrix4fv(U.uM, false, ONE); }catch(e2){} return false; }
 }
@@ -588,5 +608,5 @@ function tap(px, py){
   if(d[1] >= -.01) return true; q = -cam.h/d[1]; X = clamp(cam.x + d[0]*q, 30, TOWN.w - 30); Y = clamp(cam.y + d[2]*q, 30, 1430); if(q > 1600) return true;
   if(D.placing || D.foot){ D.goal = {x:X, y:Y}; D.auto = null; } else if(City.roadAt(X, Y, 20)) driveTo(X, Y); else { D.goal = {x:X, y:Y}; D.auto = null; } return true;
 }
-window.Town3D = {ok:ok, show:show, draw:draw, tap:tap, walk:walk, room:room, gym:gym, fly:fly, airCam:airCam, airProj:airProj, roomAt:roomAt, roomPick:roomPick, pic:pic, reset:function(){ cam.set = 0; cur = null; }, proj:function(a, b, c){ return proj(a, b, c); }, _:function(){ return {world:world, errs:errs, dead:dead, slow:slow, cam:cam, models:models, gates:gates}; }, off:function(b){ dead = b; if(b) show(false); }};
+window.Town3D = {ok:ok, show:show, draw:draw, tap:tap, walk:walk, room:room, gym:gym, hall:hall, hallAt:hallAt, fly:fly, airCam:airCam, airProj:airProj, roomAt:roomAt, roomPick:roomPick, pic:pic, reset:function(){ cam.set = 0; cur = null; }, proj:function(a, b, c){ return proj(a, b, c); }, _:function(){ return {world:world, errs:errs, dead:dead, slow:slow, cam:cam, models:models, gates:gates}; }, off:function(b){ dead = b; if(b) show(false); }};
 })();

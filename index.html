@@ -2822,7 +2822,7 @@ function myPlace(){
 }
 function myState(){
   const pl = myPlace(), me = playerDef(P);
-  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:window.House ? House.here() : null, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? 1 : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
+  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:window.House ? House.here() : null, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
     nm:diverName(me), nn:hasName(me) ? 1 : 0, id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
     su:save ? save.suit : 0, ha:save ? save.hair : 0, crew:bt && bt.crewOf ? bt.crewOf : '', talk:Net.holding || Net.open, face:player.face};
 }
@@ -2858,6 +2858,7 @@ function netData(role, d){
   } else if(d.k === 'house'){ if(window.House) House.got(role, d.H); }
   else if(d.k === 'city'){ if(window.City && City.got) City.got(role, d.e); }
   else if(d.k === 'gar'){ if(window.Garage && Garage.got) Garage.got(role, d); }
+  else if(d.k === 'mat'){ if(window.Gym && Gym.got) Gym.got(role, d); }
   else if(d.k === 'come'){ if(window.Link) Link.got(role); }
   else if(d.k === 'backup'){ storeBackup(d.id, d.data); }
   else if(d.k === 'habitAsk'){ habitAsked(role, d); }
@@ -2876,6 +2877,7 @@ function netTick(dt){
 function netNear(){
   if(overlay === 'lHouse') return !!(window.House && House.together());          // in the same house
   if(window.Garage && Garage.on){ const a = Garage.here(); return !!a && peerList().some(p=>p.s.ga && p.s.ga.id === a.id); }
+  if(window.Gym && Gym.on) return peerList().some(p=>p.s.gy);
   const pl = myPlace(); if(!pl) return false;
   for(const p of peerList()){ const f = p.s; if(f.sc !== scene || f.x === null) continue;
     if(scene === 'boat' && (f.crew === Net.role || (bt && bt.crewOf === p.role))) return true;
@@ -8207,9 +8209,10 @@ requestAnimationFrame(frame);
 <script src="townlife.js?v=10"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=8"></script>
-<script src="gym.js?v=1"></script>
+<script src="gym.js?v=2"></script>
+<script src="spar.js?v=1"></script>
 <script src="plane.js?v=1"></script>
-<script src="town3d.js?v=10"></script>
+<script src="town3d.js?v=11"></script>
 
 
 </body>

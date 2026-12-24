@@ -9,8 +9,9 @@
               of steps, and every step is a pose with a sentence
      BELTS    four stripes of tape on a belt, then the next belt
      PANEL    watch, your turn, the name game, belts
-   Only positions, escapes, sweeps, throws and pad work. No chokes
-   and no joint locks: those are for the real coach.
+   Submissions always end with a tap and letting go, and always say
+   to practice them only with a real coach. Never say to pull hard.
+   Walking around and matches are in spar.js, which uses API.kit.
    To add a move, add it to MOVES. Saved in save.town.life.gym.
    On the mat x is left to right, y is up, z comes toward you.
    Plain Safari 12 JavaScript, like the other town files.
@@ -64,6 +65,7 @@ function ride(x, z, s, o){ return O({p:[x, 14.6, z], u:[s*.12, 1, 0], f:[s, 0, 0
 function wrap(x, z, o){ return lie(x, z, -1, O({l:[x + 19, 20, z - 1.5], r:[x + 19, 20, z + 1.5], kL:[0, .5, -1], kR:[0, .5, 1]}, o)); }
 function inGuard(x, z, o){ return kneel(x, z, -1, O({l:[x + 11, 2.4, z + 10], r:[x + 11, 2.4, z - 10], kL:[-.7, -1, .8], kR:[-.7, -1, -.8], L:[x - 13, 12, z + 6], R:[x - 13, 12, z - 6]}, o)); }
 var MO_B = lie(-4, 0, 1), MO_A = ride(5, 0, 1), G_A = wrap(-8, 0), G_B = inGuard(3, 0);
+var BK_A = {p:[-9, 5.6, 0], u:[.1, 1, 0], f:[1, 0, 0], l:[12, 12, -4], r:[12, 12, 4], kL:[0, .7, -1], kR:[0, .7, 1], L:[10, 17, 0], R:[10, 19, 0], eL:[0, -.6, -1], eR:[0, .7, 1], hf:[1, 0, .4]}, BK_B = {p:[4, 5.6, 0], u:[-.08, 1, 0], f:[1, 0, 0], l:[19, 2.6, -9], r:[19, 2.6, 9], kL:[0, 1, -.3], kR:[0, 1, .3], L:[9, 20, -4], R:[9, 21, 4]};
 
 /* ============================ CLASSES ============================
    a step: [picture, short name, the sentence, her pose, the partner's pose] */
@@ -143,6 +145,27 @@ var MOVES = [
   ['↪️', 'Shin across', 'Turn on your side. Put one shin across the tummy, and your other leg flat on the mat.', {p:[-10, 6, -5], u:[-1, .05, 0], f:[.1, .4, 1], l:[-3, 17, 8], kL:[.6, 1, -.8], r:[12, 2.8, 13], kR:[-.2, .1, 1], L:[-8, 25, 2], R:[-10, 14, 6], hu:[-1, .35, 0], hf:[.3, .6, .7]}, inGuard(3, 0, {u:[-.3, 1, 0], L:[-9, 14, 7]})],
   ['✂️', 'Pull and scissor', 'Pull your partner onto you, and kick your legs like scissors.', {p:[-10, 7, -4], u:[-.95, .2, .1], f:[.2, .3, 1], l:[4, 18, 11], kL:[.4, 1, -.5], r:[8, 2.8, 2], kR:[-.2, .1, 1], L:[-8, 22, 12], R:[-9, 10, 14], hu:[-.9, .6, 0], hf:[.4, .4, .8]}, inGuard(2, 6, {p:[2, 14, 6], u:[-.3, .7, .75], f:[-1, 0, -.1], L:[-8, 6, 20], R:[-9, 20, 8], l:[13, 3, 11], r:[11, 10, -3], hu:[-.2, .9, .5]})],
   ['🐴', 'Follow to mount', 'Your partner tips over, and you follow to the top. Now you have the mount!', {p:[0, 14.6, 11], u:[0, 1, .12], f:[0, 0, 1], l:[9, 2.4, -7], r:[-9, 2.4, -7], kL:[.7, -1, .8], kR:[-.7, -1, .8], L:[5, 17, 21], R:[-5, 17, 21]}, {p:[0, 5.4, 2], u:[0, .03, 1], f:[0, 1, 0], L:[-2, 11.5, 14], R:[2, 11.5, 14], eL:[-1, -.2, 0], eR:[1, -.2, 0], l:[-5, 2.4, -10], r:[5, 2.4, -10], kL:[0, 1, -.2], kR:[0, 1, -.2], hu:[0, .22, 1], hf:[0, 1, -.22]}]]},
+ /* ---- submissions: the partner taps, and you let go ---- */
+ {id:'arm', c:'bjj', ic:'💫', n:'Armbar', sub:1, why:'You catch one arm with your whole body. Go slowly, and only with your real coach there.', s:[
+  ['🐴', 'Start in mount', 'Start in the mount.', MO_A, MO_B],
+  ['🤗', 'Hug one arm', 'Hug one arm to your chest, and put your foot by your partner’s shoulder.', ride(9, 2, 1, {u:[.1, 1, .1], f:[.6, 0, -1], l:[16, 2.4, -12], kL:[.4, 1, -.6], L:[12, 25, 4], R:[13, 23, 7]}), lie(-4, 0, 1, {L:[12, 27, 5]})],
+  ['💫', 'Sit back slowly', 'Swing your leg over and sit back slowly. Knees together, thumb to the sky.', {p:[13, 6, 13], u:[.05, .12, 1], f:[0, 1, -.1], l:[20, 7, -13], r:[5, 8, -13], kL:[.2, 1, 0], kR:[-.2, 1, 0], L:[14, 14, 24], R:[11, 14, 24], hu:[0, .5, 1], hf:[0, .8, -.6]}, lie(-4, 0, 1, {L:[13, 15, 23], eL:[0, 1, 0], R:[14, 5, -16], eR:[0, .4, -1]})],
+  ['✋', 'Tap, and let go', 'Your partner taps. Let go right away! That is the most important part.', {p:[13, 6, 16], u:[.05, .8, .5], f:[0, .3, -1], l:[22, 2.4, 1], r:[5, 2.4, 1], kL:[.2, 1, 0], kR:[-.2, 1, 0], L:[19, 14, 9], R:[7, 14, 9]}, lie(-4, 0, 1, {})]]},
+ {id:'ame', c:'bjj', ic:'💪', n:'Americana', sub:1, why:'You hold an arm that is bent like the letter L. Go slowly, and only with your real coach there.', s:[
+  ['➕', 'Side control', 'Start in side control, chest on chest, nice and heavy.', {p:[10, 14, 18], u:[0, .1, -1], f:[0, -1, -.1], l:[2, 2.4, 38], r:[18, 2.4, 38], kL:[-.6, -1, -.4], kR:[.6, -1, -.4], L:[-7, 5, -4], R:[28, 4, -5], eL:[-1, 0, 0], eR:[1, .2, 0], hu:[.35, .4, -1], hf:[.4, -.8, -.5]}, MO_B],
+  ['🤝', 'Wrist to the mat', 'Hold the wrist, and put it on the mat beside the head.', {p:[10, 14, 18], u:[.1, .1, -1], f:[0, -1, -.1], l:[2, 2.4, 38], r:[18, 2.4, 38], kL:[-.6, -1, -.4], kR:[.6, -1, -.4], L:[6, 4, -13], R:[24, 4, -18], eL:[-1, .4, 0], eR:[1, .4, 0], hu:[.35, .4, -1], hf:[.4, -.8, -.5]}, lie(-4, 0, 1, {R:[24, 2.8, -18], eR:[-.6, -.4, -1]})],
+  ['💪', 'Make a frame', 'Slide your other hand under the arm and hold your own wrist. Then stop and hold.', {p:[10, 12, 18], u:[.1, .1, -1], f:[0, -1, -.1], l:[0, 2.4, 40], r:[20, 2.4, 40], kL:[-.6, -1, -.4], kR:[.6, -1, -.4], L:[20, 7, -15], R:[24, 5, -18], eL:[-1, .4, -.4], eR:[1, .4, 0], hu:[.1, .4, -1], hf:[.2, -.8, -.5]}, lie(-4, 0, 1, {R:[23, 2.8, -19], eR:[-.8, -.3, -1]})],
+  ['✋', 'Tap, and let go', 'Your partner taps. Let go right away!', {p:[8, 16, 21], u:[0, 1, -.12], f:[0, 0, -1], l:[3, 2.4, 32], r:[14, 2.4, 32], kL:[-.3, -1, -1], kR:[.3, -1, -1], L:[2, 20, 13], R:[14, 20, 13]}, MO_B]]},
+ {id:'tri', c:'bjj', ic:'🔺', n:'Triangle', sub:1, why:'Your legs make a triangle from the guard. Go slowly, and only with your real coach there.', s:[
+  ['🔒', 'Start in guard', 'Start with your guard closed.', G_A, G_B],
+  ['🙌', 'One in, one out', 'One of your partner’s arms is inside your legs, and one is outside. Lift your hips.', {p:[-7, 9, 0], u:[-1, -.2, 0], f:[-.2, 1, 0], l:[17, 27, -6], r:[15, 20, 9], kL:[.2, 1, -.6], kR:[0, .6, 1], L:[2, 18, 3], R:[2, 16, -4], hu:[-1, .5, 0], hf:[.4, 1, 0]}, inGuard(4, 0, {u:[-.4, 1, 0], L:[-10, 15, 1], R:[-1, 9, -14]})],
+  ['🔺', 'Close the triangle', 'Put one foot behind your other knee, like a triangle. Then stop and hold.', {p:[-6, 9, 1], u:[-1, -.12, .2], f:[-.1, 1, 0], l:[9, 27, 9], r:[10, 20, -7], kL:[.8, 1, -1], kR:[.8, 1, .7], L:[0, 22, 2], R:[0, 21, -3], hu:[-1, .5, 0], hf:[.4, 1, 0]}, inGuard(5, 0, {u:[-.55, 1, 0], L:[-12, 15, 1], R:[-6, 4, -14], hu:[-.7, .8, 0], hf:[-.8, -.5, 0]})],
+  ['✋', 'Tap, and let go', 'Your partner taps. Open your legs right away!', lie(-8, 0, -1, {l:[7, 2.4, -13], r:[7, 2.4, 13], kL:[0, 1, -.5], kR:[0, 1, .5]}), G_B]]},
+ {id:'rnc', c:'bjj', ic:'🦁', n:'Rear choke', sub:1, why:'In Brazil its name is mata leão, the lion killer. Never do this one without your real coach right there.', s:[
+  ['🎒', 'Back control', 'Start in back control, with the seat belt hug.', BK_A, BK_B],
+  ['💪', 'Arm around', 'One arm goes over the shoulder. Your partner holds that arm to stay safe.', O(BK_A, {R:[8, 22, -6], eR:[1, .1, .6], L:[2, 20, -9]}), O(BK_B, {L:[8, 21, -3], R:[9, 21, 2], hu:[-.05, 1, 0]})],
+  ['🦁', 'Hug and stop', 'Hold your own arm, put your head close, and stop. Do not squeeze!', O(BK_A, {R:[3, 23, -9], eR:[1, .1, .5], L:[-2, 29, -4], eL:[.4, 0, -1], hf:[1, 0, .5]}), O(BK_B, {L:[8, 21, -3], R:[9, 21, 2]})],
+  ['✋', 'Tap, and let go', 'Your partner taps your arm. Let go right away!', O(BK_A, {L:[1, 22, -14], R:[1, 22, 14]}), O(BK_B, {})]]},
  /* ---- judo ---- */
  {id:'kumi', c:'judo', ic:'🤝', n:'Kumi kata', en:'grips', why:'Every judo throw starts with a good grip.', s:[
   ['🙇', 'Bow first', 'We always bow to say thank you to our partner.', {p:[-27, 26.5, 0], u:[.55, .85, 0], f:[1, 0, 0], l:[-27, 2.3, -4], r:[-27, 2.3, 4], L:[-20, 21, -6], R:[-20, 21, 6]}, {p:[29, 26.5, 0], u:[-.55, .85, 0], f:[-1, 0, 0], l:[29, 2.3, 4], r:[29, 2.3, -4], L:[22, 21, 6], R:[22, 21, -6]}],
@@ -214,20 +237,24 @@ function title(){ return (data().nm || 'The gym'); }
 function open(){
   if(!dv2) return; dv2.v = 0; dv2.goal = dv2.auto = null; openLayer(null); G = {t:0, yaw:.35, pit:-.3, cls:'bjj', mode:'home', a:null, b:null, a0:null, b0:null, k:1, bag:0, c:[0, 0], n:0, out:[]}; API.on = true; showPads(false); document.querySelector('#boatBar').hidden = true;
   if(!box){ box = el('div'); box.id = 'gymBox'; document.body.appendChild(box); } box.hidden = false; pose(MO_A, MO_B, 1); Audio_.sweep(180, 320, .5, 'triangle', .06);
-  if(data().b < 0) which(true); else home(true);
+  if(data().b < 0) which(true); else Spar.walk(true);
 }
-function close(){ if(!G) return; G = null; API.on = false; box.hidden = true; box.innerHTML = ''; try{ speechSynthesis.cancel(); }catch(e){} if(window.Town3D && Town3D.reset) Town3D.reset(); var b = document.querySelector('#boatBar'); b.dataset.key = ''; if(dv2 && scene === 'drive'){ b.hidden = false; driveBar(); showPads(true); if(Life.pads) Life.pads(); } }
+function close(){ if(!G) return; Spar.gone(); G = null; API.on = false; box.hidden = true; box.innerHTML = ''; try{ speechSynthesis.cancel(); }catch(e){} if(window.Town3D && Town3D.reset) Town3D.reset(); var b = document.querySelector('#boatBar'); b.dataset.key = ''; if(dv2 && scene === 'drive'){ b.hidden = false; driveBar(); showPads(true); if(Life.pads) Life.pads(); } }
 /* move both partners to a new pose */
 function pose(a, b, now){ var x = cur(); G.a0 = now || !x.a ? a : x.a; G.b0 = now || !x.b ? b : x.b; G.a = a; G.b = b || null; G.k = now ? 1 : 0; }
 function cur(){ var k = G.k < 1 ? G.k*G.k*(3 - 2*G.k) : 1; return {a:G.a ? mix(G.a0, G.a, k) : null, b:G.b ? mix(G.b0 || G.b, G.b, k) : null}; }
 function at(m, i, now){ var s = m.s[i]; G.m = m; G.i = i; pose(s[3], s[4], now); if(s[5]) G.hit = s[5]; }
 
 /* ---- the panel ---- */
-function panel(eye, head, txt){
+function place(){
   var side = VW > VH*1.4 && VH < 560, p = side ? 'right:8px;top:62px;bottom:8px;width:46%' : 'left:8px;right:8px;bottom:8px;max-height:46%'; G.side = side;
   box.style.cssText = 'position:fixed;z-index:6;' + p + ';max-width:' + (side ? '520px' : '900px') + ';margin:0 auto;box-sizing:border-box;padding:12px 16px;border-radius:20px;background:rgba(3,24,43,.86);color:#fff;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:Nunito,sans-serif;text-align:center';
+}
+function panel(eye, head, txt){
+  place();
   box.innerHTML = ''; box.scrollTop = 0; box.appendChild(el('div', 'font:700 22px Comfortaa,sans-serif;margin:0 0 2px', eye + ' ' + head)); if(txt) box.appendChild(el('div', 'font-size:18px;line-height:1.35;margin:2px 0 6px', txt)); return box;
 }
+addEventListener('resize', function(){ setTimeout(function(){ if(G && box) place(); }, 60); });
 function row(){ var r = el('div', 'display:flex;flex-wrap:wrap;justify-content:center'); box.appendChild(r); return r; }
 function btn(r, t, fn, cls, css){ var b = plBtn(r, t, function(){ Audio_.blip(700); fn(); }, cls); b.style.cssText += ';margin:5px;font-size:17px;' + (css || ''); return b; }
 function idle(){ var m = G.demo = MOVES.filter(function(x){ return x.c === G.cls; })[G.cls === 'bjj' ? 5 : G.cls === 'judo' ? 2 : 1]; G.loop = 0; at(m, 0); }
@@ -235,7 +262,7 @@ function home(first){
   var d = data(), c = CLASSES[G.cls], r; G.mode = 'home'; idle();
   panel(c.ic, title() + ': ' + c.n); r = row(); Object.keys(CLASSES).forEach(function(k){ btn(r, CLASSES[k].ic + ' ' + CLASSES[k].n, function(){ G.cls = k; home(); say(CLASSES[k].say); }, k === G.cls ? 'gold' : 'ghost'); });
   r = row(); MOVES.forEach(function(m){ if(m.c === G.cls) btn(r, (d.m[m.id] ? '✅ ' : m.ic + ' ') + m.n, function(){ watch(m); }, 'ghost'); });
-  r = row(); btn(r, '❓ Name game', function(){ game(); }, 'pink'); btn(r, '🥋 My belt', belts); btn(r, '✋ Mat rules', rules, 'ghost'); btn(r, '🚪 Back to town', close, 'ghost');
+  r = row(); btn(r, '❓ Name game', function(){ game(); }, 'pink'); btn(r, '🥋 My belt', belts); btn(r, '✋ Mat rules', rules, 'ghost'); btn(r, '🚶 Walk around', function(){ Spar.walk(); }); btn(r, '🚪 Back to town', close, 'ghost');
   if(first) say(d.v ? 'Welcome back! Which move should we learn today?' : 'Welcome to the gym! Tap a move, and we will show you how it works.'); if(first){ if(!d.v){ d.v = 1; persist(); } Life.remember('gym', '🥋', 'I went to the gym to train'); }
 }
 var RULES = ['Tap, tap, tap means stop. When your partner taps, let go right away.', 'Try these only on a soft mat, with a grown-up watching.', 'Go slowly and be kind. We help our partner learn.', 'Bow when you come in, and say thank you.'];
@@ -283,24 +310,24 @@ function belts(){
 }
 function rename(){ var n = prompt('What is your gym called? (It stays on this iPad)', data().nm || ''); if(n === null) return; data().nm = n.replace(/[<>]/g, '').trim().slice(0, 18); persist(); City.changed && City.changed(); belts(); }
 function which(first){ var g; G.mode = 'which'; panel('🥋', 'What belt do you have?', 'Tap the belt you wear in your real class. No belt yet? Tap white.'); g = row(); BELTS.forEach(function(x, i){ var t = el('button', 'width:104px;margin:5px;padding:6px 2px;font:700 13px Nunito,sans-serif;color:#fff;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);border-radius:12px'); t.type = 'button'; t.appendChild(beltPic(x, 0, 94)); t.appendChild(document.createTextNode(x[0])); t.onclick = function(){ Audio_.blip(700); tape(i, first); }; g.appendChild(t); }); say('What belt do you have? Tap the belt you wear in your real class.'); }
-function tape(i, first){ var r; panel('🥋', BELTS[i][0] + ' belt', 'How many stripes of tape are on it?'); box.appendChild(beltPic(BELTS[i], 4, 200)); r = row(); [0, 1, 2, 3, 4].forEach(function(n){ btn(r, String(n), function(){ var d = data(); d.b = i; d.s = n; persist(); if(first) home(true); else belts(); }, 'gold', 'font-size:24px;min-width:62px'); }); say('How many stripes of tape are on it?'); }
+function tape(i, first){ var r; panel('🥋', BELTS[i][0] + ' belt', 'How many stripes of tape are on it?'); box.appendChild(beltPic(BELTS[i], 4, 200)); r = row(); [0, 1, 2, 3, 4].forEach(function(n){ btn(r, String(n), function(){ var d = data(); d.b = i; d.s = n; persist(); if(first) Spar.walk(true); else belts(); }, 'gold', 'font-size:24px;min-width:62px'); }); say('How many stripes of tape are on it?'); }
 
 /* ============================ EVERY FRAME ============================ */
 function pal(){ var q = null; if(Net.st === 'on') peerList().forEach(function(p){ if(!q && p.s) q = Life.look(p.s); }); return q || {kid:1, skin:'#e9c39e', hair:'#4a2f1a', style:'short', shirt:'#f2f2ee'}; }
 function looks(){
   var me = Life.me(), p = pal(), k = G.m && G.m.c === 'kick', b = mine(); function L(f, gi, belt, trim, ph){ return {f:{kid:f.kid, skin:f.skin, hair:f.hair, style:f.style, shirt:gi, headOnly:1}, skin:f.skin, gi:gi, belt:belt, trim:trim, ph:ph, kick:k, glove:k ? '#d9302f' : '', pants:k ? '#22262e' : ''}; }
-  return [L(me, me.shirt, k ? '#22262e' : b[1], b[2] || b[1], 0), L(p, p.shirt === me.shirt ? '#f2f2ee' : p.shirt, W, W, 2)];
+  if(G.lk) return G.lk; return [L(me, me.shirt, k ? '#22262e' : b[1], b[2] || b[1], 0), L(p, p.shirt === me.shirt ? '#f2f2ee' : p.shirt, W, W, 2)];
 }
 function tick(dt){
-  if(!G) return; if(!dv2 || scene !== 'drive') return close(); G.t += dt; if(G.k < 1) G.k = Math.min(1, G.k + dt/.95); if(G.hit && G.k > .85){ G.bag = G.hit; G.hit = 0; Audio_.thud(); } G.bag *= Math.exp(-dt*1.5);
+  if(!G) return; if(!dv2 || scene !== 'drive') return close(); G.t += dt; if(room()) return Spar.walkTick(dt); if(G.mode === 'match') Spar.matchTick(dt); if(!G) return; if(G.k < 1) G.k = Math.min(1, G.k + dt/.95); if(G.hit && G.k > .85){ G.bag = G.hit; G.hit = 0; Audio_.thud(); } G.bag *= Math.exp(-dt*1.5);
   if(!G.drag && G.spin !== 0) G.yaw += dt*(G.mode === 'home' || G.mode === 'prize' ? .16 : 0);
   if(G.demo && G.k >= 1){ G.loop += dt; if(G.loop > 1.1){ G.loop = 0; var m = G.demo, n = G.i + 1; if(G.m !== m) at(m, 0); else if(n < m.s.length) at(m, n); else if(G.once){ G.once = 0; G.demo = null; step(m, m.s.length - 1); } else { if(G.wait){ G.wait = 0; at(m, 0); } else G.wait = 1; } } }
 }
 function draw(g, t){
-  if(!G) return; var c = cur(), k = looks(), out = G.out = [], x = c.a, y = c.b, cx, cz; body(x, k[0], out, t); if(y) body(y, k[1], out, t);
+  if(!G) return; if(room()) return Spar.draw(g, t); var c = cur(), k = looks(), out = G.out = [], x = c.a, y = c.b, cx, cz; body(x, k[0], out, t); if(y) body(y, k[1], out, t);
   cx = y ? (x.p[0] + y.p[0])/2 : G.m && G.m.bag ? 9 : x.p[0]; cz = y ? (x.p[2] + y.p[2])/2 : x.p[2]; G.c[0] += (cx - G.c[0])*.06; G.c[1] += (cz - G.c[1])*.06;
   var top = Math.max(34, G.m && G.m.bag ? 58 : 0); out.forEach(function(o){ if(o.k === 'head') top = Math.max(top, o.p[1] + 9); }); G.top = G.top ? G.top + (top - G.top)*.06 : top;
-  var S = {top:G.top, parts:out, yaw:G.yaw, pit:G.pit, c:G.c, side:G.side, frac:G.side ? .5 : Math.max(.5, 1 - (box.offsetHeight + 8)/VH), bag:G.m && G.m.bag ? 1 : 0, sw:G.bag*Math.cos(t*5)/70, blobs:[x.p, v3(x.p, x.u, TOR)].concat(y ? [y.p, v3(y.p, y.u, TOR)] : []), coach:COACH, t:t};
+  var S = {top:G.top, parts:out, yaw:G.yaw, pit:G.pit, c:G.c, side:G.side, frac:G.side ? .5 : Math.max(.5, 1 - (box.offsetHeight + 8)/VH), bag:G.m && G.m.bag ? 1 : 0, sw:G.bag*Math.cos(t*5)/70, blobs:[x.p, v3(x.p, x.u, TOR)].concat(y ? [y.p, v3(y.p, y.u, TOR)] : []), coach:G.lk ? null : COACH, people:G.lk ? Spar.audience() : [], t:t};
   if(!(window.Town3D && Town3D.gym && Town3D.gym(t, S))) flat(g, S);
 }
 /* no 3D on this iPad: the same bodies, drawn from the side */
@@ -311,9 +338,12 @@ function flat(g, S){
   S.parts.map(function(o){ return {o:o, d:P(o.a || o.p).d}; }).sort(function(a, b){ return a.d - b.d; }).forEach(function(q){ var o = q.o, a = P(o.a || o.p), b; if(o.k === 'limb'){ b = P(o.b); g.strokeStyle = o.c; g.lineWidth = o.r*2*z; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } else if(o.k === 'torso'){ b = P(v3(o.p, o.u, o.s*.9)); g.strokeStyle = o.gi; g.lineWidth = 12*z; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.fillStyle = o.belt; g.beginPath(); g.arc(a.x, a.y - 2*z, 3*z, 0, 7); g.fill(); }
     else if(o.k === 'head'){ g.fillStyle = o.look.hair; g.beginPath(); g.arc(a.x, a.y - z, 8*z, 0, 7); g.fill(); b = P(v3(o.p, o.f, 3)); g.fillStyle = o.look.skin; g.beginPath(); g.arc(b.x, b.y, 6*z, 0, 7); g.fill(); g.fillStyle = '#2a1f2e'; g.beginPath(); g.arc(b.x - 2*z, b.y, z*.9, 0, 7); g.arc(b.x + 2*z, b.y, z*.9, 0, 7); g.fill(); } else { g.fillStyle = o.c; g.beginPath(); g.arc(a.x, a.y, (o.r || 2.6)*z, 0, 7); g.fill(); } });
 }
-function down(e){ if(G) G.drag = {id:e.pointerId, x:e.clientX, y:e.clientY}; }
+function down(e){ if(G && G.mode === 'walk') return Spar.down(e); if(G) G.drag = {id:e.pointerId, x:e.clientX, y:e.clientY}; }
 cv.addEventListener('pointermove', function(e){ var d = G && G.drag; if(!d || d.id !== e.pointerId) return; G.yaw -= (e.clientX - d.x)*.008; G.pit = clamp(G.pit - (e.clientY - d.y)*.005, -1.35, -.08); d.x = e.clientX; d.y = e.clientY; });
 ['pointerup', 'pointercancel'].forEach(function(n){ addEventListener(n, function(e){ if(G && G.drag && G.drag.id === e.pointerId) G.drag = null; }); });
 addEventListener('resize', function(){ if(G && box) setTimeout(function(){ if(G) G.side = VW > VH*1.4 && VH < 560; }, 300); });
-var API = window.Gym = {on:false, open:open, close:close, tick:tick, draw:draw, down:down, title:title, sign:function(){ return save && Life.saved ? (data().nm || 'GYM').toUpperCase() : 'GYM'; }, _:function(){ return {G:G, MOVES:MOVES, at:at, watch:watch, turn:turn, game:game, data:data, step:step, home:home, BELTS:BELTS, pose:pose}; }};
+function look(f, gi, belt, trim){ return {f:{kid:f.kid, skin:f.skin, hair:f.hair, style:f.style, beard:f.beard, shirt:gi, headOnly:1}, skin:f.skin, gi:gi, belt:belt, trim:trim || belt, ph:f.kid ? 1 : 0}; }
+function room(){ return /^(walk|who|ask|asked)$/.test(G.mode); }
+var kit = {G:function(){ return G; }, O:O, lie:lie, kneel:kneel, stand:stand, ride:ride, wrap:wrap, inGuard:inGuard, byId:byId, mix:mix, full:full, body:body, pose:pose, cur:cur, look:look, panel:panel, row:row, btn:btn, el:el, say:say, easy:easy, data:data, mine:mine, stripe:stripe, beltPic:beltPic, BELTS:BELTS, COACH:COACH, home:function(){ G.lk = null; home(); }};
+var API = window.Gym = {kit:kit, here:function(){ return Spar.here(); }, got:function(r, d){ Spar.got(r, d); }, on:false, open:open, close:close, tick:tick, draw:draw, down:down, title:title, sign:function(){ return save && Life.saved ? (data().nm || 'GYM').toUpperCase() : 'GYM'; }, _:function(){ return {G:G, MOVES:MOVES, at:at, watch:watch, turn:turn, game:game, data:data, step:step, home:home, BELTS:BELTS, pose:pose}; }};
 })();

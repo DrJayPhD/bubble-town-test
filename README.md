@@ -114,7 +114,14 @@ devices apart will block them. The card says so, and `bubbletown.ice` can hold a
 **The gym:** `gym.js`. Two partners on a mat show real jiu-jitsu, judo and kickboxing moves step by step, from any side
 (drag to look around). A move is a list of steps in `MOVES`, and a step is a pose: where the hips, hands and feet are.
 Elbows and knees bend to fit. Learning a move or winning the name game earns a stripe, and four stripes lead to the next
-belt. `BELTS` holds the order; a school with belts of its own adds them there. No chokes or joint locks, on purpose.
+belt. `BELTS` holds the order; a school with belts of its own adds them there. The four submissions always end with a tap
+and letting go, and always say to practice only with a real coach.
+
+**Walking and matches in the gym:** `spar.js`. Touch the floor to walk, and go to Mia, Diego, Ruby, Coach Leo or a linked
+sister for a friendly match. Both pick a move in secret; `TECH` says which move beats which from each position, and why.
+Eight rounds, with points like a real match, or a submission and a tap. An opponent shows a hint before moving (Mia's is always
+true, Coach Leo's is not), and Coach Leo explains the best answer. "My plan" is a girl's own chain of moves, starred in
+every match. Linked iPads send only the picks (`mat` messages) and both work out the same result.
 
 **The airport:** `plane.js`, at the top of Main Street. Children learn the parts, dials, controls and signs of a Cessna 172, then
 take off, fly the traffic pattern and land on runway 27, or fly anywhere over their own town. The dials use a 172S's real
