@@ -3005,11 +3005,8 @@ function renderTogether(){
   const p = (html, cls)=>{ const e = document.createElement('p'); e.className = cls || 'note'; e.innerHTML = html; box.appendChild(e); return e; };
   const b = (label, fn, cls)=>{ const x = document.createElement('button'); x.type = 'button'; x.className = 'btn ' + (cls || 'ghost') + ' sm'; x.textContent = label; x.onclick = fn; box.appendChild(x); return x; };
   if(!Net.code){
-    p('Play with your family and friends on other iPads. Make a family code here, then type the same code on the other iPads. Each iPad picks its own player.');
-    b('✨ Make a family code', ()=>{ setFamilyCode(newFamilyCode()); renderTogether(); }, 'gold');
-    const inp = document.createElement('input'); inp.className = 'namein'; inp.placeholder = 'or type a code'; inp.maxLength = 10; inp.style.cssText = 'width:150px;margin:8px 8px 0 0;font-size:17px';
-    box.appendChild(inp);
-    b('Join', ()=>{ if(inp.value.trim().length >= 4){ setFamilyCode(inp.value); renderTogether(); } else toast('Type the code from the other iPad'); });
+    p('Play with your family and friends on other iPads. Every iPad needs the same family code.');
+    b('👭 Play together', ()=>Link.open(), 'gold');
     return;
   }
   p(`Family code <b class="stat" style="font-size:22px;letter-spacing:.12em">${Net.code}</b>`, 'sub');
@@ -3023,7 +3020,7 @@ function renderTogether(){
   const lab = document.createElement('label'); lab.className = 'chk'; lab.style.margin = '8px 10px';
   const c = document.createElement('input'); c.type = 'checkbox'; c.checked = Net.crewTalk; c.onchange = ()=>{ Net.crewTalk = c.checked; };
   lab.appendChild(c); lab.appendChild(document.createTextNode(' talk freely when we’re together in the game')); box.appendChild(lab);
-  b('Change code', ()=>{ setFamilyCode(''); renderTogether(); });
+  b('👭 Find each other, or change the code', ()=>Link.open());
   p('Hold 🎙️ to talk like a walkie-talkie. The iPads use the internet only to find each other; then they talk straight to each other. Share the code only with people you trust, and change it any time.');
 }
 
@@ -8183,7 +8180,7 @@ requestAnimationFrame(frame);
 <script src="house.js?v=8"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
 <script src="tags.js?v=2"></script>
-<script src="link.js?v=2"></script>
+<script src="link.js?v=3"></script>
 <script src="city.js?v=6"></script>
 <script src="townlife.js?v=7"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->

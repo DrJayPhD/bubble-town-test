@@ -14,7 +14,8 @@
 (function(){
 "use strict";
 if(window.Link) return;
-var URL_ = 'drjayphd.github.io/bubble-town-test', ask = null, last = '', said = '';
+var URL_ = 'drjayphd.github.io/bubble-town-test', ask = null, last = '', said = '', typing = false, typed = '', ok = '', VER = 13;
+var KEYS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';                      // the letters and numbers a code can have
 function el(id){ return document.getElementById(id); }
 function nameOf(id){ return diverName(playerDef(id)); }
 function sister(){ return P === 'sophia' ? 'angelina' : P === 'angelina' ? 'sophia' : ''; }
@@ -26,22 +27,22 @@ function fromAddress(){
   var m = /[#&]family=([A-Za-z0-9]{4,10})/.exec(location.hash); if(!m) return;
   var c = clean(m[1]), old = familyCode();
   try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
-  if(c === old){ setTimeout(function(){ toast('👭 This iPad is ready to play together'); }, 600); return; }
+  if(c === old){ ok = '✅ This iPad already has the right code.'; setTimeout(function(){ if(!P || scene === 'title') open(); }, 300); return; }
   if(old && !confirm('Join the family with the code ' + c + '? This iPad has the code ' + old + ' now.')) return;
-  setFamilyCode(c); paint(); setTimeout(function(){ toast('👭 This iPad joined the family! Pick your diver.'); }, 600);
+  setFamilyCode(c); paint(); ok = '✅ It worked! This iPad has the family code now.'; setTimeout(function(){ if(!P || scene === 'title') open(); else toast('👭 This iPad joined the family!'); }, 300);
 }
 
 /* ---------------- what is going on, in plain words ---------------- */
 function state(){
   var s = sister(), nm = s ? nameOf(s) : 'the others', L = linked();
   if(!Net.code && !familyCode()) return ['🔗', 'Play together', 'This iPad is not linked yet, so you are playing on your own. Every iPad needs the same family code.'];
-  if(!P) return ['👭', 'Play together', 'This iPad has a family code. Check that the other iPad has the same one. Then each of you picks your own diver.'];
+  if(!P) return ['👭', 'Who is playing on this iPad?', 'Tap your diver. The other iPad needs the same code and a different diver.'];
   if(L.length) return ['✅', 'You are together!', 'Playing with ' + L.map(function(p){ return p.s.nm; }).join(' and ') + '.'];
   if(Net.st === 'same') return ['✋', 'Two of the same diver', 'Another iPad is already playing as ' + nameOf(P) + '. Each iPad needs its own diver. Go back to the first page on one iPad and pick somebody else.'];
   if(Net.st === 'offline' || Net.st === 'nolib') return ['📶', 'No internet', 'This iPad cannot reach the internet. Check the Wi-Fi, then try again.'];
   if(Net.st === 'error') return ['⚠️', 'That did not work', 'Something went wrong while linking. Tap Try again.'];
   if(blocked()) return ['🧱', 'Found, but blocked', 'I can find ' + nameOf(blocked()) + ', but the Wi-Fi will not let the two iPads talk. Turning on the microphone on both iPads often fixes it. Also check that both use the same Wi-Fi.'];
-  return ['🔎', 'Looking for ' + nm + '…', 'On the other iPad, open Bubble Town' + (s ? ' and pick ' + nm : '') + '. Check that it shows the same family code.'];
+  return ['🔎', 'Looking for ' + nm + '…', 'On the other iPad, open Bubble Town' + (s ? ' and pick ' + (s === 'sophia' ? 'the first diver' : 'the second diver') : '') + '. Its 👭 button must show the same code as this one.'];
 }
 function blocked(){ for(var k in Net.peers) if(Net.peers[k].blocked && !(Net.peers[k].conn && Net.peers[k].conn.open)) return FIXED_ROLES.indexOf(k) >= 0 ? k : 'friend'; return ''; }
 function where(f){ return f.hs ? 'is in ' + House.title(f.hs.id) : f.ga && window.Garage ? 'is in ' + Garage.name(f.ga.id) : LAYER_SAYS[f.ov] || SCENE_SAYS[f.sc] || 'is playing'; }
@@ -49,33 +50,46 @@ function where(f){ return f.hs ? 'is in ' + House.title(f.hs.id) : f.ga && windo
 /* ---------------- the card ---------------- */
 function btn(box, label, fn, cls){ var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || 'gold'); b.textContent = label; b.style.margin = '6px 8px 0 0'; b.onclick = fn; box.appendChild(b); return b; }
 function note(box, txt){ var p = document.createElement('p'); p.className = 'sub'; p.style.margin = '10px 0 0'; p.textContent = txt; box.appendChild(p); return p; }
-function sig(){ var s = state(); return s.join('|') + familyCode() + (Net.mic ? 1 : 0) + linked().map(function(p){ return p.role + where(p.s); }).join() + scene; }
+function sig(){ var s = state(); return s.join('|') + familyCode() + typing + typed + ok + (Net.mic ? 1 : 0) + linked().map(function(p){ return p.role + where(p.s); }).join() + scene; }
+/* the code goes in with big buttons, not the iPad's keyboard. The sixth letter finishes it */
+function pad(box){
+  var row = document.createElement('div'), g = document.createElement('div'), i, d; row.style.cssText = 'text-align:center;margin:8px 0 12px'; g.style.cssText = 'text-align:center';
+  for(i=0; i<6; i++){ d = document.createElement('span'); d.textContent = typed.charAt(i) || ' '; d.style.cssText = 'display:inline-block;width:46px;height:54px;line-height:54px;margin:0 4px;border-radius:12px;font-size:32px;font-weight:700;text-align:center;vertical-align:top;color:#ffe08a;background:rgba(3,24,43,.7);border:2px solid ' + (i === typed.length ? '#ffe08a' : 'rgba(190,248,255,.35)'); row.appendChild(d); }
+  function key(label, fn, w){ var x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.setAttribute('aria-label', label); x.style.cssText = 'width:' + (w || 58) + 'px;height:50px;margin:4px;border-radius:12px;border:1.5px solid rgba(190,248,255,.45);background:rgba(20,80,120,.75);color:#fff;font-size:24px;font-weight:700;padding:0;touch-action:manipulation'; x.onclick = fn; g.appendChild(x); }
+  KEYS.split('').forEach(function(c){ key(c, function(){ add(c); }); }); key('⌫', function(){ typed = typed.slice(0, -1); draw(true); }, 90);
+  box.appendChild(row); box.appendChild(g);
+}
+function add(c){ if(typed.length >= 6) return; typed += c; try{ Audio_.blip(500 + typed.length*70); }catch(e){} if(typed.length === 6) use(typed); else draw(true); }
+function use(c){ typing = false; typed = ''; setFamilyCode(c); paint(); ok = familyCode() === c ? '✅ It worked! This iPad has the code now.' : '⚠️ This iPad could not save the code. Is it in Private Browsing?'; try{ Audio_.great(); }catch(e){} draw(true); }
+function wide(b){ b.style.cssText += ';font-size:22px;padding:14px 22px'; return b; }
+function pick(id){ ok = ''; startProfile(id); setTimeout(open, 1300); }
 function draw(force){
-  if(!el('lLink').classList.contains('on')) return;
-  if(!force && (sig() === last || document.activeElement === el('linkIn'))) return;
-  last = sig(); var s = state(), box = el('linkBody'), code = familyCode(), L = linked(), t;
-  el('linkEye').textContent = s[0]; el('linkTitle').textContent = s[1]; el('linkSay').textContent = s[2]; box.innerHTML = '';
+  if(!el('lLink').classList.contains('on')) return; if(!force && sig() === last) return;
+  last = sig(); var s = state(), box = el('linkBody'), code = familyCode(), L = linked(), t; box.innerHTML = ''; el('linkOut').textContent = !P || scene === 'title' ? 'Back' : 'Keep playing';
+  if(typing || !code){
+    el('linkEye').textContent = '🔢'; el('linkTitle').textContent = 'Put in the family code'; el('linkSay').textContent = 'Tap the 6 letters and numbers. Do the same on the other iPad.'; pad(box);
+    if(code) btn(box, '‹ Keep ' + code, function(){ typing = false; typed = ''; draw(true); }, 'ghost'); else btn(box, 'No code yet? Make one', function(){ use(newFamilyCode()); }, 'ghost'); return; }
+  el('linkEye').textContent = s[0]; el('linkTitle').textContent = s[1]; el('linkSay').textContent = s[2];
+  if(ok){ t = note(box, ok); t.style.cssText += ';font-size:22px;font-weight:700;color:#8df0b0'; }
   if(P && said !== s[1]){ said = s[1]; try{ sayEn(s[1] + '. ' + s[2]); }catch(e){} }
-  if(code){ t = note(box, 'Family code: '); var b = document.createElement('b'); b.textContent = code; b.style.cssText = 'font-size:30px;letter-spacing:.14em;color:#ffe08a'; t.appendChild(b); }
+  if(!P) ['sophia', 'angelina', 'papa', 'mama'].forEach(function(id, i){ wide(btn(box, nameOf(id), function(){ pick(id); }, i < 2 ? 'gold' : 'ghost')); });
   L.forEach(function(p){ var f = p.s; note(box, f.nm + ' ' + where(f) + '.');
-    if(f.hs) btn(box, '🏡 Go in with ' + f.nm, function(){ close(); House.open(f.hs.id); });
-    else if(f.ga && window.Garage) btn(box, '🔧 Go in with ' + f.nm, function(){ close(); if(!canGo()){ toast('Finish this first, then go to town'); return; } var id = f.ga && f.ga.id; if(id) town(function(){ Garage.open(id); }); });
-    else if(f.sc === 'drive') btn(box, '✨ Go to ' + f.nm, function(){ close(); hop(p.role); });
-    btn(box, '📣 Ask ' + f.nm + ' to come', function(){ if(scene !== 'drive'){ if(!canGo()){ toast('Finish this first, then go to town'); return; } }
-      try{ p.conn.send({k:'come'}); }catch(e){} toast('📣 Asked ' + f.nm + ' to come to town'); close(); if(scene !== 'drive') town(); }, 'ghost'); });
+    if(f.hs) wide(btn(box, '🏡 Go in with ' + f.nm, function(){ close(); House.open(f.hs.id); }));
+    else if(f.ga && window.Garage) wide(btn(box, '🔧 Go in with ' + f.nm, function(){ close(); if(!canGo()){ toast('Finish this first, then go to town'); return; } var id = f.ga && f.ga.id; if(id) town(function(){ Garage.open(id); }); }));
+    else if(f.sc === 'drive') wide(btn(box, '✨ Go to ' + f.nm, function(){ close(); hop(p.role); }));
+    wide(btn(box, '📣 Meet ' + f.nm + ' in town', function(){ close(); if(scene !== 'drive' && !canGo()){ toast('Finish this first, then go to town'); return; }
+      try{ p.conn.send({k:'come'}); }catch(e){} toast('📣 Asked ' + f.nm + ' to come to town'); if(scene !== 'drive') town(); }, f.sc === 'drive' ? 'ghost' : 'gold')); });
+  t = note(box, 'Family code: '); var b = document.createElement('b'); b.textContent = code; b.style.cssText = 'font-size:30px;letter-spacing:.14em;color:#ffe08a'; t.appendChild(b);
   if(!L.length && P && Net.st === 'same') btn(box, '‹ Pick another diver', function(){ close(); leaveTown(); goTitle(); });
-  if(!L.length && P && blocked() && !Net.mic) btn(box, '🎙️ Turn on the microphone', function(){ netMicOn().then(function(ok){ if(ok) netStart(); draw(true); }); });
-  if(!L.length && P && code) btn(box, '↻ Try again', function(){ netStart(); draw(true); }, 'ghost');
-  if(!code || !L.length){
-    note(box, code ? 'Is the code on the other iPad different? Type that one here:' : 'Is there a code on the other iPad already? Type it here:');
-    var i = document.createElement('input'); i.id = 'linkIn'; i.className = 'namein'; i.maxLength = 10; i.placeholder = 'Code'; i.setAttribute('autocomplete', 'off'); i.setAttribute('autocorrect', 'off'); i.setAttribute('autocapitalize', 'characters'); i.style.cssText = 'width:170px;margin:8px 8px 0 0;font-size:20px'; box.appendChild(i);
-    btn(box, '✓ Use this code', function(){ var c = clean(i.value); if(c.length < 4){ toast('Type the code from the other iPad'); return; } i.blur(); setFamilyCode(c); paint(); draw(true); toast('👭 The code is ' + c); });
-    if(!code) btn(box, '✨ Make a new code', function(){ setFamilyCode(newFamilyCode()); paint(); draw(true); }, 'ghost');
-  }
+  if(!L.length && P && blocked() && !Net.mic) btn(box, '🎙️ Turn on the microphone', function(){ netMicOn().then(function(yes){ if(yes) netStart(); draw(true); }); });
+  if(!L.length && P) btn(box, '↻ Try again', function(){ ok = ''; netStart(); draw(true); }, 'ghost');
+  btn(box, '🔢 Change the code', function(){ typing = true; typed = ''; ok = ''; draw(true); }, 'ghost');
+  // small print a grown-up can read out if it will not work
+  t = note(box, 'Version ' + VER + ' · ' + (P ? P === 'sophia' ? 'diver 1' : P === 'angelina' ? 'diver 2' : P : 'no diver yet') + ' · ' + (L.length ? 'linked' : blocked() ? 'blocked' : !window.Peer ? 'no link library' : P ? Net.st : 'not started') + (Net.err ? ' · ' + Net.err : '')); t.style.cssText += ';font-size:12px;opacity:.6';
 }
 var back = null;
-function open(){ said = ''; back = overlay; openLayer('lLink'); if(P && familyCode() && !Net.peer) netStart(); draw(true); }
-function close(){ try{ speechSynthesis.cancel(); }catch(e){} if(!P || scene === 'title'){ openLayer('lTitle'); return; } openLayer(back === 'lHome' ? 'lHome' : null); if(back !== 'lHome') showHud(true); if(scene === 'drive' && dv2){ el('boatBar').dataset.key = ''; driveBar(); } }
+function open(){ said = ''; typed = ''; typing = false; back = overlay; openLayer('lLink'); if(P && familyCode() && !Net.peer) netStart(); draw(true); }
+function close(){ ok = ''; try{ speechSynthesis.cancel(); }catch(e){} if(!P || scene === 'title'){ openLayer('lTitle'); return; } var b = back === 'lHome' || back === 'lResult' ? back : null; openLayer(b); if(!b) showHud(true); if(scene === 'drive' && dv2){ el('boatBar').dataset.key = ''; driveBar(); } }
 
 /* ---------------- going to each other ---------------- */
 function canGo(){ return scene === 'drive' || scene === 'ocean' || (scene === 'yard' && !(typeof yard !== 'undefined' && yard && yard.phase === 'reveal')); }
