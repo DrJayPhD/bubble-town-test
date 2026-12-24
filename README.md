@@ -240,3 +240,15 @@ a cherry). Toppings are free, each has its Russian word, and the cone is eaten b
 - Lie down in a bed and pick a dream (`DREAMS`): the sea, Coral Run, the Glow Maze, the Snow Palace or a dance show. No letter door. When it ends she wakes up next to the same bed. A linked sister sees her asleep.
 - The bathtub goes down to the sea and back to the same bathroom.
 - One trip at a time is kept in `trip`, so the car and the house are where she left them. The first cover shows a safety note: never open a real one.
+
+## Record store (test version)
+
+`records.js` is a shop on Market Street, between the gym and the car shop. Four album covers hang on the
+wall. Tap one, pick a song, and it plays on a record player (the arm swings over, the needle drops, a soft
+crackle) or a CD player. `ALB` lists the albums; each song is a 90 second clip, `music/<album id><number>.m4a`,
+with the cover in `music/<album id>.jpg`. The game plays the files itself, so there is no login, no ad and no
+music service involved. Add only songs that are already released.
+
+Two girls in the store see each other dance, and "Listen with" joins the other one's song at the same moment.
+`Voices.say` stays quiet while a song plays. Favorites are kept in `save.town.life.records`. The store
+shares the gym's parking lot.

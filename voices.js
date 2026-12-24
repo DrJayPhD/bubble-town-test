@@ -33,6 +33,7 @@ var CAST = {
   'Mr. Gus':       {g:'m', v:['gordon', 'lee', 'daniel'], p:.75, r:1},
   'Mr. Finn':      {g:'m', v:['oliver', 'daniel'], p:1.03, r:.92},
   'Ms. Nadia':     {g:'w', v:['serena', 'moira'], p:1.08, r:.98},
+  'Vinnie':        {g:'m', v:['aaron', 'rishi', 'daniel'], p:1.08, r:1},
   'Santa':         {g:'m', v:['daniel'], p:.55, r:.8},
   'Mia':           {g:'w', v:['samantha'], p:1.5, r:1.05},
   'Diego':         {g:'m', v:['daniel'], p:1.5, r:1.02},
@@ -83,7 +84,7 @@ function pieces(text){
 }
 var keep = [];                                               // Safari forgets a sentence nobody is holding on to
 function say(text, who){
-  if(!('speechSynthesis' in window)) return;
+  if(!('speechSynthesis' in window) || window.Disc && Disc.busy()) return;                   // in the record store nobody talks over the music
   try{ speechSynthesis.cancel(); }catch(e){}
   var c = role(who), L = pieces(text); keep = [];
   L.forEach(function(q){

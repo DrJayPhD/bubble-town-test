@@ -29,6 +29,7 @@ var PLACE = {
   park:    'This is the park. There is a pond with ducks, some swings, and a big yellow slide.',
   cars:    'This is the car shop. Mr. Omar sells cars. You can try one first, then save up your lemonade coins.',
   gym:     'This is the martial arts gym. You can learn jiu-jitsu, judo and kickboxing, and earn stripes for your belt.',
+  records: 'This is the record store. You can hear songs on a record player or a CD player.',
   airport: 'This is the airport. You can learn how a Cessna 172 works, and fly it over the town.',
   gas:     'This is the gas station. When your car is low on gas, Mr. Gus helps you fill it up.'
 };
@@ -46,7 +47,7 @@ function draw(g, x, y, txt, key, col, size){
   g.restore();
 }
 function tap(px, py){
-  if(typeof scene === 'undefined' || scene !== 'drive' || !dv2 || overlay || dv2.placing || dv2.work !== undefined || (window.Garage && Garage.on) || (window.Gym && Gym.on) || (window.Plane && Plane.on) || (window.Pets && Pets.on)) return false;
+  if(typeof scene === 'undefined' || scene !== 'drive' || !dv2 || overlay || dv2.placing || dv2.work !== undefined || (window.Garage && Garage.on) || (window.Gym && Gym.on) || (window.Plane && Plane.on) || (window.Pets && Pets.on) || (window.Disc && Disc.on)) return false;
   for(var i=list.length - 1; i>=0; i--){ var t = list[i]; if(Math.abs(px - t.x) < t.w && Math.abs(py - t.y) < t.h){ try{ Audio_.blip(760); tell(t.key); }catch(e){ console.error('tag', e); } return true; } }
   return false;
 }

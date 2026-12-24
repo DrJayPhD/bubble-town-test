@@ -109,7 +109,7 @@ function got(role){ if(role && Net.peers[role]) ask = {role:role, t:Date.now()};
 function tick(){
   try{ draw();
     if(!ask || !P || !save) return; var p = Net.peers[ask.role], f = p && p.s; if(!f || Date.now() - ask.t > 120000){ ask = null; return; }
-    if(overlay || !canGo() || f.sc !== 'drive' || (dv2 && (dv2.placing || dv2.work !== undefined)) || (window.Garage && Garage.on) || (window.Gym && Gym.on) || (window.Plane && Plane.on) || (window.Pets && Pets.on)) { if(!ask.told){ ask.told = 1; toast('📣 ' + f.nm + ' wants to play in town!'); } return; }
+    if(overlay || !canGo() || f.sc !== 'drive' || (dv2 && (dv2.placing || dv2.work !== undefined)) || (window.Garage && Garage.on) || (window.Gym && Gym.on) || (window.Plane && Plane.on) || (window.Pets && Pets.on) || (window.Disc && Disc.on)) { if(!ask.told){ ask.told = 1; toast('📣 ' + f.nm + ' wants to play in town!'); } return; }
     var role = ask.role; ask = null; try{ sayEn(f.nm + ' wants to play in town! Do you want to go?'); }catch(e){}
     choose('Play together', '📣 ' + f.nm + ' wants to play in town!', 'Do you want to go?', {ic:'✨', label:'Yes, let’s go!', desc:'Go right to ' + f.nm, fn:function(){ hop(role); }}, {ic:'⏳', label:'Not now', desc:'Keep playing here', fn:function(){}});
   }catch(e){ console.error('link', e); }

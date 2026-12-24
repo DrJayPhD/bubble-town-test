@@ -500,7 +500,7 @@ function startEvent(){
   var o = ['carol', 'fire', 'ice', 'puppy'], k = pick(o.filter(function(x){ return !(ev && ev.k === x) && !(x === 'puppy' && (dog || job)); }));
   if(k === 'carol'){ ev = {k:k, t:0, life:55, m:0}; toast(holiday() ? '🎶 Carolers are singing at the church!' : '🎶 The choir is singing at the church!'); }
   else if(k === 'fire' || k === 'ice'){ var c = makeCar(1, k); c.top = k === 'fire' ? 190 : 70; for(var i=0; i<20 && seen(c.x, c.y, 80); i++) placeOn(c); cars.push(c); ev = {k:k, t:0, life:k === 'fire' ? 30 : 70, c:c, m:0}; toast(k === 'fire' ? '🚒 The fire truck is going to rescue a cat!' : '🍦 The ice cream truck is in town!'); }
-  else { var s = pick([[1700, 1100], [250, 1000], [1080, 1000], [2220, 1300], [690, 930]]); dog = {x:s[0], y:s[1], hx:s[0], hy:s[1], tx:s[0], ty:s[1], follow:0, d:1}; ev = {k:k, t:0, life:5};
+  else { var s = pick([[1700, 1100], [250, 1000], [1080, 1000], [2220, 1300], [590, 1108]]); dog = {x:s[0], y:s[1], hx:s[0], hy:s[1], tx:s[0], ty:s[1], follow:0, d:1}; ev = {k:k, t:0, life:5};
     startJob({n:'Find the puppy', ic:'🐶', pay:12, mem:['puppy', '🐶', 'I found a lost puppy'], steps:[{at:function(){ return [dog.x, dog.y]; }, r:44, ic:'🐶', txt:'A puppy is lost! Follow the arrow', done:function(){ dog.follow = 1; Audio_.chirp(); }}, {x:335, y:470, r:80, ic:'🏠', txt:'Take him home to the Kim twins on Maple Lane'}], end:function(){ dog = null; }, quit:function(){ dog = null; }}); }
 }
 function eventTick(dt){
@@ -729,7 +729,7 @@ var CREW = [
 var PICKER = {name:'Mei', wage:6, rate:14};
 var LOOK = {theo:{skin:'#e9c39e', hair:'#6b4423', style:'short'}, nora:{skin:'#8d5a3b', hair:'#1a1a22', style:'curly'}, ben:{skin:'#f7dcc6', hair:'#f3d27a', style:'short', glasses:1}, lucy:{skin:'#f7dcc6', hair:'#b5532b', style:'pony'}, omar:{skin:'#c68a5e', hair:'#1a1a22', style:'short'}};
 var COSTS = [10, 30, 50, 80, 120];
-var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2, airport:.9};
+var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2, airport:.9, records:1};
 
 function biz(){
   var L = lf(); if(!L.biz) L.biz = {coins:20, lemons:10, price:2, stands:[], picker:0, cups:0, tree:12, last:Date.now(), led:{'in':0, lem:0, wage:0, stand:0}};
