@@ -231,7 +231,7 @@ function stripe(){ var d = data(), up = false; if(d.b < 0) d.b = 0; if(d.s >= 4 
 /* ============================ THE GYM ============================ */
 var G = null, box = null, COACH = {skin:'#c68a5e', hair:'#1a1a22', style:'short', shirt:'#f4f4f6', beard:1, pants:'#f4f4f6'};
 function el(t, css, x){ var e = document.createElement(t); if(css) e.style.cssText = css; if(x !== undefined) e.textContent = x; return e; }
-function say(t){ sayEn(t); }
+function say(t, who){ sayEn(t, who || 'Coach Leo'); }
 function easy(){ return save.mode === 'easy'; }
 function title(){ return (data().nm || 'The gym'); }
 function open(){

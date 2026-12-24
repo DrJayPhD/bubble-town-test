@@ -551,7 +551,7 @@ function openQ(){
     q.c.forEach(function(c, k){ var t = el('div', 'tile'); big(t, String(c.ic === undefined ? c.t : c.ic)); if(c.ic !== undefined) t.appendChild(document.createTextNode(c.t));
       t.onclick = function(){ if(job !== j || t.used) return;
         if(k === q.ok){ t.used = 1; t.className = 'tile sel'; Audio_.good(); hint.textContent = '⭐ ' + (q.yes || 'Yes! That is right.'); setTimeout(function(){ if(job !== j || !dv2) return; if(overlay === 'lPlace') placeLeave(); jobNext(); }, 1300); [].forEach.call(grid.children, function(x){ x.used = 1; }); }
-        else { t.used = 1; t.style.opacity = .35; Audio_.nope(); hint.textContent = '💡 ' + q.hint; sayEn(q.hint); } };
+        else { t.used = 1; t.style.opacity = .35; Audio_.nope(); hint.textContent = '💡 ' + q.hint; sayEn(q.hint, q.who); } };
       grid.appendChild(t); });
   });
   if(q.ru) setTimeout(function(){ if(overlay === 'lPlace') Audio_.say(q.ru); }, 1500);
@@ -966,7 +966,7 @@ function act(id){
   else if(id === 'bike' || id === 'scoot' || id === 'walk') mount(id === 'walk' ? '' : id);
   else if(id === 'quiz'){ if(job && job.steps[job.i].q) openQ(); }
   else if(id === 'gift'){ i = giftNear(); if(i >= 0) openGift(i); }
-  else if(id === 'wave'){ D.foot.wave = D.t + 2; var s = 'Ho ho ho! Merry Christmas, ' + kidName() + '!'; santaSays(s); sayEn(s); }
+  else if(id === 'wave'){ D.foot.wave = D.t + 2; var s = 'Ho ho ho! Merry Christmas, ' + kidName() + '!'; santaSays(s); sayEn(s, 'Santa'); }
   else if(id === 'jobs') jobsMenu(); else if(id === 'mem') memoryBook(); else if(id === 'biz') bizPanel();
   else if(id === 'ped'){ i = nearPed(); if(i) talkPed(i); }
   else if(id === 'sing'){ if(!ev || ev.sang) return toast('🎵 La la la!'); ev.sang = 1; D.foot.wave = D.t + 3; toast('🎵 Beautiful! +3 🫧'); pay(3); remember('carol', '🎶', holiday() ? 'I sang with the carolers' : 'I sang with the choir'); }

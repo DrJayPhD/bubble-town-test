@@ -118,7 +118,7 @@ function open(){
   if(!dv2) return; dv2.v = 0; dv2.goal = dv2.auto = null; openLayer(null); API.on = true; R = {x:.5, gx:.5, dir:1, ph:0, then:null, fish:[], pens:[], pops:[]}; stock(); showPads(false); Audio_.tone(1318, .18, 'sine', .09); Audio_.tone(1568, .3, 'sine', .09, .14); Life.remember('petshop', '🐾', 'I went to the pet shop'); bar();
   if(!data().hi){ data().hi = 1; keep(); talk('Welcome to the pet shop! I am Mr. Finn. Tap an animal to meet it. And look in the aquarium: the creatures you draw come and swim in it!'); }
 }
-function talk(t){ R.say = t; R.sayT = 7; sayEn(t); }
+function talk(t){ R.say = t; R.sayT = 7; sayEn(t, KEEPER); }
 function close(){ if(!API.on) return; API.on = false; R = null; try{ speechSynthesis.cancel(); }catch(e){} if(window.Town3D && Town3D.reset) Town3D.reset(); el('boatBar').dataset.key = ''; if(dv2 && scene === 'drive'){ showPads(true); if(Life.pads) Life.pads(); driveBar(); } }
 /* what swims in the aquarium: the shop's fish, what she drew, and what a linked sister drew */
 function stock(){
@@ -209,7 +209,7 @@ function pay(pet, f, cost){
     function coin(v, fn){ var c = document.createElement('button'); c.type = 'button'; c.textContent = v; var s = v === 10 ? 64 : v === 5 ? 58 : v === 2 ? 54 : 50; c.style.cssText = 'width:' + s + 'px;height:' + s + 'px;border-radius:50%;margin:3px 6px 3px 0;border:4px solid #d99a1c;background:#ffd23f;color:#7a4a08;font:700 22px Comfortaa,sans-serif;vertical-align:middle'; c.onclick = fn; return c; }
     function sum(){ return on.reduce(function(a, v){ return a + v; }, 0); }
     function show(){ pile.innerHTML = ''; on.forEach(function(v, i){ pile.appendChild(coin(v, function(){ if(done) return; on.splice(i, 1); Audio_.blip(400); show(); })); }); var s = document.createElement('span'); s.textContent = on.length ? ' = ' + sum() : 'Tap coins to put them here'; if(!on.length) s.style.cssText = 'font-size:17px;opacity:.8;line-height:48px'; pile.appendChild(s); }
-    C.forEach(function(v){ row.appendChild(coin(v, function(){ if(done) return; if(sum() + v > cost){ Audio_.nope(); placeSay(sum() + ' and ' + v + ' is ' + (sum() + v) + '. That is too many. You need ' + (cost - sum()) + ' more.'); return; } on.push(v); Audio_.pop(); show(); var s = sum(); if(s < cost){ if(e) sayEn(String(s)); return; } done = true; Audio_.great(); sayEn(e ? s + '! That is right!' : on.join(' plus ') + ' is ' + s + '. Perfect!'); setTimeout(function(){ buy(pet, f, cost); }, 900); })); });
+    C.forEach(function(v){ row.appendChild(coin(v, function(){ if(done) return; if(sum() + v > cost){ Audio_.nope(); placeSay(sum() + ' and ' + v + ' is ' + (sum() + v) + '. That is too many. You need ' + (cost - sum()) + ' more.'); return; } on.push(v); Audio_.pop(); show(); var s = sum(); if(s < cost){ if(e) sayEn(String(s), KEEPER); return; } done = true; Audio_.great(); sayEn(e ? s + '! That is right!' : on.join(' plus ') + ' is ' + s + '. Perfect!', KEEPER); setTimeout(function(){ buy(pet, f, cost); }, 900); })); });
     show(); });
 }
 function buy(pet, f, cost){

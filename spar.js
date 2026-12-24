@@ -125,7 +125,7 @@ function bar(){
   if(n) r = K.row(); K.btn(r, '📋 Learn moves', function(){ K.home(); }, n ? 'ghost' : ''); K.btn(r, '🗺️ My plan', plan, n ? 'ghost' : 'gold'); K.btn(r, '👀 Who is here?', who, 'ghost'); K.btn(r, '🚪 Back to town', Gym.close, 'ghost');
 }
 function box(){ return document.getElementById('gymBox'); }
-function hello(n){ if(n.role){ netEmote('👋'); return; } var q = FOES[n.foe], t = q.hi[Math.floor(Math.random()*q.hi.length)]; n.src.hi = 2; toast(n.name + ': ' + t); K.say(t); }
+function hello(n){ if(n.role){ netEmote('👋'); return; } var q = FOES[n.foe], t = q.hi[Math.floor(Math.random()*q.hi.length)]; n.src.hi = 2; toast(n.name + ': ' + t); K.say(t, q.n); }
 function who(){
   var r, L = W.people.filter(function(p){ return !p.me; }).sort(function(a, b){ return (b.role ? 1 : 0) - (a.role ? 1 : 0); }), away = Net.st === 'on' ? peerList().filter(function(p){ return !p.s.gy; }) : []; g().mode = 'who'; K.panel('👀', 'Who is here?', 'Tap somebody, and you will walk to them.'); r = K.row();
   L.forEach(function(p){ K.btn(r, (p.role ? '👭 ' : p.foe === 'leo' ? '🥋 ' : '🙂 ') + p.name, function(){ walk(); W.to = p.name; W.goal = [p.x, p.y]; }, p.role ? 'gold' : 'ghost'); }); if(away.length){ r = K.row(); away.forEach(function(p){ r.appendChild(K.el('div', 'font-size:16px;opacity:.85;margin:4px 8px', p.s.nm + ' is not in the gym now.')); }); } K.btn(K.row(), '◀ Back', function(){ walk(); }, 'ghost'); K.say(L.map(function(p){ return p.name; }).join(', ') + '.');

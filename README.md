@@ -222,6 +222,18 @@ even on the other.
 - One pet can come along in town, at home and under the sea. Away from its own air or water it rides in a bubble.
 - Saved in `save.town.life.pets`, at most 8. Linked iPads get a copy (`send`, `got`).
 
+## Voices and ice cream (test version)
+
+`voices.js` gives everybody their own voice: `CAST` lists each person with a man's or woman's voice,
+the voices to try first, a pitch and a speed. The voices are the ones built into the iPad, so nothing
+is downloaded and nothing leaves the device. A downloaded Enhanced or Premium voice is used when the
+browser offers it. `sayEn(text, who)` speaks: `who` is a name from the cast or the person drawn on a
+panel, and nobody means the storyteller. A new character needs one line in `CAST`. People walking by
+get a voice from their name. Russian words are read by the Russian voice.
+
+Sunny's shop has five flavors and six toppings (sauce, sprinkles, nuts, gummy bears, whipped cream,
+a cherry). Toppings are free, each has its Russian word, and the cone is eaten bite by bite.
+
 ## Secret ways to the sea (test version)
 
 - `deep.js` joins the town and the sea. Four manhole covers and the duck pond each have a green pipe under the sea, so they are shortcuts across town as well. The list is `HOLES`.

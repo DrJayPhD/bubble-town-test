@@ -3604,14 +3604,8 @@ function folkPos(id, t){ return id === 'mo' ? moAt(t) : FOLKS[id].at; }
 function folkStop(id, t){ if(id === 'mo'){ const m = moAt(t); return [m[0], 500]; } return FOLKS[id].stop; }
 
 /* ---- read aloud, so the little one can follow along ---- */
-// the most human voice on this iPad: Premium, then Enhanced (downloaded in Settings), then the plain ones
-const enScore = v=>{ const n = v.name + ' ' + v.voiceURI; return (/premium/i.test(n) ? 8 : /enhanced|natural/i.test(n) ? 6 : 0) + (/samantha|ava|zoe|allison|susan/i.test(n) ? 2 : 0) + (/en.US/i.test(v.lang) ? 1 : 0); };
-function sayEn(text){
-  try{ if(!('speechSynthesis' in window)) return; speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/[^\w\s.,!?’'-]/g, ' ')); u.lang = 'en-US'; u.rate = .95; u.pitch = 1;
-    const v = speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang)).sort((a, b)=>enScore(b) - enScore(a))[0];
-    if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
-}
+// who: a name from the cast in voices.js, or the person drawn on the panel. Nobody: the storyteller
+function sayEn(text, who){ try{ if(window.Voices) Voices.say(text, who); }catch(e){} }
 
 /* ---- finding the way along the roads ---- */
 function roadPath(ax, ay, bx, by){
@@ -3818,7 +3812,9 @@ function drawFolk(g, cx, cy, s, f, t, shirt){
 }
 
 /* ---- inside: one panel for every visit ---- */
-function placeShow(eye, title, folk, say, body){
+let plWho = null;                                       // who is talking on this panel
+function placeShow(eye, title, folk, say, body, who){
+  plWho = who || folk;
   $('#plEye').textContent = eye; $('#plTitle').textContent = title;
   const c = $('#plFace'), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
   c.hidden = !folk;
@@ -3827,7 +3823,7 @@ function placeShow(eye, title, folk, say, body){
   const b = $('#plBody'); b.innerHTML = ''; if(body) body(b);
   openLayer('lPlace');
 }
-function placeSay(txt){ $('#plSay').textContent = txt; sayEn(txt); }
+function placeSay(txt){ $('#plSay').textContent = txt; sayEn(txt, plWho); }
 function plBtn(box, label, fn, cls){ const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || 'gold') + ' sm'; b.textContent = label; b.style.margin = '6px 8px 0 0'; b.onclick = fn; box.appendChild(b); return b; }
 function placeLeave(){ try{ speechSynthesis.cancel(); }catch(e){} clearInterval(pumpT); openLayer(null); showHud(true); if(dv2){ $('#boatBar').dataset.key = ''; driveBar(); } }
 $('#plLeave').onclick = placeLeave;
@@ -4027,20 +4023,50 @@ function enterPlace(id){
   }
   if(id === 'icecream'){
     const FL = [{c:'#ff9cc2', ru:'клубника', en:'strawberry'}, {c:'#6b4423', ru:'шоколад', en:'chocolate'}, {c:'#fff3d6', ru:'ваниль', en:'vanilla'}, {c:'#a8f0c8', ru:'мята', en:'mint'}, {c:'#ffd23f', ru:'манго', en:'mango'}];
-    let scoops = [];
-    return placeShow(eye, 'Ice cream', f, `Hi ${nm}! Pick up to three scoops. Each cone is 2 pearls.`, b=>{
-      const c = document.createElement('canvas'); c.width = 200; c.height = 260; c.style.cssText = 'width:120px;display:block;margin:4px auto'; b.appendChild(c);
-      const g = c.getContext('2d');
-      const draw = ()=>{ g.clearRect(0, 0, 200, 260); g.fillStyle = '#f2c27a'; g.beginPath(); g.moveTo(60, 160); g.lineTo(140, 160); g.lineTo(100, 255); g.fill();
-        g.strokeStyle = '#c99a4e'; g.lineWidth = 2; for(let k=0; k<5; k++){ g.beginPath(); g.moveTo(64 + k*18, 160); g.lineTo(100, 250); g.stroke(); }
-        scoops.forEach((s, i)=>{ g.fillStyle = s.c; g.beginPath(); g.arc(100, 140 - i*44, 40, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(86, 128 - i*44, 10, 0, 7); g.fill(); }); };
+    const TOP = [{k:'sauce', ic:'🍫', ru:'сироп', en:'chocolate sauce'}, {k:'sprinkles', ic:'🌈', ru:'посыпка', en:'sprinkles'}, {k:'nuts', ic:'🥜', ru:'орехи', en:'nuts'}, {k:'gummy', ic:'🐻', ru:'мишки', en:'gummy bears'}, {k:'cream', ic:'☁️', ru:'сливки', en:'whipped cream'}, {k:'cherry', ic:'🍒', ru:'вишня', en:'a cherry'}];
+    let scoops = [], tops = {}, bites = 0, eating = false, nutTold = false;
+    return placeShow(eye, 'Ice cream', f, `Hi ${nm}! Pick up to three scoops, then add sprinkles, nuts, or anything you like. Each cone is 2 pearls.`, b=>{
+      const c = document.createElement('canvas'); c.width = 240; c.height = 330; c.style.cssText = 'width:138px;margin:0 26px 0 0';
+      const hold = document.createElement('div'); hold.style.cssText = 'display:flex;align-items:center;justify-content:center;margin:-6px 0 0'; hold.appendChild(c); b.appendChild(hold);
+      const g = c.getContext('2d'), SP = ['#ff5a7a', '#ffd23f', '#4fc3f7', '#6ee6a0', '#b58cff', '#ffffff'];
+      const at = i=>220 - i*46, rd = n=>{ const x = Math.sin(n*127.1)*43758.5; return x - Math.floor(x); };       // the same crumbs in the same places every time
+      const dot = (i, k, n)=>{ const a = k*2.4 + i*1.3, r = 37*Math.sqrt((k + .4)/n); return [120 + Math.cos(a)*r, at(i) - 2 + Math.sin(a)*r*.86, rd(i + k*7 + n)*3.1]; };
+      const sauce = y=>{ if(tops.sauce){ g.fillStyle = '#43240f'; g.beginPath(); g.arc(120, y, 42, Math.PI*1.03, Math.PI*1.97); [[150, 14], [136, 2], [120, 20], [104, 4], [90, 15]].forEach(d=>{ g.lineTo(d[0] + 7, y - 4); g.quadraticCurveTo(d[0] + 6, y + d[1], d[0], y + d[1]); g.quadraticCurveTo(d[0] - 6, y + d[1], d[0] - 7, y - 4); }); g.closePath(); g.fill(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.arc(120, y, 34, Math.PI*1.2, Math.PI*1.42); g.stroke(); } };
+      const draw = ()=>{ g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 240, 330); const n = scoops.length, y = at(n - 1);
+        g.fillStyle = '#f2c27a'; g.beginPath(); g.moveTo(78, 236); g.lineTo(162, 236); g.lineTo(120, 326); g.fill();
+        g.strokeStyle = '#c99a4e'; g.lineWidth = 2; for(let k=0; k<5; k++){ g.beginPath(); g.moveTo(84 + k*18, 236); g.lineTo(120, 322); g.stroke(); }
+        scoops.forEach((s, i)=>{ const sy = at(i); g.fillStyle = s.c; g.beginPath(); g.arc(120, sy, 42, 0, 7); g.fill(); for(let k=0; k<6; k++){ g.beginPath(); g.arc(85 + k*14, sy + 27, 9, 0, 7); g.fill(); }
+          g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(104, sy - 14, 9, 0, 7); g.fill();
+          if(i === n - 1) sauce(y);                        // each scoop gets its crumbs before the next one goes on top
+          if(tops.nuts) for(let k=0; k<11; k++){ const p = dot(i, k, 11); g.save(); g.translate(p[0], p[1]); g.rotate(p[2]); g.fillStyle = k % 2 ? '#d9a05a' : '#b97a36'; g.strokeStyle = '#7d4d1c'; g.lineWidth = 1; g.beginPath(); g.moveTo(-5, 2); g.lineTo(-2, -4); g.lineTo(4, -3); g.lineTo(5, 3); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+          if(tops.sprinkles) for(let k=0; k<18; k++){ const p = dot(i, k, 18); g.save(); g.translate(p[0], p[1]); g.rotate(p[2]); g.strokeStyle = SP[(k + i) % 6]; g.lineWidth = 3.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(-3.6, 0); g.lineTo(3.6, 0); g.stroke(); g.restore(); }
+          if(tops.gummy) [[-24, 8, '#ff5a5a'], [2, 14, '#6ee65a'], [25, 6, '#ffb03a']].forEach((q, k)=>{ const x = 120 + q[0], yy = at(i) + q[1]; g.fillStyle = [q[2], '#ff8ad0', '#ffd23f'][(i + k) % 3]; [[0, 3, 6.5], [0, -5, 5], [-4, -9.5, 2.2], [4, -9.5, 2.2], [-5.5, 0, 2.4], [5.5, 0, 2.4], [-3.5, 9, 2.7], [3.5, 9, 2.7]].forEach(m=>{ g.beginPath(); g.arc(x + m[0], yy + m[1], m[2], 0, 7); g.fill(); }); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x - 2.6, yy - 6, 1.6, 1.6); g.fillRect(x + 1.2, yy - 6, 1.6, 1.6); }); });
+        if(n){
+          if(tops.cream){ [[0, 27], [-12, 20], [-23, 12]].forEach((q, k)=>{ g.fillStyle = k % 2 ? '#f3efe6' : '#ffffff'; g.beginPath(); g.ellipse(120, y - 38 + q[0], q[1], 10, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(150,140,120,.4)'; g.lineWidth = 1.4; g.stroke(); }); }
+          if(tops.cherry){ const cy = y - 47 - (tops.cream ? 26 : 0); g.strokeStyle = '#4c7a2a'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(120, cy - 6); g.quadraticCurveTo(124, cy - 17, 134, cy - 19); g.stroke(); g.fillStyle = '#d81e3a'; g.beginPath(); g.arc(120, cy, 9.5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(116.5, cy - 3.5, 2.6, 0, 7); g.fill(); }
+        }
+        if(bites){ g.globalCompositeOperation = 'destination-out'; const top = y - 80, h = (326 - top)*bites/4; g.fillRect(0, 0, 240, top + h - 12); for(let k=0; k<6; k++){ g.beginPath(); g.arc(50 + k*28, top + h - 12, 17, 0, 7); g.fill(); } g.globalCompositeOperation = 'source-over'; } };
       draw();
-      const grid = document.createElement('div'); grid.className = 'grid3'; b.appendChild(grid);
+      const row = t=>{ const p = document.createElement('p'); p.className = 'eyebrow'; p.textContent = t; b.appendChild(p); const q = document.createElement('div'); q.className = 'grid3'; b.appendChild(q); return q; };
+      const grid = row('1. Scoops'), grid2 = row('2. Toppings');
+      const say2 = (ru, say)=>{ if(say) placeSay(say); else Audio_.say(ru); };
       for(const fl of FL){ const t2 = document.createElement('div'); t2.className = 'tile'; t2.innerHTML = `<span class="big" style="color:${fl.c}">●</span>${fl.ru}<span class="cost">${fl.en}</span>`;
-        t2.onclick = ()=>{ if(scoops.length >= 3){ toast('Three scoops is the most!'); return; } scoops.push(fl); Audio_.say(fl.ru); Audio_.pop(); draw(); }; grid.appendChild(t2); }
-      plBtn(b, '😋 Eat it!', ()=>{ if(!scoops.length){ toast('Pick a scoop first'); return; }
-        if(save.pearls < 2){ placeSay('Oh, no pearls? This one is a gift from me!'); } else { save.pearls -= 2; persist(); updateHud(); }
-        Audio_.great(); placeSay(scoops.length === 3 ? 'Wow, a triple! Yum yum yum!' : 'Yum! Enjoy!'); scoops = []; setTimeout(draw, 800);
+        t2.onclick = ()=>{ if(eating) return; if(scoops.length >= 3){ toast('Three scoops is the most!'); return; } scoops.push(fl); Audio_.say(fl.ru); Audio_.pop(); draw(); }; grid.appendChild(t2); }
+      const tiles = TOP.map(tp=>{ const t2 = document.createElement('div'); t2.className = 'tile'; t2.innerHTML = `<span class="big">${tp.ic}</span>${tp.ru}<span class="cost">${tp.en}</span>`;
+        t2.onclick = ()=>{ if(eating) return; if(!scoops.length){ Audio_.nope(); placeSay('First pick a scoop, so the toppings have somewhere to sit!'); return; }
+          if(tops[tp.k]) delete tops[tp.k]; else tops[tp.k] = 1; t2.className = 'tile' + (tops[tp.k] ? ' sel' : ''); draw();
+          if(!tops[tp.k]){ Audio_.blip(400); return; }
+          if(tp.k === 'nuts' || tp.k === 'sprinkles') Audio_.crunch(); else Audio_.pop();
+          if(tp.k === 'nuts' && !nutTold){ nutTold = true; say2('', 'Crunchy nuts! Some friends cannot eat nuts, so always ask before you share.'); } else say2(tp.ru); };
+        grid2.appendChild(t2); return t2; });
+      plBtn(hold, '😋 Eat it!', ()=>{ if(eating) return; if(!scoops.length){ toast('Pick a scoop first'); return; }
+        const gift = save.pearls < 2, L = TOP.filter(tp=>tops[tp.k]).map(tp=>tp.en), all = L.length === TOP.length;
+        if(!gift){ save.pearls -= 2; persist(); updateHud(); }
+        Audio_.great(); eating = true;
+        placeSay((gift ? 'Oh, no pearls? This one is a gift from me! ' : '') + (all ? 'Wow, everything on top! That is the fanciest cone in town!' : L.length ? (scoops.length === 3 ? 'Wow, a triple with ' : 'Yum, ' + scoops[scoops.length - 1].en + ' with ') + (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' : '') + L[L.length - 1] + '!' : scoops.length === 3 ? 'Wow, a triple! Yum yum yum!' : 'Yum! Enjoy!'));
+        if(window.Life && Life.remember) Life.remember('icecream', '🍦', 'I made my own ice cream cone at Sunny’s shop');
+        const bite = ()=>{ if(!c.isConnected && !document.body.contains(c)) return; bites++; Audio_.crunch(); if(bites < 5){ draw(); setTimeout(bite, 650); return; } scoops = []; tops = {}; bites = 0; eating = false; tiles.forEach(x=>{ x.className = 'tile'; }); draw(); };
+        setTimeout(bite, 900);
         if(T.q.sunny !== 3) helped('sunny', 5); });
     });
   }
@@ -8232,20 +8258,21 @@ function step(){
 requestAnimationFrame(frame);
 </script>
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
+<script src="voices.js?v=1"></script>
 <script src="house.js?v=10"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
-<script src="tags.js?v=7"></script>
+<script src="tags.js?v=8"></script>
 <script src="link.js?v=7"></script>
 <script src="city.js?v=8"></script>
 <script src="parking.js?v=1"></script>
-<script src="townlife.js?v=12"></script>
+<script src="townlife.js?v=13"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
-<script src="garage.js?v=8"></script>
-<script src="gym.js?v=2"></script>
-<script src="spar.js?v=1"></script>
-<script src="plane.js?v=1"></script>
+<script src="garage.js?v=9"></script>
+<script src="gym.js?v=3"></script>
+<script src="spar.js?v=2"></script>
+<script src="plane.js?v=2"></script>
 <script src="deep.js?v=2"></script>
-<script src="pets.js?v=1"></script>
+<script src="pets.js?v=2"></script>
 <script src="town3d.js?v=14"></script>
 
 

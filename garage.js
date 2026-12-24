@@ -85,7 +85,7 @@ function carPanel(k){
     else { var ok = saving(b, c.cost); if(ok) plBtn(b, '✅ Buy it (' + c.cost + ' 💰)', function(){ if(coins() < c.cost) return; Life.biz().coins -= c.cost; v.own.push(k); choose(k, 1); keep(); Audio_.great(); Life.remember('car_' + k, '🚙', 'I saved up and bought a ' + c.n.toLowerCase()); shop('Congratulations! The ' + c.n.toLowerCase() + ' is yours. It is parked outside, and it has a place in your garage.'); }); else if(v.goal !== k) plBtn(b, '⭐ I am saving for this', function(){ v.goal = k; keep(); toast('⭐ I will tell you when you have enough!'); placeLeave(); });
       plBtn(b, '🚦 Try it first', function(){ tryK = k; tryT = 60; placeLeave(); if(dv2 && dv2.foot) Life.toCar(); toast('🚦 A test drive! You have one minute'); }, 'ghost'); }
     plBtn(b, '‹ Back', function(){ shop(); }, 'ghost');
-  });
+  }, face());
 }
 function choose(k, quiet){ var v = mine(); v.cur = k; tryT = 0; keep(); if(!quiet) toast('🚗 ' + CARS[k].n + ', ready to go!'); }
 function paints(b, k, done){ b.appendChild(el('p', 'eyebrow', 'Choose a color')); var g = el('div'); g.style.cssText = 'display:flex;flex-wrap:wrap;margin:6px 0 12px'; b.appendChild(g);
