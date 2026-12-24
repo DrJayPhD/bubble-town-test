@@ -30,6 +30,7 @@ var PLACE = {
   cars:    'This is the car shop. Mr. Omar sells cars. You can try one first, then save up your lemonade coins.',
   gym:     'This is the martial arts gym. You can learn jiu-jitsu, judo and kickboxing, and earn stripes for your belt.',
   records: 'This is the record store. You can hear songs on a record player or a CD player.',
+  police:  'This is the police station. Officer Grace teaches the rules of the road. If you get too many tickets, your car waits here.',
   airport: 'This is the airport. You can learn how a Cessna 172 works, and fly it over the town.',
   gas:     'This is the gas station. When your car is low on gas, Mr. Gus helps you fill it up.'
 };

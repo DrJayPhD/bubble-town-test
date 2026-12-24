@@ -290,6 +290,30 @@ comes back once more. Home has a family setting, "Russian practice", kept on the
 `bubbletown.russian`: every letter door, as a bonus (a "Just go in" button), or English only (English letters
 at the doors, no Russian in the shops, school or missions).
 
+## Police and the police station (test version)
+
+`police.js`. Driving through a red light or a stop sign, a bump, or long speeding brings Officer Grace. Her car stops the
+driver, she walks up, says which rule was broken and asks one question about it.
+- Advanced: a warning, then tickets of 5 and 10 coins, then the car goes to the police station. The driver sits in a cell
+  for 30 seconds and answers four questions. The car costs 20 coins to get back.
+- Easy: two warnings, then 2 and 3 coins, then 15 seconds, three questions and 6 coins. Bumps and speeding do not count.
+- Nobody gets stuck: with too few coins she washes the police car instead. A borrowed car is never taken away.
+- Good driving removes marks (10 good moves, 6 on easy), and so does "Practice the rules" at the station.
+- Leaving the game does not cancel a ticket. Saved in `save.town.life.cop`.
+
+## The Comet and other times (test version)
+
+`times.js`, drawn by `era` in `town3d.js`. The Comet is a silver car of our own design, 120 coins at Mr. Omar's shop. Tap
+"Set the time", pick a place, and drive 30 miles per hour (25 on easy). Coast Road allows 30, so nobody has to speed.
+- Dinosaurs, 67 million years ago: bring back eggs, feed a Triceratops, tiptoe past a sleeping T. rex.
+- Florida 600 years ago, with the Calusa people: shells for a net, sharing fish fairly, a canoe ride. Facts are from the
+  [Florida Museum](https://www.floridamuseum.ufl.edu/earth-systems/blog/tell-me-about-the-calusa-tribe/) and the
+  [National Park Service](https://www.nps.gov/bicy/learn/historyculture/native-people.htm). Before leaving, the game says
+  that the Seminole and Miccosukee people live in Florida today. Keep that, and keep the clothes plain.
+- The far future, "one that we imagined": batteries for a robot, writing a small program, planets from a star deck.
+- Each activity pays 4 coins the first time and 1 after that; all three in one place pay 10 more.
+- A phone booth on Coast Road tells jokes. When a linked player is in another time, it takes you there.
+
 ## Town map (test version)
 
 `map.js` replaces the long list behind Places. Every place has a picture on a drawn map with road names, a

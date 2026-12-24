@@ -217,13 +217,13 @@ var LEVEL = [[0, 'Learner', '🔰'], [8, 'Driver', '🚗'], [25, 'Safe driver', 
 function level(){ var g = city().good, b = 0, i; for(i=0; i<LEVEL.length; i++) if(g >= LEVEL[i][0]) b = i; return b; }
 var stat = {red:0, stop:0, walk:0, lane:0, sig:0, miss:0};      // this drive, for the driving school
 function good(n, txt){
-  var C = city(), was = level(); C.br += n; C.good++; streak++; if(window.Life && Life.pop) Life.pop('+' + n + ' 🧱 ' + txt, '#b8ffcf'); Audio_.good();
+  if(window.Cop) Cop.clean(); var C = city(), was = level(); C.br += n; C.good++; streak++; if(window.Life && Life.pop) Life.pop('+' + n + ' 🧱 ' + txt, '#b8ffcf'); Audio_.good();
   if(level() > was){ var L = LEVEL[level()]; C.br += 10; setTimeout(function(){ toast(L[2] + ' You are a ' + L[1] + ' now! +10 🧱'); Audio_.great(); }, 900); if(window.Life && Life.remember) Life.remember('drive' + level(), L[2], 'My driving license says ' + L[1]); }
   keep();
 }
 var streak = 0, tipT = {};
 function tip(id, txt, gap){ if(clock < (tipT[id] || 0)) return; tipT[id] = clock + (gap || 7); toast(txt); if(save.mode === 'easy') sayEn(txt); }
-function miss(id, txt){ streak = 0; stat.miss++; Audio_.tone(1900, .12, 'square', .05); Audio_.tone(1900, .3, 'square', .05, .17); tipT[id] = 0; tip(id, txt, 3); }
+function miss(id, txt){ if(window.Cop) Cop.saw(id); streak = 0; stat.miss++; Audio_.tone(1900, .12, 'square', .05); Audio_.tone(1900, .3, 'square', .05, .17); tipT[id] = 0; tip(id, txt, 3); }
 function kph(D){ return Math.abs(D.v)/10; }
 function heading(D){ var h = Math.abs(Math.cos(D.a)) > Math.abs(Math.sin(D.a)); return h ? [Math.cos(D.a) > 0 ? 1 : -1, 0] : [0, Math.sin(D.a) > 0 ? 1 : -1]; }
 
@@ -259,7 +259,7 @@ function grade(D, dt){
   if(ped){ if(v < 16) G.yield = (G.yield || 0) + dt; else if(v > 90) tip('ped', '🚶 Somebody is crossing. Let them go first', 8); }
   else if(G['yield'] > .5){ G['yield'] = 0; stat.walk++; good(2, 'You let them cross!'); } else G['yield'] = 0;
   // speed
-  if(D.road && kph(D) > D.road.lim*1.12){ G.fast = (G.fast || 0) + dt; if(G.fast > 1.1){ G.fast = 0; G.ok = 0; streak = 0; tip('fast', 'Slow down! The sign says ' + D.road.lim, 9); } } else G.fast = 0;
+  if(window.Cop) Cop.speed(D, dt); if(D.road && kph(D) > D.road.lim*1.12){ G.fast = (G.fast || 0) + dt; if(G.fast > 1.1){ G.fast = 0; G.ok = 0; streak = 0; tip('fast', 'Slow down! The sign says ' + D.road.lim, 9); } } else G.fast = 0;
 }
 function bumped(){ miss('bump', '🚶 Always stop for people'); }
 

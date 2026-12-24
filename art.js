@@ -89,7 +89,7 @@ function price(w, say){
     b.appendChild(card(w, 230)); prices().forEach(function(p){ plBtn(b, p + ' 💰', function(){ w.p = p; Audio_.blip(500 + p*50); price(w, p + ' coins. ' + speed(p) + '. Paint cost ' + paint() + ', so you keep ' + (p - paint()) + '.'); }, p === w.p ? 'gold' : 'ghost'); });
     b.appendChild(el('p', 'note', speed(w.p) + '. ' + w.p + ' − ' + paint() + ' for paint = ' + (w.p - paint()) + ' coins for you.')); 
     var full = !w.sale && onSale().length >= EASELS; if(full) b.appendChild(el('p', 'note', 'All ' + EASELS + ' easels are full. You can put this one out when something sells.'));
-    else plBtn(b, w.sale ? '✅ That is the price' : '🪧 Put it out for sale', function(){ if(!w.sale){ unhang(w.id); w.sale = 1; w.age = 0; w.need = 0; } keep(); Audio_.pop(); shop('“' + w.n + '” is on an easel in ' + (yard(P) ? 'your front yard' : 'your shop') + '. Now wait for a customer!'); }); 
+    else plBtn(b, w.sale ? '✅ That is the price' : '🏷️ Put it out for sale', function(){ if(!w.sale){ unhang(w.id); w.sale = 1; w.age = 0; w.need = 0; } keep(); Audio_.pop(); shop('“' + w.n + '” is on an easel in ' + (yard(P) ? 'your front yard' : 'your shop') + '. Now wait for a customer!'); }); 
     plBtn(b, '‹ Back', function(){ keep(); shop(); }, 'ghost'); });
 }
 
@@ -111,7 +111,7 @@ function item(w){
   placeShow('🎨 My art shop', w.n, null, w.sale ? 'It costs ' + w.p + ' coins. ' + speed(w.p) + '.' : w.t === 'pic' ? 'Hang it at home, or put it out for sale.' : 'Keep this pet, or put it out for sale.', function(b){
     b.appendChild(card(w, 260)); if(w.by) b.appendChild(el('p', 'note', 'Made by ' + w.by));
     if(w.sale){ plBtn(b, '🏷️ Change the price', function(){ price(w); }); plBtn(b, '💛 Keep it', function(){ w.sale = 0; if(C && C.id === w.id) C = null; keep(); item(w); }, 'ghost'); }
-    else { plBtn(b, '🪧 Sell it', function(){ price(w, 'How much should “' + w.n + '” cost?'); });
+    else { plBtn(b, '🏷️ Sell it', function(){ price(w, 'How much should “' + w.n + '” cost?'); });
       if(w.t === 'pet' && window.Pets && Pets.adopt) plBtn(b, '🏡 Take it home as a pet', function(){ if(!Pets.adopt(w.s, w.n)){ placeSay('Your house is full of pets already!'); Audio_.nope(); return; } drop(w); Audio_.great(); toast('💛 ' + w.n + ' is your pet now!'); shop(w.n + ' lives with you now. Tap My pets to take care of it.'); });
       if(w.t === 'pic' && yard(P)) plBtn(b, '🏡 Hang it in my house', function(){ placeLeave(); House.open(P); if(House.hang) House.hang(w.id); });
       var sure = 0, x = plBtn(b, '♻️ Recycle', function(){ if(!sure){ sure = 1; x.textContent = '♻️ Really recycle it?'; return; } unhang(w.id); drop(w); shop('The paper can become something new.'); }, 'ghost'); }
@@ -148,7 +148,7 @@ function serve(){
   var w = C && find(C.id), K = C; if(!w) return shop(); var e = easy(), bill = e ? w.p : w.p < 5 ? 5 : w.p < 10 ? 10 : 20, ans = e ? w.p : bill - w.p, opt = [ans], d, tries = 0, btns = []; K.t = -600;
   while(opt.length < 3){ d = ans + rnd1([-3, -2, -1, 1, 2, 3]); if(d > 0 && opt.indexOf(d) < 0) opt.push(d); } opt.sort(function(a, b){ return a - b; });
   placeShow('🔔 A customer', K.f.name, K.f, e ? 'I would love to buy “' + w.n + '”! How many coins does it cost?' : 'I would love to buy “' + w.n + '”! It costs ' + w.p + '. Here are ' + bill + ' coins. How much change do I get?', function(b){
-    b.appendChild(card(w, 200)); var n = el('p', 'stat', e ? new Array(w.p + 1).join('🪙').replace(/🪙/g, '💰') : bill + ' − ' + w.p + ' = ?'); n.style.cssText = 'font-size:26px;margin:4px 0'; b.appendChild(n);
+    b.appendChild(card(w, 200)); var n = el('p', 'stat', e ? new Array(w.p + 1).join('💰') : bill + ' − ' + w.p + ' = ?'); n.style.cssText = 'font-size:26px;margin:4px 0'; b.appendChild(n);
     opt.forEach(function(v){ var x = plBtn(b, e ? String(v) : v + ' 💰', function(){ if(!C || C !== K) return; if(v !== ans){ tries++; Audio_.nope(); placeSay(e ? 'Count the money bags with your finger. How many?' : 'Start at ' + w.p + ' and count up to ' + bill + '. How many steps?'); x.disabled = true; x.style.opacity = .4; if(tries > 1 && window.Help) Help.glow(function(){ return btns[opt.indexOf(ans)]; }); return; }
       if(window.Help) Help.clear(); var tip = tries ? 0 : 1; C = null; going = {f:K.f, x:K.x, t:0}; sold(w, w.p + tip); Audio_.great(); toast('🎨 Sold! +' + w.p + ' 💰' + (tip ? ' and a 1 💰 tip' : '')); placeShow('🎨 Sold!', '“' + w.n + '” has a new home', K.f, (e ? 'Yes, ' + ans + '! ' : bill + ' minus ' + w.p + ' is ' + ans + '. ') + rnd1(LOVE), function(q){ q.appendChild(card(w, 230)); plBtn(q, '🎨 My art shop', function(){ shop(); }); }); }); x.style.fontSize = '22px'; btns.push(x); });
     plBtn(b, 'Not now', function(){ if(C === K) K.t = 0; placeLeave(); }, 'ghost'); }, K.f);

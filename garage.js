@@ -16,7 +16,8 @@ var CARS = {
   jeep: {n:'Red jeep', cost:40, col:'#e0231f', off:1, say:'Big wheels and no roof! It drives fast on grass and snow.', horn:[330, 330]},
   truck:{n:'Pickup truck', cost:55, col:'#2f8f8a', off:1, say:'Strong and tall. Good on grass, too.', horn:[262, 196]},
   van:  {n:'Camper van', cost:70, col:'#ff9a3c', say:'A tiny house on wheels, with curtains.', horn:[523, 659]},
-  sport:{n:'Sports car', cost:90, col:'#7a4fe0', say:'Low and shiny. The speed limit is still the speed limit!', horn:[494, 622]}};
+  sport:{n:'Sports car', cost:90, col:'#7a4fe0', say:'Low and shiny. The speed limit is still the speed limit!', horn:[494, 622]},
+  time: {n:'Comet time car', cost:120, col:'#c6ced6', say:'Somebody with wild white hair traded this in. He said it drives to other times! I do not know how. Set the time, and reach 30 miles per hour on Coast Road.', horn:[659, 988]}};
 var UPS = {
   basket:{r:'bike', ic:'🧺', n:'Flower basket', cost:8, say:'On the front of your bicycle'}, gears:{r:'bike', ic:'⚙️', n:'Fast gears', cost:15, say:'Your bicycle goes faster'}, bikegold:{r:'bike', ic:'🌟', n:'Golden bicycle', cost:35, say:'Shiny gold paint'},
   glow:{r:'scoot', ic:'✨', n:'Glowing wheels', cost:10, say:'Your scooter wheels light up'}, wheels:{r:'scoot', ic:'🛞', n:'Smooth wheels', cost:15, say:'Your scooter goes faster'}, scootgold:{r:'scoot', ic:'🌟', n:'Golden scooter', cost:35, say:'Shiny gold paint'}};
@@ -51,9 +52,9 @@ function got(role, d){
 }
 
 /* the car shop's yard, with three cars on show */
-var YARD = {x:612, y:966, w:140, h:124}, SHOW = [['jeep', 640], ['van', 682], ['sport', 724]];
+var YARD = {x:612, y:966, w:140, h:124}, SHOW = [['jeep', 629], ['van', 663], ['sport', 697], ['time', 733]];
 function solids(){ return spots().concat(SHOW.map(function(s){ return {x:s[1] - 15, y:1000, w:30, h:60, show:1}; })); }
-function onShow(){ return SHOW.map(function(s){ return {x:s[1], y:1030, a:Math.PI/2, kind:s[0], col:CARS[s[0]].col}; }); }
+function onShow(){ return SHOW.map(function(s){ return {x:s[1], y:1030, a:Math.PI/2, kind:s[0] === 'time' ? 'timeo' : s[0], col:CARS[s[0]].col}; }); }
 /* ---- the garages in town, one beside each girl's house ---- */
 function spots(){ if(GAR.list) return GAR.list; GAR.list = []; TOWN_HOUSES.forEach(function(h){ if(h.kid) GAR.list.push({id:h.kid, gar:1, x:h.x + h.w + 14, y:h.y + 14, w:84, h:100, c:h.c, roof:h.roof, stop:[h.x + h.w + 56, 548]}); }); return GAR.list; }
 function name(id){ if(!spots().some(function(s){ return s.id === id; })) return 'Our garage'; return (window.House ? House.title(id) : 'The house').replace(/house$/, 'garage'); }
@@ -87,7 +88,7 @@ function carPanel(k){
     plBtn(b, '‹ Back', function(){ shop(); }, 'ghost');
   }, face());
 }
-function choose(k, quiet){ var v = mine(); v.cur = k; tryT = 0; keep(); if(!quiet) toast('🚗 ' + CARS[k].n + ', ready to go!'); }
+function choose(k, quiet){ if(window.Cop && Cop.gone(k)){ toast('🚓 That car is at the police station'); return; } var v = mine(); v.cur = k; tryT = 0; keep(); if(!quiet) toast('🚗 ' + CARS[k].n + ', ready to go!'); }
 function paints(b, k, done){ b.appendChild(el('p', 'eyebrow', 'Choose a color')); var g = el('div'); g.style.cssText = 'display:flex;flex-wrap:wrap;margin:6px 0 12px'; b.appendChild(g);
   PAINT.forEach(function(c){ var s = el('button'); s.type = 'button'; s.setAttribute('aria-label', 'color'); s.style.cssText = 'width:46px;height:46px;border-radius:50%;margin:0 10px 10px 0;border:3px solid rgba(255,255,255,.7);background:' + c; s.onclick = function(){ mine().col[k] = c; keep(); Audio_.pop(); done(c); }; g.appendChild(s); }); }
 function upPanel(r){
@@ -106,7 +107,7 @@ var W = 158, H = 100;
 function list(v, own){
   var L = [], n = 0; function add(id, k, x, y, a, r, o){ var s = v.at[id]; o = o || {}; o.id = id; o.k = k; o.r = r; o.x = s ? s[0] : x; o.y = s ? s[1] : y; o.a = s ? s[2] : a; L.push(o); }
   if(v.stuff.rug) add('rug', 'rug', 0, 30, 0, 0, {flat:1});
-  v.own.forEach(function(k){ add('c_' + k, k, [-105, -35, 35, 105, 0][n], [10, 10, 10, 10, 72][n], n === 4 ? 0 : Math.PI/2, 27, {car:1, col:colorOf(v, k, own ? save.suit : v.suit)}); n++; });
+  v.own.forEach(function(k){ if(own && window.Cop && Cop.gone(k)) return; add('c_' + k, k, [-105, -35, 35, 105, 0, 100][n], [10, 10, 10, 10, 72, 72][n], n > 3 ? 0 : Math.PI/2, 27, {car:1, col:colorOf(v, k, own ? save.suit : v.suit)}); n++; });
   add('bike', 'bike', -120, 74, .3, 14, {col:bikeColor(v, 'bike'), up:v.up.basket ? 'basket' : ''}); add('scoot', 'scoot', -70, 78, .3, 12, {col:bikeColor(v, 'scoot'), up:v.up.glow ? 'glow' : ''});
   add('bench', 'bench', 95, -84, 0, 24); add('tires', 'tires', -138, -80, 0, 13); add('tools', 'tools', 30, -86, 0, 13); add('ball', 'ball', 60, 80, 0, 9); add('box', 'box', -100, -84, .2, 11);
   if(v.stuff.plant) add('plant', 'plant', 142, 82, 0, 11); if(v.stuff.sofa) add('sofa', 'sofa', -40, -80, Math.PI/2, 24); if(v.stuff.neon) add('neon', 'neon', 140, -50, 0, 10); return L;
@@ -184,6 +185,6 @@ function tick(dt){
   gT -= dt; if(gT <= 0){ gT = 3; var v = mine(); if(v.goal && v.own.indexOf(v.goal) < 0 && coins() >= CARS[v.goal].cost){ toast('⭐ You saved enough for the ' + CARS[v.goal].n.toLowerCase() + '! Go to the car shop'); Audio_.great(); v.goal = ''; keep(); } }
 }
 function honk(){ var h = CARS[kind()].horn; Audio_.tone(h[0], .22, 'square', .06); Audio_.tone(h[1], .24, 'square', .05, .16); }
-var G = window.Garage = {on:false, here:here, send:send, got:got, open:open, close:close, shop:shop, kind:kind, color:color, rough:function(){ return !!CARS[kind()].off; }, near:near, spots:spots, solids:solids, onShow:onShow, YARD:YARD, home:function(){ return !spots().some(function(s){ return s.id === P; }); }, name:name, down:down, move:move, up:up, draw:draw, tick:tick, honk:honk, ride:ride, fast:fast, CARS:CARS, _:function(){ return {room:room, v:mine(), tryT:tryT}; }};
+var G = window.Garage = {on:false, trying:function(){ return tryT > 0; }, colorOf:function(k){ return colorOf(mine(), k); }, here:here, send:send, got:got, open:open, close:close, shop:shop, kind:kind, color:color, rough:function(){ return !!CARS[kind()].off; }, near:near, spots:spots, solids:solids, onShow:onShow, YARD:YARD, home:function(){ return !spots().some(function(s){ return s.id === P; }); }, name:name, down:down, move:move, up:up, draw:draw, tick:tick, honk:honk, ride:ride, fast:fast, CARS:CARS, _:function(){ return {room:room, v:mine(), tryT:tryT}; }};
 cv.addEventListener('pointermove', function(e){ if(G.on) move(e); }); ['pointerup', 'pointercancel'].forEach(function(n){ addEventListener(n, function(e){ if(G.on) up(e); }); });
 })();

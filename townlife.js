@@ -210,7 +210,7 @@ function pedTick(p, dt, D){
 /* people drawn standing up, a little like paper dolls, so you can see who they are */
 function person(g, x, y, z, f, o){
   o = o || {};
-  var s = z*(f.kid ? .95 : 1.2), h = (o.h || 0)*z, sw = o.mv ? Math.sin((o.ph || 0)*11) : 0, xm = holiday();
+  var s = z*(f.kid ? .95 : 1.2), h = (o.h || 0)*z, sw = o.mv ? Math.sin((o.ph || 0)*11) : 0, xm = holiday() && !f.plain;
   g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y, 9*s/(1 + h*.012), 4*s/(1 + h*.012), 0, 0, 7); g.fill();
   g.save(); g.translate(x, y - h); g.scale(s*(o.dir < 0 ? -1 : 1), s);
   if(o.ride === 'bike'){                                        // a bicycle, seen from the side
@@ -731,7 +731,7 @@ var CREW = [
 var PICKER = {name:'Mei', wage:6, rate:14};
 var LOOK = {theo:{skin:'#e9c39e', hair:'#6b4423', style:'short'}, nora:{skin:'#8d5a3b', hair:'#1a1a22', style:'curly'}, ben:{skin:'#f7dcc6', hair:'#f3d27a', style:'short', glasses:1}, lucy:{skin:'#f7dcc6', hair:'#b5532b', style:'pony'}, omar:{skin:'#c68a5e', hair:'#1a1a22', style:'short'}};
 var COSTS = [10, 30, 50, 80, 120];
-var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2, airport:.9, records:1};
+var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2, airport:.9, records:1, police:.4};
 
 function biz(){
   var L = lf(); if(!L.biz) L.biz = {coins:20, lemons:10, price:2, stands:[], picker:0, cups:0, tree:12, last:Date.now(), led:{'in':0, lem:0, wage:0, stand:0}};
@@ -1026,7 +1026,7 @@ function draw(g, t, sx, sy, z){
   if(ev && ev.k === 'carol') for(i=0; i<5; i++) (function(k){ add(CAROL[0] - 44 + k*22, CAROL[1], function(x, y){ person(g, x, y, z, peds[k*2 + 1], {ph:t, h:Math.abs(Math.sin(t*3 + k))*3, dir:k < 3 ? 1 : -1, carry:'📖'}); if(k % 2 === 0){ g.font = Math.round(16*z) + 'px serif'; g.fillStyle = '#ffe9a8'; g.textAlign = 'center'; var u = (t*.6 + k*.31) % 1; g.globalAlpha = 1 - u; g.fillText('🎵', x + Math.sin(u*6)*8*z, y - (46 + u*46)*z); g.globalAlpha = 1; } }); })(i);
   if(dog && !(dog.follow && !D.foot)) add(dog.x, dog.y, function(x, y){ g.font = Math.round(24*z) + 'px serif'; g.textAlign = 'center'; g.save(); g.translate(x, y - (dog.mv ? Math.abs(Math.sin(t*10))*4*z : 0)); g.scale(-dog.d, 1); g.fillText('🐕', 0, 0); g.restore(); });
   if(!parade) cars.forEach(function(c){ var p = carPos(c); add(p[0], p[1], function(x, y){ drawCar(g, x, y, c, z, t); }); });
-  if(D.foot) add(D.foot.car.x, D.foot.car.y, function(x, y){ if(D.veh) drawCar(g, x, y, {kind:D.veh, a:D.foot.car.a}, z, t); else carTop(g, x, y, D.foot.car.a, z, SUITS[save.suit]); });
+  if(D.foot && !(window.Cop && !D.veh && Cop.mineGone())) add(D.foot.car.x, D.foot.car.y, function(x, y){ if(D.veh) drawCar(g, x, y, {kind:D.veh, a:D.foot.car.a}, z, t); else carTop(g, x, y, D.foot.car.a, z, SUITS[save.suit]); });
   if(parade) for(i=0; i<16; i++) (function(k){ var px = 2330 - parade.t*48 + k*40; if(px < 1180 || px > 2330) return; add(px, 800 + (k % 2 ? 14 : -10), function(x, y){
       if(k % 5 === 2){ g.fillStyle = PARTY[k % 5]; roundRect(g, x - 34*z, y - 22*z, 68*z, 24*z, 8*z); g.fill(); g.fillStyle = '#333'; g.beginPath(); g.arc(x - 20*z, y + 2*z, 5*z, 0, 7); g.arc(x + 20*z, y + 2*z, 5*z, 0, 7); g.fill(); g.font = Math.round(38*z) + 'px serif'; g.textAlign = 'center'; g.fillText(['🎂', '🐳', '🍋'][Math.floor(k/5) % 3], x, y - (20 + Math.abs(Math.sin(t*4))*5)*z); }
       else person(g, x, y, z, peds[k % peds.length], {ph:t + k, mv:1, dir:-1, wave:1, h:Math.abs(Math.sin(t*6 + k))*4, carry:k % 3 ? '🎈' : '🥁'}); }); })(i);
@@ -1106,7 +1106,7 @@ function scene3(t){
   if(window.Park) Park.cars().forEach(function(c){ C.push(c); });
   if(!parade) cars.forEach(function(c){ var p = carPos(c); C.push({x:p[0], y:p[1], a:c.a, kind:c.kind === 'car' && xm && c.col === '#d9534f' ? 'tree' : c.kind, col:c.col, brake:c.brake, sig:c.sig || (c.pass > .5 ? 'l' : '')}); });
   else for(i=0; i<16; i++){ var px = 2330 - parade.t*48 + i*40; if(px < 1180 || px > 2330) continue; if(i % 5 === 2) C.push({x:px, y:800, a:Math.PI, kind:['ice', 'bus', 'fire'][Math.floor(i/5) % 3], col:'#fff'}); else man(px, 800 + (i % 2 ? 14 : -10), Math.abs(Math.sin(t*6 + i))*3, Math.PI, peds[i % peds.length], {ph:t + i, mv:1, wave:1}); }
-  var mine_ = D.foot ? D.foot.car : D; C.push({x:mine_.x, y:mine_.y, a:mine_.a, kind:D.veh || (window.Garage ? Garage.kind() : 'car'), col:window.Garage ? Garage.color() : SUITS[save.suit], brake:!D.foot && D.brake, sig:D.foot ? '' : D.blink, me:!D.foot});
+  var mine_ = D.foot ? D.foot.car : D; if(window.Cop) Cop.scene(man, C, t); if(window.Times) Times.scene(O, t); if(!(D.foot && !D.veh && window.Cop && Cop.mineGone())) C.push({x:mine_.x, y:mine_.y, a:mine_.a, kind:D.veh || (window.Garage ? Garage.kind() : 'car'), col:window.Garage ? Garage.color() : SUITS[save.suit], brake:!D.foot && D.brake, sig:D.foot ? '' : D.blink, me:!D.foot});
   if(D.foot && D.work === undefined && v !== 'fp') man(D.x, D.y, D.foot.h, v === 'fp' ? D.foot.look : D.a, me(), {ph:D.foot.ph, mv:D.v > 10 && D.foot.ride !== 'scoot', ride:D.foot.ride, wave:D.foot.wave > D.t, me:1});
   if(Net.st === 'on') peerList().forEach(function(pp){ var f = pp.s; if(f.sc !== 'drive' || f.fx === null || f.ga) return; if(f.wk) man(f.fx, f.fy, f.jh || 0, f.fh, look3(f), {ph:t, ride:f.rd || '', mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); else C.push({x:f.fx, y:f.fy, a:f.fh, kind:window.Garage && Garage.CARS[f.vk] ? f.vk : 'car', col:/^#[0-9a-f]{6}$/i.test(f.vc) ? f.vc : SUITS[f.su] || SUITS[0]}); }); if(window.Garage) C.push.apply(C, Garage.onShow());
   return {people:P, cars:C, things:O};
