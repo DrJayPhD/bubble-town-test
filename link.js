@@ -44,7 +44,7 @@ function state(){
   return ['🔎', 'Looking for ' + nm + '…', 'On the other iPad, open Bubble Town' + (s ? ' and pick ' + nm : '') + '. Check that it shows the same family code.'];
 }
 function blocked(){ for(var k in Net.peers) if(Net.peers[k].blocked && !(Net.peers[k].conn && Net.peers[k].conn.open)) return FIXED_ROLES.indexOf(k) >= 0 ? k : 'friend'; return ''; }
-function where(f){ return f.hs ? 'is in ' + House.title(f.hs.id) : LAYER_SAYS[f.ov] || SCENE_SAYS[f.sc] || 'is playing'; }
+function where(f){ return f.hs ? 'is in ' + House.title(f.hs.id) : f.ga && window.Garage ? 'is in ' + Garage.name(f.ga.id) : LAYER_SAYS[f.ov] || SCENE_SAYS[f.sc] || 'is playing'; }
 
 /* ---------------- the card ---------------- */
 function btn(box, label, fn, cls){ var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || 'gold'); b.textContent = label; b.style.margin = '6px 8px 0 0'; b.onclick = fn; box.appendChild(b); return b; }
@@ -59,6 +59,7 @@ function draw(force){
   if(code){ t = note(box, 'Family code: '); var b = document.createElement('b'); b.textContent = code; b.style.cssText = 'font-size:30px;letter-spacing:.14em;color:#ffe08a'; t.appendChild(b); }
   L.forEach(function(p){ var f = p.s; note(box, f.nm + ' ' + where(f) + '.');
     if(f.hs) btn(box, '🏡 Go in with ' + f.nm, function(){ close(); House.open(f.hs.id); });
+    else if(f.ga && window.Garage) btn(box, '🔧 Go in with ' + f.nm, function(){ close(); if(!canGo()){ toast('Finish this first, then go to town'); return; } var id = f.ga && f.ga.id; if(id) town(function(){ Garage.open(id); }); });
     else if(f.sc === 'drive') btn(box, '✨ Go to ' + f.nm, function(){ close(); hop(p.role); });
     btn(box, '📣 Ask ' + f.nm + ' to come', function(){ if(scene !== 'drive'){ if(!canGo()){ toast('Finish this first, then go to town'); return; } }
       try{ p.conn.send({k:'come'}); }catch(e){} toast('📣 Asked ' + f.nm + ' to come to town'); close(); if(scene !== 'drive') town(); }, 'ghost'); });

@@ -108,6 +108,9 @@ linked and what to do if not, takes you to your sister, or asks her to come to t
 Links go straight from iPad to iPad; there is no relay (PeerJS's free ones are gone), so a network that keeps its
 devices apart will block them. The card says so, and `bubbletown.ice` can hold a relay of your own.
 
+**Garages:** drive at a garage door and you are inside. Your car rolls to its place, then you walk around on foot
+(touch the floor). Linked players in the same garage see each other.
+
 **Playing together:** in the Home dome, make a family code on one iPad and type it on the others.
 Each iPad picks a different player: Diver One, Diver Two, **Papa**, **Mama** (grown-ups have their own
 look and saves), or **A friend** (a visiting friend's iPad asks for the code on the title screen; several
