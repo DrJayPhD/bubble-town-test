@@ -3576,10 +3576,12 @@ function folkPos(id, t){ return id === 'mo' ? moAt(t) : FOLKS[id].at; }
 function folkStop(id, t){ if(id === 'mo'){ const m = moAt(t); return [m[0], 500]; } return FOLKS[id].stop; }
 
 /* ---- read aloud, so the little one can follow along ---- */
+// the most human voice on this iPad: Premium, then Enhanced (downloaded in Settings), then the plain ones
+const enScore = v=>{ const n = v.name + ' ' + v.voiceURI; return (/premium/i.test(n) ? 8 : /enhanced|natural/i.test(n) ? 6 : 0) + (/samantha|ava|zoe|allison|susan/i.test(n) ? 2 : 0) + (/en.US/i.test(v.lang) ? 1 : 0); };
 function sayEn(text){
   try{ if(!('speechSynthesis' in window)) return; speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/[^\w\s.,!?’'-]/g, ' ')); u.lang = 'en-US'; u.rate = .95; u.pitch = 1.05;
-    const v = speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang)).sort((a, b)=>(/enhanced|premium|natural|samantha/i.test(b.name) ? 1 : 0) - (/enhanced|premium|natural|samantha/i.test(a.name) ? 1 : 0))[0];
+    const u = new SpeechSynthesisUtterance(text.replace(/[^\w\s.,!?’'-]/g, ' ')); u.lang = 'en-US'; u.rate = .95; u.pitch = 1;
+    const v = speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang)).sort((a, b)=>enScore(b) - enScore(a))[0];
     if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){}
 }
 
@@ -8185,7 +8187,7 @@ requestAnimationFrame(frame);
 <script src="city.js?v=6"></script>
 <script src="townlife.js?v=7"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
-<script src="garage.js?v=7"></script>
+<script src="garage.js?v=8"></script>
 <script src="town3d.js?v=7"></script>
 
 
