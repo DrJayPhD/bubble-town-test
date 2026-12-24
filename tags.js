@@ -64,6 +64,7 @@ function tell(key){
   if(k === 'harbor') return card('⚓', 'The harbor', null, 'This is the harbor. Your boat is waiting by the pier. Park here to sail out to sea.', 1880, 1370, '⚓ Driving to the harbor');
   if(k === 'lemons') return card('🍋', 'The lemon greenhouse', null, 'Lemons grow in this greenhouse. Pick some for your lemonade stand.', 1690, 1140, '🍋 Driving to the lemons');
   if(k === 'edge') return City.planner();
+  if(k === 'parking') return Park.tell(id, card);
   if(k === 'deep') return Deep.tell(id, card);
   if(k === 'lot'){ q = City.KINDS[City.city().lots[id]]; if(!q) return; by = City.by(id); s = City.stop(id); return card(q.ic, q.n, null, (by ? (by === P ? 'You built this ' : kid(by) + ' built this ') + q.n.toLowerCase() + '. ' : '') + q.why, s ? s[0] : null, s ? s[1] : null, q.ic + ' Driving there'); }
   if(k === 'stand'){ s = Life.biz().stands[+id]; if(!s) return; return card('🍋', 'Your lemonade stand', null, s.off === 1 ? 'This stand has no lemons left. Pick some more, or hire a picker.' : s.off === 2 ? 'Your helper is waiting to be paid. You need more coins.' : s.helper ? 'Your helper is selling lemonade here.' : 'Nobody is working at this stand right now. You can sell lemonade here, or hire a helper.', s.x, s.y, '🍋 Going to your stand', function(b){ plBtn(b, '🍋 My lemonade', function(){ placeLeave(); Life.act('biz'); }, 'ghost'); }); }

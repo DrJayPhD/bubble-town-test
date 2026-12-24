@@ -25,8 +25,8 @@ function setKind(r, k){ var s = SPEC[k]; r.k = k; r.n = s.n; r.w = s.w; r.m = s.
 function byName(n){ return ROADS.filter(function(r){ return r.name === n; })[0]; }
 ROADS.forEach(function(r){ setKind(r, 2); r.stub = !r.name; });
 setKind(byName('Coast Road'), 5).lim = 30; setKind(byName('Main Street'), 4).lim = 25;
-byName('Maple Lane').lim = 15; byName('Market Street').lim = 20; byName('Bell Lane').lim = 15;
-byName('Maple Lane').line = 'dash'; byName('Bell Lane').line = 'dash';      // quiet streets: a dashed line, the others get a double yellow line
+byName('Maple Lane').lim = 15; byName('Market Street').lim = 20; byName('Bell Lane').lim = 15; byName('Sunset Lane').lim = 15;
+byName('Maple Lane').line = 'dash'; byName('Bell Lane').line = 'dash'; byName('Sunset Lane').line = 'dash';      // quiet streets: a dashed line, the others get a double yellow line
 var BASE = ROADS.slice(), COAST = byName('Coast Road'), MAIN = byName('Main Street');
 var SCHOOL_X = 1610;                                         // the school crossing on Market Street
 
@@ -136,7 +136,7 @@ function roadAt(x, y, pad){
 window.nearRoad = function(x, y){
   var best = 1e9, i, r, px, py; for(i=0; i<ROADS.length; i++){ r = ROADS[i]; px = clamp(x, r.x1, r.x2); py = clamp(y, r.y1, r.y2); best = Math.min(best, Math.hypot(x - px, y - py) - (r.half - 40)); }
   if(x > LOT.x1 && x < LOT.x2 && y > LOT.y1 && y < LOT.y2) best = 0;
-  if(x > GAS_PAD.x1 && x < GAS_PAD.x2 && y > GAS_PAD.y1 && y < GAS_PAD.y2) best = 0; return Math.max(0, best);
+  if(x > GAS_PAD.x1 && x < GAS_PAD.x2 && y > GAS_PAD.y1 && y < GAS_PAD.y2) best = 0; if(best && window.Park && Park.on(x, y)) best = 0; return Math.max(0, best);
 };
 /* lane i (0 is beside the middle) as a distance right of the center line */
 function lane(r, i){ return r.m/2 + r.w*(Math.min(i, r.n - 1) + .5); }
@@ -177,7 +177,7 @@ function crossNear(x, y, m){ var L = crossings(), i, b = null, bd = m || 170, d;
 /* ---------------- the paint on the road: flat rectangles, [x, y, w, h, color] ---------------- */
 var marks_ = null;
 function marks(){
-  if(marks_) return marks_; arrows_ = []; var M = [], Y = '#ffcf33', W = '#f4f6f8', X = crossings();
+  if(marks_) return marks_; arrows_ = []; var M = window.Park ? Park.marks() : [], Y = '#ffcf33', W = '#f4f6f8', X = crossings();
   function rect(r, u, s, len, wid, c){ if(r.hor) M.push([u, r.y1 + s - wid/2, len, wid, c]); else M.push([r.x1 + s - wid/2, u, wid, len, c]); }
   ROADS.forEach(function(r){
     if(r.stub) return;
@@ -349,6 +349,7 @@ function map(g, A){
   g.setLineDash([]);
   ROADS.forEach(function(r){ if(r.stub) return; g.strokeStyle = r.jam ? '#d9534f' : '#5d666d'; g.lineWidth = r.half*2*K; g.beginPath(); g.moveTo(s(r.x1), q(Math.min(r.y1, 1080))); g.lineTo(s(r.x2), q(Math.min(r.y2, 1080))); g.stroke(); g.strokeStyle = '#ffcf33'; g.lineWidth = 1.5; g.stroke(); });
   g.textAlign = 'center'; g.textBaseline = 'middle';
+  if(window.Park) Park.all().forEach(function(l){ var b = l.box; if(b[1] > 1080) return; g.fillStyle = '#8b939a'; g.fillRect(s(b[0]), q(b[1]), (b[2] - b[0])*K, (b[3] - b[1])*K); g.fillStyle = '#fff'; g.font = '700 15px sans-serif'; g.fillText('P', s((b[0] + b[2])/2), q((b[1] + b[3])/2)); });
   PLACES.forEach(function(p){ if(p.y > 1100) return; g.fillStyle = p.roof; g.fillRect(s(p.x), q(p.y), p.w*K, p.h*K); g.font = '24px serif'; g.fillText(p.ic, s(p.x + p.w/2), q(p.y + p.h/2)); });
   each(LOTS, function(l, id){ var k = C.lots[id], ok = open(id), hot = A && A.lot === id; g.fillStyle = k ? '#dfe9d5' : ok ? '#f3e2b3' : 'rgba(255,255,255,.22)'; g.fillRect(s(l.x), q(l.y), l.w*K, l.h*K); g.strokeStyle = hot ? '#ffd23f' : ok ? '#8a6a3a' : 'rgba(255,255,255,.5)'; g.lineWidth = hot ? 5 : 2; g.strokeRect(s(l.x), q(l.y), l.w*K, l.h*K);
     g.fillStyle = '#12324a'; g.font = (k ? 34 : 24) + 'px serif'; g.fillText(k ? KINDS[k].ic : ok ? '🏗️' : '🌱', s(l.x + l.w/2), q(l.y + l.h/2)); });
@@ -429,6 +430,7 @@ var trees_ = null;
 function trees(){
   if(trees_) return trees_; trees_ = []; var S = TOWN_HOUSES.concat(PLACES, window.Garage ? Garage.spots().concat([Garage.YARD]) : []), i, C = city();
   for(i=0; i<(window.LEGACY ? 80 : 130); i++){ var x = 60 + (i*331) % 3590, y = 40 + (i*197 + Math.floor(i/11)*53) % 1380; if(nearRoad(x, y) < 92 || y > 1290 && x > 1250 && x < 2200) continue;
+    if(window.Park && Park.on(x, y, 30)) continue;
     if(S.some(function(h){ return x > h.x - 34 && x < h.x + h.w + 34 && y > h.y - (h.ours ? 180 : 34) && y < h.y + h.h + 34; })) continue;
     if(Object.keys(LOTS).some(function(id){ var l = LOTS[id], m = C.lots[id] ? 24 : -40; return (open(id) || C.lots[id]) && x > l.x - m && x < l.x + l.w + m && y > l.y - m && y < l.y + l.h + m; })) continue;
     if(Math.hypot(x - 1690, y - 1066) < 130 || Math.hypot(x - 1300, y - 1000) < 90 || x > 1560 && x < 1625 && y > 690 && y < 770) continue; trees_.push([x, y, .8 + (i*37 % 10)/18]); }

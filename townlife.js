@@ -182,7 +182,8 @@ function pedTick(p, dt, D){
   if(p.dvx || p.dvy){ p.x += p.dvx*dt; p.y += p.dvy*dt; p.dvx *= .9; p.dvy *= .9; if(Math.abs(p.dvx) + Math.abs(p.dvy) < 4) p.dvx = p.dvy = 0; }
   // nobody ever gets bumped: they hop out of the way
   var d = dist(p.x, p.y, D.x, D.y);
-  if(!D.foot && d < 62 && Math.abs(D.v) > 50 && p.h === 0){
+  // only somebody in the way of the car, not everybody on the sidewalk beside it
+  if(!D.foot && d < 62 && Math.abs(D.v) > 50 && p.h === 0 && ((p.x - D.x)*Math.cos(D.a) + (p.y - D.y)*Math.sin(D.a))*(D.v > 0 ? 1 : -1) > -10 && Math.abs((p.y - D.y)*Math.cos(D.a) - (p.x - D.x)*Math.sin(D.a)) < 23){
     var s = (p.x - D.x)*-Math.sin(D.a) + (p.y - D.y)*Math.cos(D.a) >= 0 ? 1 : -1;
     p.dvx = -Math.sin(D.a)*s*260; p.dvy = Math.cos(D.a)*s*260; p.vh = 170; p.h = .1; say(p, pick(['Whoa!', 'Hop!', 'Careful!']), 1.2); D.v *= .55; City.bumped();
   }
@@ -304,7 +305,7 @@ function drawCar(g, x, y, c, z, t){ z *= .8;      // small enough for the lanes,
 var BALL0 = [2140, 1015], GOAL = {x:2290, y1:965, y2:1045};
 function makeItems(){
   var want = [['cone',1282,860],['cone',1296,872],['cone',1288,900],['box',2290,770],['box',2312,762],['box',2300,740],['can',1060,560],['can',720,560],['can',1590,860],['box',1690,1290],['box',1670,1310],['cone',1960,900],['cone',1945,925],['can',1278,752]];
-  if(holiday()) want = want.concat([['snow',690,410],['snow',120,560],['snow',940,560],['snow',1420,752],['snow',1310,1100],['snow',2030,1100],['snow',2270,900]]);
+  if(holiday()) want = want.concat([['snow',690,410],['snow',172,566],['snow',940,560],['snow',1420,752],['snow',1310,1100],['snow',2030,1100],['snow',2270,900]]);
   items = want.filter(function(w){ return !inSolid(w[1], w[2], 4); }).map(function(w){ return {k:w[0], x:w[1], y:w[2], hx:w[1], hy:w[2], h:0, vx:0, vy:0, vh:0, r:0, vr:0, t:0}; });
   var S = City.stadium(); if(S) items.push({k:'ball', big:1, x:S.x + S.w/2, y:S.y + S.h/2 + 20, hx:S.x + S.w/2, hy:S.y + S.h/2 + 20, h:0, vx:0, vy:0, vh:0, r:0, vr:0, t:0});
   items.push({k:'ball', x:BALL0[0], y:BALL0[1], hx:BALL0[0], hy:BALL0[1], h:0, vx:0, vy:0, vh:0, r:0, vr:0, t:0});
@@ -499,7 +500,7 @@ function startEvent(){
   var o = ['carol', 'fire', 'ice', 'puppy'], k = pick(o.filter(function(x){ return !(ev && ev.k === x) && !(x === 'puppy' && (dog || job)); }));
   if(k === 'carol'){ ev = {k:k, t:0, life:55, m:0}; toast(holiday() ? '🎶 Carolers are singing at the church!' : '🎶 The choir is singing at the church!'); }
   else if(k === 'fire' || k === 'ice'){ var c = makeCar(1, k); c.top = k === 'fire' ? 190 : 70; for(var i=0; i<20 && seen(c.x, c.y, 80); i++) placeOn(c); cars.push(c); ev = {k:k, t:0, life:k === 'fire' ? 30 : 70, c:c, m:0}; toast(k === 'fire' ? '🚒 The fire truck is going to rescue a cat!' : '🍦 The ice cream truck is in town!'); }
-  else { var s = pick([[1700, 1100], [300, 980], [900, 960], [2220, 1300], [700, 860]]); dog = {x:s[0], y:s[1], hx:s[0], hy:s[1], tx:s[0], ty:s[1], follow:0, d:1}; ev = {k:k, t:0, life:5};
+  else { var s = pick([[1700, 1100], [250, 1000], [1080, 1000], [2220, 1300], [690, 930]]); dog = {x:s[0], y:s[1], hx:s[0], hy:s[1], tx:s[0], ty:s[1], follow:0, d:1}; ev = {k:k, t:0, life:5};
     startJob({n:'Find the puppy', ic:'🐶', pay:12, mem:['puppy', '🐶', 'I found a lost puppy'], steps:[{at:function(){ return [dog.x, dog.y]; }, r:44, ic:'🐶', txt:'A puppy is lost! Follow the arrow', done:function(){ dog.follow = 1; Audio_.chirp(); }}, {x:335, y:470, r:80, ic:'🏠', txt:'Take him home to the Kim twins on Maple Lane'}], end:function(){ dog = null; }, quit:function(){ dog = null; }}); }
 }
 function eventTick(dt){
@@ -530,7 +531,7 @@ function stepAt(){ var s = job.steps[job.i]; return s.at ? s.at() : [s.x, s.y]; 
 function jobTick(dt){
   if(!job) return; var s = job.steps[job.i], D = dv2;
   if(s.until){ if(!s.until()) return; jobNext(); return; }
-  if(s.at || s.x){ var a = stepAt(); if(dist(a[0], a[1], D.x, D.y) > (s.r || 75) || Math.abs(D.v) > 240) return; }
+  if(s.at || s.x){ var a = stepAt(); if((dist(a[0], a[1], D.x, D.y) > (s.r || 75) && !(window.Park && Park.reach(D, a[0], a[1]))) || Math.abs(D.v) > 240) return; }
   if(s.q){ job.wait -= dt; if(job.wait <= 0 && !job.skip && !overlay) openQ(); return; }
   jobNext();
 }
@@ -603,7 +604,7 @@ function busJob(){
   var e = easy(), a = e ? ri(1, 2) : ri(4, 8), b = e ? ri(1, 2) : ri(3, 7), c = e ? 1 : ri(2, a + b - 2), left = a + b - c, k = '🧒';
   startJob({id:'bus', veh:'bus', n:'Bus driver', ic:'🚌', pay:14, coins:6, thanks:'Everybody got there safely!', mem:['bus', '🚌', 'I drove the bus'], steps:[
     {x:935, y:500, ic:'🚏', txt:'Drive to the first bus stop, on Maple Lane', q:numQ({t:'First stop!', say:a + (a === 1 ? ' child gets' : ' children get') + ' on the bus. How many children are on the bus?', pic:rep(k, a), hint:'Count the children, one by one.', yes:'Yes, ' + a + '! Off we go.'}, a)},
-    {x:1545, y:800, ic:'🚏', txt:'Next stop: by the dentist', q:numQ({t:'More children!', say:a + ' on the bus, and ' + b + ' more get on. How many now?', pic:rep(k, a) + ' + ' + rep(k, b), ps:e ? '40px' : '26px', hint:'Start at ' + a + ' and count ' + b + ' more.', yes:a + ' + ' + b + ' = ' + (a + b)}, a + b)},
+    {x:1495, y:800, ic:'🚏', txt:'Next stop: by the dentist', q:numQ({t:'More children!', say:a + ' on the bus, and ' + b + ' more get on. How many now?', pic:rep(k, a) + ' + ' + rep(k, b), ps:e ? '40px' : '26px', hint:'Start at ' + a + ' and count ' + b + ' more.', yes:a + ' + ' + b + ' = ' + (a + b)}, a + b)},
     {x:2000, y:1010, ic:'🌳', txt:'Next stop: the park', q:numQ({t:'Park stop', say:c + (c === 1 ? ' child gets' : ' children get') + ' off to play. ' + (a + b) + ' take away ' + c + '. How many are still on the bus?', pic:rep(k, a + b), ps:e ? '40px' : '26px', hint:'Start at ' + (a + b) + ' and count back ' + c + '.', yes:(a + b) + ' − ' + c + ' = ' + left}, left)},
     {x:1340, y:800, ic:'🏫', txt:'Last stop: take everybody to school'}]});
 }
@@ -695,7 +696,7 @@ var FAV = {
         {ask:'I have a book for the children at school. Can you take it?', b:'📚 Of course!', ic:'📚', to:[1340, 800], txt:'Take the book to the school', mem:'The children read my book in class. Спасибо!'}],
   kims:[{ask:'We are having a party! Can you bring this invitation to Sunny at the ice cream shop?', b:'💌 Yes!', ic:'💌', to:[1865, 800], txt:'Take the invitation to the ice cream shop', mem:'Sunny came to our party with ten flavors!'},
         {ask:'Our kite is stuck by the park! Can you get it?', b:'🎏 Let’s go!', ic:'🎏', to:[2000, 1010], txt:'Get the kite at the park', mem:'You saved our kite! It flies higher than the church now.'}],
-  mo:[{ask:'My bag is so heavy today. Could you take this parcel to Dr. Penny?', b:'📦 I can!', ic:'📦', to:[1545, 800], txt:'Take the parcel to the dentist', mem:'You carried that parcel like a real mail carrier.'}]
+  mo:[{ask:'My bag is so heavy today. Could you take this parcel to Dr. Penny?', b:'📦 I can!', ic:'📦', to:[1495, 800], txt:'Take the parcel to the dentist', mem:'You carried that parcel like a real mail carrier.'}]
 };
 function talk(id){
   var T = town(), L = lf(), f = FOLKS[id]; if(!FAV[id] || T.q[id] !== 3 || (id === 'mo' && T.post !== dayKey())) return false;
@@ -1098,6 +1099,7 @@ function scene3(t){
     O.push({k:'sleigh', x:S.x, y:S.y, h:H + (S.st === 'fly' ? Math.sin(t*3)*3 : 0), a:S.yaw || 0}); TOWN_HOUSES.forEach(function(h, k){ if(!S.gifts[k] || (myHouse(k) && L.gift[k] === dayKey())) return; var g = giftAt(k); O.push({k:'gift', x:g[0], y:g[1], h:myHouse(k) ? Math.abs(Math.sin(t*4))*6 : 0, a:t}); });
     if(S.st === 'roof' && b > .8 && b < 8.4){ var k = b < 1 ? 0 : b < 2.4 ? (b - 1)/1.4 : b < 7 ? 1 : b < 8.3 ? 1 - (b - 7)/1.3 : 0, dn = b < 2.6 ? 0 : b < 3.6 ? b - 2.6 : b < 6.2 ? 1 : b < 7 ? 1 - (b - 6.2)/.8 : 0; if(dn < 1) man(lerp(S.x, c[0], k), lerp(S.y, c[1], k), H + 14*k - dn*34, b > 7 ? Math.PI : 0, SANTA, {ph:t, mv:(b > 1 && b < 2.4) || (b > 7 && b < 8.3), sz:1.1}); }
     else man(S.x - Math.cos(S.yaw || 0)*4, S.y - Math.sin(S.yaw || 0)*4, H + 7 + (S.st === 'fly' ? Math.sin(t*3)*3 : 0), S.yaw || 0, SANTA, {ph:t, wave:S.sayT > 0, sz:1.1}); }
+  if(window.Park) Park.cars().forEach(function(c){ C.push(c); });
   if(!parade) cars.forEach(function(c){ var p = carPos(c); C.push({x:p[0], y:p[1], a:c.a, kind:c.kind === 'car' && xm && c.col === '#d9534f' ? 'tree' : c.kind, col:c.col, brake:c.brake, sig:c.sig || (c.pass > .5 ? 'l' : '')}); });
   else for(i=0; i<16; i++){ var px = 2330 - parade.t*48 + i*40; if(px < 1180 || px > 2330) continue; if(i % 5 === 2) C.push({x:px, y:800, a:Math.PI, kind:['ice', 'bus', 'fire'][Math.floor(i/5) % 3], col:'#fff'}); else man(px, 800 + (i % 2 ? 14 : -10), Math.abs(Math.sin(t*6 + i))*3, Math.PI, peds[i % peds.length], {ph:t + i, mv:1, wave:1}); }
   var mine_ = D.foot ? D.foot.car : D; C.push({x:mine_.x, y:mine_.y, a:mine_.a, kind:D.veh || (window.Garage ? Garage.kind() : 'car'), col:window.Garage ? Garage.color() : SUITS[save.suit], brake:!D.foot && D.brake, sig:D.foot ? '' : D.blink, me:!D.foot});
@@ -1144,7 +1146,7 @@ function touch3(px, py, P, see){
 
 /* ---------------- running it ---------------- */
 function setup(){
-  if(ready) return; ready = true; buildGraph(); makeItems(); var i;
+  if(ready) return; ready = true; if(window.Park) Park.tidy(biz().stands, inSolid); buildGraph(); makeItems(); var i;
   for(i=0; i<N_PED; i++) peds.push(makePed(i)); for(i=0; i<N_CAR; i++) cars.push(makeCar(i)); lamps(); mapRev = City.rev();
 }
 var mapRev = -1;

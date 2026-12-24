@@ -198,6 +198,14 @@ even on the other.
 - The ball: tap it, or tap **Get the ball**, and it rolls back.
 - The first page and the backyard use the same clock and season as the town.
 
+## Parking lots and the town plan (test version)
+
+- `parking.js` holds every lot: its pavement, driveway, stalls and the places it serves (`L` at the top). `city.js` paints them, `town3d.js` adds signs and flower beds.
+- A car that drives itself parks in a free stall near the door, and backs out again when it leaves. Linked players get different stalls. The buttons for the places next to a lot work from inside it.
+- Stopping straight between the lines earns 2 bricks. The littlest driver gets help lining up. The blue stall is for people who use a wheelchair, and the game says so.
+- Beach, Hilltop, Hill Road and Market Street East parking appear when the road beside them is built. They serve the buildings the girls make.
+- The plan: Market Street runs all the way across town, and Sunset Lane joins Maple Lane, Market Street and Coast Road, so there is always more than one way to go. Shops share lots beside or behind them. Nothing the girls built has moved.
+
 ## Car shop and garages (test version)
 
 - `garage.js` holds the car shop on Coast Road (five cars, test drives, saving up for one, bicycle and scooter upgrades, things for the garage) and a garage beside each girl's house, where everything can be dragged, turned and painted.

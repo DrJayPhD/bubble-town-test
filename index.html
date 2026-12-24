@@ -3315,9 +3315,10 @@ function carTop(g, x, y, a, z, col){
 /* ============================ DRIVING ============================ */
 const TOWN = {w:2400, h:1640};
 const ROADS = [
-  {x1:60,  y1:1200, x2:2340, y2:1200, name:'Coast Road'},
+  {x1:90,  y1:1200, x2:2340, y2:1200, name:'Coast Road'},
   {x1:1200,y1:180,  x2:1200, y2:1200, name:'Main Street'},
-  {x1:140, y1:500,  x2:1200, y2:500,  name:'Maple Lane'},
+  {x1:90,  y1:500,  x2:1200, y2:500,  name:'Maple Lane'},
+  {x1:90,  y1:500,  x2:90,   y2:1200, name:'Sunset Lane'},   // closes the loop on the west side, so Maple Lane is no dead end
   {x1:1900,y1:1200, x2:1900, y2:1340, name:''},
   {x1:570, y1:430,  x2:570,  y2:500,  name:''},          // our driveway
 ];
@@ -3357,6 +3358,7 @@ function driveBar(){
   if(window.Deep) Deep.bar(want, D);
   if(window.Pets) Pets.bar(want, D);
   if(window.City) City.bar(want, D);
+  if(window.Park) Park.bar(want, D);
   const key = want.map(w=>w[1]).join() + (window.City ? City.toolKey() : '');
   if(bar.dataset.key === key) return;
   bar.dataset.key = key; bar.innerHTML = '';
@@ -3366,6 +3368,7 @@ function driveBar(){
 }
 function driveAction(id){
   const D = dv2; if(!D) return; Audio_.blip(700);
+  if(window.Park && Park.act(id)) return;
   if(window.City && City.act(id)) return;
   if(window.Deep && Deep.act(id)) return;
   if(window.Pets && Pets.act(id)) return;
@@ -3401,7 +3404,9 @@ function updateDrive(dt){
   let maxV = (onRoad ? 330 : window.Garage && !D.veh && Garage.rough() ? 240 : 140)*fuelSlow();
   if(window.City && !mine && D.auto) maxV = City.autoMax(D, maxV);
   let want = null, gas = 0;
-  if(wheel && (mine || (!D.goal && !D.auto))){ if(mine) D.auto = D.goal = null; City.steer(D, mine ? v : {x:0, y:0}, dt, maxV); }
+  const held = window.Park && Park.slide(D, dt, mine);       // gliding into a parking spot, or backing out of one
+  if(held);
+  else if(wheel && (mine || (!D.goal && !D.auto))){ if(mine) D.auto = D.goal = null; City.steer(D, mine ? v : {x:0, y:0}, dt, maxV); }
   else if(mine){ want = Math.atan2(v.y, v.x); gas = Math.min(1, Math.hypot(v.x, v.y)); D.auto = null; D.goal = null; }
   else if(D.goal){ const dx = D.goal.x - D.x, dy = D.goal.y - D.y, d = Math.hypot(dx, dy); if(d < 30) D.goal = null; else { want = Math.atan2(dy, dx); gas = Math.min(1, d/200); } }
   else if(D.auto){
@@ -3431,6 +3436,7 @@ function updateDrive(dt){
   D.door = lerp(D.door, Math.hypot(D.x - 570, D.y - 420) < 160 ? 1 : 0, Math.min(1, dt*3));
   townTick(D, dt);
   if(window.Life) Life.tick(dt);
+  if(window.Park) Park.tick(D, dt);
   driveBar();
 }
 function drawDrive(t){
@@ -3460,12 +3466,11 @@ function drawDrive(t){
   for(const r of ROADS){ if(!r.name) continue; const mx = r.lx || (r.x1 + r.x2)/2, my = (r.y1 + r.y2)/2;
     g.save(); g.translate(sx(mx) + (r.x1 === r.x2 ? 0 : 0), sy(my) - (r.x1 === r.x2 ? 0 : 50*z)); if(r.x1 === r.x2) g.rotate(-Math.PI/2); g.fillText(r.name, 0, r.x1 === r.x2 ? -50*z : 0); g.restore(); }
   // harbour lot and pier, with the boat waiting
-  g.fillStyle = '#8f969c'; g.fillRect(sx(LOT.x1), sy(LOT.y1), (LOT.x2 - LOT.x1)*z, (LOT.y2 - LOT.y1)*z);
-  g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2*z; for(let k=0; k<6; k++){ g.beginPath(); g.moveTo(sx(LOT.x1 + 30 + k*60), sy(LOT.y1 + 10)); g.lineTo(sx(LOT.x1 + 30 + k*60), sy(LOT.y1 + 70)); g.stroke(); }
   g.fillStyle = '#9b6a3c'; g.fillRect(sx(2040), sy(1420), 40*z, 200*z);
   drawBoatTop(g, sx(2120), sy(1580), -Math.PI/2, z*.8, t);
   placeLabel(g, sx(1850), sy(1270), '⚓', z, 'harbor');
   if(window.City) City.flat(g, sx, sy, z);
+  if(window.Park) Park.flat(g, sx, sy, z);
   // houses, trees
   for(const h of TOWN_HOUSES){
     const x = sx(h.x), y = sy(h.y), w = h.w*z, hh = h.h*z;
@@ -3543,24 +3548,24 @@ function drawFade(dt){
    ask, and helping them fills the treasure chart.
    =================================================================== */
 ROADS.push(
-  {x1:1200, y1:800, x2:2300, y2:800, name:'Market Street', lx:1605},
+  {x1:90, y1:800, x2:2300, y2:800, name:'Market Street', lx:1605},   // all the way across town
   {x1:2000, y1:800, x2:2000, y2:1200, name:'Bell Lane'},
   {x1:1440, y1:1200, x2:1440, y2:1335, name:''},             // into the gas station
 );
 const GAS_PAD = {x1:1320, y1:1275, x2:1560, y2:1435};
 const PLACES = [
-  {id:'school',  name:'School',        ic:'🏫', x:1290, y:540, w:270, h:195, roof:'#b5523b', stop:[1340, 800], who:'lily'},
+  {id:'school',  name:'School',        ic:'🏫', x:1290, y:468, w:270, h:160, roof:'#b5523b', stop:[1340, 800], who:'lily'},
   {id:'church',  name:'Church',        ic:'⛪', x:1650, y:500, w:190, h:240, roof:'#efe9dc', stop:[1700, 800], who:'james'},
-  {id:'grocery', name:'Grocery store', ic:'🛒', x:1930, y:560, w:330, h:180, roof:'#c3c9cf', stop:[2095, 800], who:'maple'},
-  {id:'dentist', name:'Dentist',       ic:'🦷', x:1460, y:860, w:170, h:140, roof:'#5fc6c0', stop:[1545, 800], who:'penny'},
+  {id:'grocery', name:'Grocery store', ic:'🛒', x:1930, y:468, w:330, h:150, roof:'#c3c9cf', stop:[2095, 800], who:'maple'},
+  {id:'dentist', name:'Dentist',       ic:'🦷', x:1410, y:860, w:170, h:140, roof:'#5fc6c0', stop:[1495, 800], who:'penny'},
   {id:'icecream',name:'Ice cream',     ic:'🍦', x:1790, y:860, w:150, h:130, roof:'#ff9cc2', stop:[1865, 800], who:'sunny'},
   {id:'park',    name:'Park',          ic:'🌳', x:2060, y:860, w:260, h:250, roof:'#79c15a', stop:[2000, 1010]},
-  {id:'cars',    name:'Car shop',      ic:'🚙', x:766, y:960, w:270, h:130, roof:'#4a78c2', stop:[900, 1200], who:'omar'},
-  {id:'gym',     name:'Martial arts gym', ic:'🥋', x:300, y:960, w:250, h:130, roof:'#3f6ea8', stop:[425, 1200], who:'leo'},
+  {id:'cars',    name:'Car shop',      ic:'🚙', x:766, y:970, w:270, h:120, roof:'#4a78c2', stop:[900, 1200], who:'omar'},
+  {id:'gym',     name:'Martial arts gym', ic:'🥋', x:300, y:970, w:250, h:120, roof:'#3f6ea8', stop:[425, 1200], who:'leo'},
   {id:'airport', name:'Airport',       ic:'✈️', x:1040, y:-30, w:230, h:115, roof:'#2f6f95', stop:[1200, 185], who:'amy'},
   {id:'gas',     name:'Gus’s Gas',     ic:'⛽', x:1330, y:1288, w:220, h:130, roof:'#e84a4a', stop:[1440, 1335], who:'gus', open:true},
 ];
-const SOLID = ()=>TOWN_HOUSES.concat(PLACES.filter(p=>!p.open), window.City ? City.solids() : [], window.Garage ? Garage.solids() : []);
+const SOLID = ()=>TOWN_HOUSES.concat(PLACES.filter(p=>!p.open), window.City ? City.solids() : [], window.Garage ? Garage.solids() : [], window.Park ? Park.solids() : []);
 /* the neighbors: how they look (drawFolk), where they stand, what they say */
 const FOLKS = {
   rosa:  {name:'Mrs. Rosa',    skin:'#f7dcc6', hair:'#d9d4cc', style:'bun',   shirt:'#e86a8f', glasses:1, at:[155, 410], stop:[155, 500],
@@ -3636,7 +3641,9 @@ function roadPath(ax, ay, bx, by){
 }
 function driveTo(x, y, label){
   const D = dv2; if(!D) return;
-  D.auto = roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null; if(window.City) D.auto = City.lanePath(D.auto, !!D.foot);
+  D.slide = D.aim = null; const lot = window.Park && Park.route(D, x, y);           // the way there uses a parking lot
+  if(lot && !lot.length){ D.auto = D.goal = null; toast('🅿️ You are parked here already!'); return; }
+  D.auto = lot || roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null; if(window.City && !lot) D.auto = City.lanePath(D.auto, !!D.foot);
   if(D.auto.length > 1 && Math.hypot(D.auto[0][0] - D.x, D.auto[0][1] - D.y) < 30) D.ai = 1;
   if(label) toast(D.foot ? label.replace('Driving', 'Walking') : label);
 }
@@ -3645,7 +3652,7 @@ function driveTo(x, y, label){
 function townAt(D, t){
   if(Math.abs(D.v) > 70 && !D.foot) return null;
   let best = null, bd = 1e9;
-  for(const p of PLACES){ const d = Math.hypot(D.x - p.stop[0], D.y - p.stop[1]); if(d < 90 && d < bd){ bd = d; best = {k:'place', id:p.id, name:p.name, ic:p.ic}; } }
+  for(const p of PLACES){ const d = Math.min(Math.hypot(D.x - p.stop[0], D.y - p.stop[1]), window.Park ? Park.near(D, p) : 1e9); if(d < 90 && d < bd){ bd = d; best = {k:'place', id:p.id, name:p.name, ic:p.ic}; } }
   if(window.House) for(const h of TOWN_HOUSES){ if(!h.kid) continue; const d = Math.hypot(D.x - h.stop[0], D.y - h.stop[1]); if(d < 90 && d < bd){ bd = d; best = {k:'house', id:h.kid, name:House.title(h.kid)}; } }
   if(window.Garage){ const q = Garage.near(D); if(q && q.d < bd){ bd = q.d; best = q; } }
   for(const id in FOLKS){ const f = FOLKS[id]; if(!f.stop && !f.walk) continue; const s = folkStop(id, t), d = Math.hypot(D.x - s[0], D.y - s[1]); if(d < (f.walk ? 120 : 90) && d < bd){ bd = d; best = {k:'folk', id, name:f.name}; } }
@@ -3712,7 +3719,7 @@ function drawTown(g, t, sx, sy, z){
       g.fillStyle = '#d9d2c3'; g.fillRect(x + w*.42, y - 26*z, 40*z, 40*z); g.fillStyle = '#ffcf3f'; g.beginPath(); g.arc(x + w*.42 + 20*z, y - 6*z, 8*z, 0, 7); g.fill();  // bell tower
       g.strokeStyle = '#888'; g.lineWidth = 2*z; g.beginPath(); g.moveTo(x + w + 20*z, y + h); g.lineTo(x + w + 20*z, y + h - 70*z); g.stroke();
       g.fillStyle = '#4f8dff'; g.fillRect(x + w + 20*z, y + h - 70*z, 22*z + Math.sin(t*3)*2*z, 14*z);                       // flag
-      g.strokeStyle = '#fff'; g.lineWidth = 2*z; for(let k=0; k<4; k++) g.strokeRect(x + (20 + k*22)*z, y + h + 6*z, 20*z, 14*z);   // hopscotch
+      
     } else if(p.id === 'church'){
       g.fillStyle = shade(p.roof, -10); g.fillRect(x - 30*z, y + 70*z, w + 60*z, 60*z);                                   // the cross-shaped roof
       g.fillStyle = '#ffffff'; g.fillRect(x + w/2 - 24*z, y + h - 60*z, 48*z, 48*z);
@@ -8227,18 +8234,19 @@ requestAnimationFrame(frame);
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
 <script src="house.js?v=10"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
-<script src="tags.js?v=6"></script>
+<script src="tags.js?v=7"></script>
 <script src="link.js?v=7"></script>
-<script src="city.js?v=7"></script>
-<script src="townlife.js?v=11"></script>
+<script src="city.js?v=8"></script>
+<script src="parking.js?v=1"></script>
+<script src="townlife.js?v=12"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=8"></script>
 <script src="gym.js?v=2"></script>
 <script src="spar.js?v=1"></script>
 <script src="plane.js?v=1"></script>
-<script src="deep.js?v=1"></script>
+<script src="deep.js?v=2"></script>
 <script src="pets.js?v=1"></script>
-<script src="town3d.js?v=13"></script>
+<script src="town3d.js?v=14"></script>
 
 
 </body>
