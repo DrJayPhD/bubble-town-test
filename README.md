@@ -102,6 +102,12 @@ A visiting friend keeps a city of her own. See the top of `city.js`.
 **Name tags:** an emoji, plus a short first name for the girls. Tap a tag and a card says who or what it is, out
 loud, with a button to go there. The words are in `tags.js`.
 
+**Finding each other:** 👭 on the first page and in town opens one card (`link.js`) that says whether the iPads are
+linked and what to do if not, takes you to your sister, or asks her to come to town. An address ending in
+`#family=CODE` sets the family code, so one QR code can join every iPad. Never put a real code in this repo.
+Links go straight from iPad to iPad; there is no relay (PeerJS's free ones are gone), so a network that keeps its
+devices apart will block them. The card says so, and `bubbletown.ice` can hold a relay of your own.
+
 **Playing together:** in the Home dome, make a family code on one iPad and type it on the others.
 Each iPad picks a different player: Diver One, Diver Two, **Papa**, **Mama** (grown-ups have their own
 look and saves), or **A friend** (a visiting friend's iPad asks for the code on the title screen; several

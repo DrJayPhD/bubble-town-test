@@ -267,6 +267,7 @@ table.habits td.hn{text-align:left;white-space:nowrap}
 #dockBody .btn{margin:6px 8px 6px 0}
 #togetherBar{position:fixed;right:max(10px,env(safe-area-inset-right));top:40%;z-index:6;display:flex;flex-direction:column;gap:8px;align-items:center}
 #togetherBar.town{right:auto;left:10px;left:max(10px,env(safe-area-inset-left));top:200px}
+#togetherBar.town #findBtn{display:none}
 #togetherBar.over{z-index:41;left:auto;right:10px;right:max(10px,env(safe-area-inset-right));top:40%}
 #togetherBar .emo{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--rim);background:var(--glass);font-size:22px;cursor:pointer;
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -352,6 +353,7 @@ canvas,#cv,#pads,#stickz,#pad{touch-action:none}
   <button class="emo" type="button" aria-label="Heart">❤️</button>
   <button class="emo" type="button" aria-label="Star">⭐</button>
   <button class="emo" type="button" aria-label="Laugh">😂</button>
+  <button id="findBtn" class="emo" type="button" aria-label="Find each other">👭</button>
   <button id="walkieBtn" type="button" aria-label="Hold to talk">🎙️</button>
 </div>
 <div id="toast"></div>
@@ -366,7 +368,7 @@ canvas,#cv,#pads,#stickz,#pad{touch-action:none}
   <div class="divers" id="divers"></div>
   <p class="eyebrow" style="margin-top:14px">Grown-ups &amp; friends</p>
   <div class="divers guests" id="guests"></div>
-  <div class="row"><button class="btn ghost" id="btnWipe">Start a diver over</button></div>
+  <div class="row"><button class="btn pink" id="btnLink" type="button">👭 Play together</button> <button class="btn ghost" id="btnWipe">Start a diver over</button></div>
 </div></div>
 
 <!-- HOME DOME -->
@@ -516,6 +518,15 @@ canvas,#cv,#pads,#stickz,#pad{touch-action:none}
   <div class="row center"><button class="btn gold big3" id="nameOk" type="button">✓ That’s me!</button></div>
 </div></div>
 <button id="exitBtn" type="button" hidden>✕ Leave</button>
+
+<!-- PLAY TOGETHER: see link.js -->
+<div class="layer" id="lLink"><div class="scrim"></div><div class="port">
+  <p class="eyebrow" id="linkEye" style="font-size:26px"></p>
+  <h2 id="linkTitle">Play together</h2>
+  <p class="sub" id="linkSay"></p>
+  <div id="linkBody"></div>
+  <div class="row"><button class="btn ghost" id="linkOut" type="button">Back</button></div>
+</div></div>
 
 <!-- RESULT -->
 <div class="layer" id="lResult"><div class="scrim"></div><div class="port" style="text-align:center">
@@ -2715,9 +2726,11 @@ function newFamilyCode(){ const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = '
 function setFamilyCode(c){ c = (c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10); try{ if(c) localStorage.setItem('bubbletown.family', c); else localStorage.removeItem('bubbletown.family'); }catch(e){} netStart(); }
 function deviceTag(){ try{ let t = localStorage.getItem('bubbletown.device'); if(!t){ t = Math.random().toString(36).slice(2, 7); localStorage.setItem('bubbletown.device', t); } return t; }catch(e){ return 'x' + Math.random().toString(36).slice(2, 6); } }
 function peerOpts(){
-  let o = {debug:0};
+  // PeerJS's own backup relays are gone from the internet, so only the lookup server is listed.
+  // The token lets this iPad take its own place back at once after a reload or a nap.
+  let o = {debug:0, config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}], sdpSemantics:'unified-plan'}, token:'bt' + deviceTag() + deviceTag()};
   try{ const x = JSON.parse(localStorage.getItem('bubbletown.peerServer') || 'null'); if(x) o = Object.assign(o, x); }catch(e){}
-  try{ const ice = JSON.parse(localStorage.getItem('bubbletown.ice') || 'null'); if(ice && ice.length) o.config = {iceServers:[{urls:'stun:stun.l.google.com:19302'}].concat(ice)}; }catch(e){}
+  try{ const ice = JSON.parse(localStorage.getItem('bubbletown.ice') || 'null'); if(ice && ice.length) o.config = {iceServers:[{urls:'stun:stun.l.google.com:19302'}].concat(ice), sdpSemantics:'unified-plan'}; }catch(e){}
   return o;
 }
 const roleOf = id=>id === 'friend' ? 'friend-' + deviceTag() : id;
@@ -2746,15 +2759,15 @@ function netStart(){
   if(!P || !Net.code) return;
   if(!window.Peer){ Net.st = 'nolib'; netUi(); return; }
   Net.role = roleOf(P);
-  Net.st = 'connecting'; netUi();
+  if(Net.same !== Net.role + Net.code) Net.st = 'connecting'; else Net.st = 'same'; netUi();
   let peer;
   try{ peer = Net.peer = new Peer(peerId(Net.role), peerOpts()); }catch(e){ Net.st = 'error'; Net.err = String(e); netUi(); return; }
-  peer.on('open', ()=>{ Net.st = 'waiting'; netUi(); netDial(); });
+  peer.on('open', ()=>{ Net.same = ''; Net.st = Net.st === 'on' ? 'on' : 'waiting'; netUi(); netDial(); });
   peer.on('connection', c=>netUse(c, false));
   peer.on('call', call=>{ try{ call.answer(); }catch(e){} netHear(call); });
   peer.on('error', e=>{
     if(e.type === 'peer-unavailable') return;                  // nobody there yet; keep trying quietly
-    if(e.type === 'unavailable-id'){ Net.st = 'same'; netUi(); return; }
+    if(e.type === 'unavailable-id'){ Net.same = Net.role + Net.code; Net.st = 'same'; netUi(); return; }
     if(e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error'){ Net.st = 'offline'; netUi(); return; }
     Net.err = e.type || String(e); netUi();
   });
@@ -2763,28 +2776,35 @@ function netStart(){
 }
 // ring every family role and every friend we have heard of; a duplicate link is settled the same way on both ends
 function netDial(){
-  if(!Net.peer || Net.peer.disconnected || Net.peer.destroyed) return;
+  if(Net.peer && Net.peer.destroyed && P && Net.code){ netStart(); return; }        // never give up: start over
+  if(!Net.peer) return;
+  // an iPad that went to sleep says nothing; let the old line go so a new one can be made
+  for(const k in Net.peers){ const q = Net.peers[k]; if(q.conn && q.conn.open && performance.now() - (q.heard || 0) > 15000){ const c = q.conn; try{ c.close(); }catch(e){} if(q.conn === c){ q.conn = null; q.s = null; netUi(); } } }
+  if(Net.peer.disconnected) return;
   const known = FIXED_ROLES.concat(Net.roster || []);
   for(const r of known){
     if(r === Net.role) continue;
     const p = Net.peers[r]; if(p && p.conn && p.conn.open) continue;
-    if(p && p.dialing && performance.now() - p.dialing < 8000) continue;
+    if(p && p.dialing && performance.now() - p.dialing < 12000) continue;
     (Net.peers[r] = Net.peers[r] || {role:r}).dialing = performance.now();
     try{ netUse(Net.peer.connect(peerId(r), {reliable:true}), true); }catch(e){}
   }
   if(Net.st === 'on' && !peerList().length){ Net.st = 'waiting'; netUi(); }
 }
 function netUse(c, out){
-  const role = roleFromPeer(c.peer);
+  const role = roleFromPeer(c.peer), mine = Net.peer;
+  // the other iPad answered but no line opened: the network is in the way (link.js says what to do)
+  setTimeout(()=>{ if(Net.peer !== mine || c.open) return; const q = Net.peers[role]; let ans = false; try{ ans = !!(c.peerConnection && c.peerConnection.remoteDescription); }catch(e){}
+    if(ans && !(q && q.conn && q.conn.open)){ const z = Net.peers[role] = q || {role}; z.blocked = (z.blocked || 0) + 1; } try{ c.close(); }catch(e){} }, 11500);
   c.on('open', ()=>{
     const p = Net.peers[role] = Net.peers[role] || {role};
-    if(p.conn && p.conn !== c && p.conn.open){
+    if(p.conn && p.conn !== c && p.conn.open && performance.now() - (p.heard || 0) < 4000){
       // two links between the same pair: keep the one started by the smaller id
       const keepNew = (out ? Net.role : role) < (out ? role : Net.role);
       if(!keepNew){ try{ c.close(); }catch(e){} return; }
       try{ p.conn.close(); }catch(e){}
     }
-    p.conn = c; p.dialing = 0;
+    p.conn = c; p.dialing = 0; p.blocked = 0; p.heard = performance.now();
     const was = Net.st === 'on'; Net.st = 'on';
     netSend(true, c); netSendBackup(c); if(window.House) House.send(); if(window.City && City.send) City.send(); if(Net.mic) netCallOut(role);
     try{ c.send({k:'roster', r:[Net.role].concat(Object.keys(Net.peers).filter(k=>Net.peers[k].conn && Net.peers[k].conn.open))}); }catch(e){}
@@ -2803,7 +2823,7 @@ function myPlace(){
 function myState(){
   const pl = myPlace(), me = playerDef(P);
   return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:window.House ? House.here() : null, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
-    nm:diverName(me), id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
+    nm:diverName(me), nn:hasName(me) ? 1 : 0, id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
     su:save ? save.suit : 0, ha:save ? save.hair : 0, crew:bt && bt.crewOf ? bt.crewOf : '', talk:Net.holding || Net.open, face:player.face};
 }
 function netSend(force, only){
@@ -2814,8 +2834,10 @@ function netSend(force, only){
 function netBroadcast(msg){ for(const p of Object.values(Net.peers)) if(p.conn && p.conn.open) try{ p.conn.send(msg); }catch(e){} }
 function netData(role, d){
   if(!d || typeof d !== 'object') return;
-  const p = Net.peers[role] = Net.peers[role] || {role};
+  const p = Net.peers[role] = Net.peers[role] || {role}; p.heard = performance.now();
   if(d.k === 's'){
+    // she names herself on her own iPad, and every linked iPad learns the name
+    if(d.nn && FIXED_ROLES.indexOf(role) >= 0 && typeof d.nm === 'string' && d.nm && d.nm.length <= 14 && diverName(playerDef(role)) !== d.nm) try{ localStorage.setItem('bubbletown.name.' + role, d.nm); }catch(e){}
     const first = !p.s;
     const f = p.s || (p.s = {fx:d.x, fy:d.y, fh:d.h});
     const hsWas = f.hs || null;
@@ -2835,6 +2857,7 @@ function netData(role, d){
     netDial();
   } else if(d.k === 'house'){ if(window.House) House.got(role, d.H); }
   else if(d.k === 'city'){ if(window.City && City.got) City.got(role, d.e); }
+  else if(d.k === 'come'){ if(window.Link) Link.got(role); }
   else if(d.k === 'backup'){ storeBackup(d.id, d.data); }
   else if(d.k === 'habitAsk'){ habitAsked(role, d); }
   else if(d.k === 'habitOk'){ habitApproved(d); }
@@ -2883,7 +2906,7 @@ addEventListener('pointerdown', ()=>{ for(const p of Object.values(Net.peers)) i
     Net.holding = true; b.classList.add('on'); kshh(); netMicGate(); };
   const up = ()=>{ if(!Net.holding) return; Net.holding = false; b.classList.remove('on'); kshh(); netMicGate(); };
   b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
-  document.querySelectorAll('#togetherBar .emo').forEach(x=>x.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); netEmote(x.textContent); }));
+  document.querySelectorAll('#togetherBar .emo:not(#findBtn)').forEach(x=>x.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); netEmote(x.textContent); }));
 })();
 /* ---- what's on screen ---- */
 function netUi(){
@@ -3323,6 +3346,7 @@ function driveBar(){
   if(D.at && !D.park) want.unshift(D.at.k === 'talk' || D.at.k === 'folk' ? ['talk', '👋 Say hi'] : ['enter', '🚪 Go in']);
   if(D.park === 'garage'){ if(window.Garage && Garage.home()) want.unshift(['mygar', '🔧 See our garage']); want.unshift(['garage', '🏠 Park in the garage']); }
   if(D.park === 'lot') want.unshift(['boat', '⛵ Get on the boat']);
+  if(window.Link) want.unshift(['find', Link.chip()]);
   if(window.Life) Life.bar(want, D);
   if(window.City) City.bar(want, D);
   const key = want.map(w=>w[1]).join() + (window.City ? City.toolKey() : '');
@@ -3337,6 +3361,7 @@ function driveAction(id){
   if(window.City && City.act(id)) return;
   if(id === 'home') driveTo(570, 445, '🏠 Heading home');
   else if(id === 'harbor') driveTo(1900, 1370, '⚓ Heading to the harbor');
+  else if(id === 'find') Link.open();
   else if(id === 'places') placesMenu();
   else if(id === 'enter' && D.at){ D.v = 0; if(D.at.k === 'house') House.open(D.at.id); else if(D.at.k === 'garage') Garage.open(D.at.id); else enterPlace(D.at.id); }
   else if(id === 'talk' && D.at){ D.v = 0; talkTo(D.at.id); }
@@ -6938,7 +6963,7 @@ function openLayer(id){
    Every screen that opens over the game gets the same button in the same corner, and it stays put
    however far the panel scrolls. Not on the title (nowhere to go), the results (one button, "Keep
    going") or the house, which has its own bar with the same coral button. */
-const EXITS = {lHome:'homeClose', lWord:'wordOut', lDance:'danceOut', lDraw:'drawOut', lDock:'dockOut', lChart:'chartClose', lPin:'pinCancel', lPlace:'plLeave'};
+const EXITS = {lHome:'homeClose', lWord:'wordOut', lDance:'danceOut', lDraw:'drawOut', lDock:'dockOut', lChart:'chartClose', lPin:'pinCancel', lPlace:'plLeave', lLink:'linkOut'};
 const NO_EXIT = ['lTitle', 'lResult', 'lHouse'];
 function exitUi(){
   const on = !!overlay && NO_EXIT.indexOf(overlay) < 0;
@@ -7978,6 +8003,7 @@ function tameShark(){
 
 /* ============================ TITLE ============================ */
 function buildTitle(){
+  if(window.Link) Link.paint();
   $('#divers').innerHTML = ''; $('#guests').innerHTML = '';
   ALL_PLAYERS.forEach(d=>{
     const box = d.look ? $('#guests') : $('#divers');
@@ -8149,9 +8175,10 @@ function step(){
 requestAnimationFrame(frame);
 </script>
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
-<script src="house.js?v=7"></script>
+<script src="house.js?v=8"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
 <script src="tags.js?v=1"></script>
+<script src="link.js?v=1"></script>
 <script src="city.js?v=6"></script>
 <script src="townlife.js?v=6"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->

@@ -1161,6 +1161,7 @@ function open(id){
     S.mode = 'decor'; S.tool = S.edit ? {t:'move'} : {t:'none'};
     openLayer('lHouse'); ui(); size(); setTimeout(size, 120);
     clearInterval(S.live); S.gt = 0; guests = []; PL.on = false; guestTick();
+    if(window.Link) Link.visitNote(id);
     setMode('play');
     S.live = setInterval(guestTick, 33);
     clearInterval(S.watch);
