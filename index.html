@@ -3334,6 +3334,8 @@ function startDrive(from){
   const atHome = from === 'garage';
   if(window.City) City.rebuild();
   dv2 = {x:atHome ? 600 : 1880, y:atHome ? 520 : 1370, a:atHome ? 0 : -Math.PI/2, v:0, t:0, auto:null, ai:0, goal:null, door:atHome ? 1 : 0, park:null, honk:-9};
+  // when the family plays together everybody starts in a spot of their own, not inside each other's car
+  if(Net.st === 'on'){ const k = Math.max(0, ['sophia', 'angelina', 'papa', 'mama'].indexOf(Net.role)); dv2.x += Math.cos(dv2.a)*58*k; dv2.y += Math.sin(dv2.a)*58*k; }
   showHud(true); setSkip(null);
   driveBar();
   toast(atHome ? 'Backing out of the garage… where to?' : 'Your car is parked at the harbor. Drive home!');
@@ -3476,7 +3478,7 @@ function drawDrive(t){
   drawTown(g, t, sx, sy, z);
   // the car, with you inside
   if(!(window.Life && Life.drawMe(g, z, t))){
-  if(!(window.Life && Life.myCar(g, z, t))) carTop(g, VW/2, VH/2, D.a, z, window.Garage ? Garage.color() : SUITS[save.suit]);
+  if(!(window.Life && Life.myCar(g, z, t))) carTop(g, VW/2, VH/2, D.a, z*.8, window.Garage ? Garage.color() : SUITS[save.suit]);
   g.save(); g.translate(VW/2, VH/2); g.rotate(D.a); g.fillStyle = '#f7dcc6'; g.beginPath(); g.arc(-4*z, -5*z, 5*z, 0, 7); g.fill(); g.fillStyle = HAIRS[save.hair]; g.beginPath(); g.arc(-6*z, -5*z, 5*z, 0, 7); g.fill(); g.restore();
   }
   if(window.Life) Life.sky(g, t, sx, sy, z);
@@ -3717,7 +3719,7 @@ function drawTown(g, t, sx, sy, z){
   if(window.Life) Life.draw(g, t, sx, sy, z);
   // other family cars on the road
   if(Net.st === 'on') for(const pp of peerList()){ const f = pp.s; if(f.sc !== 'drive' || f.fx === null || f.ga) continue;
-    if(f.wk && window.Life) Life.peer(g, sx(f.fx), sy(f.fy), z, f, t); else carTop(g, sx(f.fx), sy(f.fy), f.fh, z, SUITS[f.su] || SUITS[0]);
+    if(f.wk && window.Life) Life.peer(g, sx(f.fx), sy(f.fy), z, f, t); else carTop(g, sx(f.fx), sy(f.fy), f.fh, z*.8, SUITS[f.su] || SUITS[0]);
     drawFriendTag(g, sx(f.fx), sy(f.fy) - 40*z, f); }
 }
 function drawTownHud(g, t){
@@ -8182,10 +8184,10 @@ requestAnimationFrame(frame);
 <script src="tags.js?v=2"></script>
 <script src="link.js?v=3"></script>
 <script src="city.js?v=6"></script>
-<script src="townlife.js?v=7"></script>
+<script src="townlife.js?v=8"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=8"></script>
-<script src="town3d.js?v=7"></script>
+<script src="town3d.js?v=8"></script>
 
 
 </body>

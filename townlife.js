@@ -281,10 +281,10 @@ function trafficTick(c, dt, D){
   c.brake = want < c.v - 8 || c.v < 4; if(d < 4){ c.q.shift(); if(c.tn && dist(c.x, c.y, c.tn.x, c.tn.y) < 140 && !c.q.length){ c.tn = null; c.turn = ''; } }
   // your car and theirs: a soft bump, never a crash
   if(!D.foot){ var p2 = carPos(c), ex = p2[0] - D.x, ey = p2[1] - D.y, ca = Math.cos(D.a), sa = Math.sin(D.a), fw = ex*ca + ey*sa, sd = -ex*sa + ey*ca;      // how far ahead of her it is, and how far to the side
-    if(Math.abs(fw) < 58 && Math.abs(sd) < 25){ if(Math.abs(fw) > 34){ if(D.v*fw > 0){ if(Math.abs(D.v) > 90){ Audio_.thud(); pop(D.x, D.y - 30, 'Oops! Sorry!'); } D.v = 0; } if(fw > 0 && Math.abs(fw) < 54){ var bx = D.x - ca*20*dt, by = D.y - sa*20*dt; if(!inSolid(bx, by, 12)){ D.x = bx; D.y = by; } } }
+    if(Math.abs(fw) < 48 && Math.abs(sd) < 21){ if(Math.abs(fw) > 29){ if(D.v*fw > 0){ if(Math.abs(D.v) > 90){ Audio_.thud(); pop(D.x, D.y - 30, 'Oops! Sorry!'); } D.v = 0; } if(fw > 0 && Math.abs(fw) < 45){ var bx = D.x - ca*20*dt, by = D.y - sa*20*dt; if(!inSolid(bx, by, 12)){ D.x = bx; D.y = by; } } }
       else { var sg = sd > 0 ? 1 : -1, qx = D.x + sa*sg*50*dt, qy = D.y - ca*sg*50*dt; D.v *= .96; if(!inSolid(qx, qy, 12)){ D.x = qx; D.y = qy; } } } }
 }
-function drawCar(g, x, y, c, z, t){
+function drawCar(g, x, y, c, z, t){ z *= .8;      // small enough for the lanes, like in 3D
   if(c.kind === 'car'){ carTop(g, x, y, c.a, z, c.col);
     if(holiday() && c.col === '#d9534f'){ g.save(); g.translate(x, y); g.rotate(c.a); g.fillStyle = '#7a4a2a'; g.fillRect(-20*z, -3*z, 30*z, 6*z); g.fillStyle = '#2f8f4e'; g.beginPath(); g.moveTo(16*z, 0); g.lineTo(-14*z, -10*z); g.lineTo(-14*z, 10*z); g.fill(); g.restore(); }   // a tree on the roof
     return; }
