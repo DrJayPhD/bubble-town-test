@@ -113,7 +113,7 @@ function stop(id){ var r = mainRoad(id); return r ? LOTS[id].rd[r.id] : null; }
 var rev = 0;
 function rebuild(){
   var C = city(); ROADS.length = 0; BASE.forEach(function(r){ ROADS.push(r); });
-  MAIN.y1 = C.roads.hill ? 240 : 180;
+  MAIN.y1 = 70;
   each(NEW_ROADS, function(d, id){ var k = C.roads[id]; if(!k) return; var r = setKind({x1:d.x1, y1:d.y1, x2:d.x2, y2:d.y2, name:d.name, id:id, lim:d.lim}, k); if(k === 2 && id !== 'market') r.line = 'dash'; ROADS.push(r); });
   TOWN.w = 3700; jams(); cross = null; trees_ = null; solids_ = null; marks_ = null; rev++;
 }

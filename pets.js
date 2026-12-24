@@ -216,6 +216,8 @@ function buy(pet, f, cost){
   var D = data(); if(Life.biz().coins < cost || D.own.length >= MAX) return; Life.biz().coins -= cost; var o = {id:D.next++, k:pet.k, c:pet.c, ph:pet.ph || Math.random()*9, love:0, fed:Date.now(), n:''}; if(pet.k === 'draw'){ o.s = thin(pet.s); if(f && f.me){ var i = save.creatures.indexOf(f.me); if(i >= 0) save.creatures.splice(i, 1); } }
   var used = D.own.map(function(p){ return p.n; }), L = NAMES.filter(function(n){ return used.indexOf(n) < 0; }); o.n = rnd1(L); D.own.push(o); D.out = o.id; keep(); stock(); Life.remember('pet1', '🐾', 'I got my first pet, a ' + (o.k === 'draw' ? 'creature I drew' : kd(o).n.toLowerCase())); name(o, true);
 }
+/* a pet from the art shop moves in */
+function adopt(s, n){ var D = data(); if(D.own.length >= MAX) return false; var o = {id:D.next++, k:'draw', ph:Math.random()*9, love:0, fed:Date.now(), n:String(n).slice(0, 10), s:thin(s)}; D.own.push(o); D.out = o.id; keep(); return true; }
 function name(o, first){
   placeShow('🐾 ' + (first ? 'Welcome home!' : 'A new name'), 'What is its name?', first ? KEEPER : null, 'What will you call your ' + (o.k === 'draw' ? 'creature' : kd(o).n.toLowerCase()) + '? Pick a name, or type one.', function(b){
     stage(b, o, 150).go('hop'); var L = [o.n], q = document.createElement('input'), n; while(L.length < 6){ n = rnd1(NAMES); if(L.indexOf(n) < 0) L.push(n); }
@@ -265,5 +267,5 @@ function shopStop(){ var C = City.city().lots, s = null; Object.keys(C).forEach(
 function townBar(want, D){ if(data().own.length && D.work === undefined && !D.placing) want.push(['mypets', '🐾 My pets']); }
 function act(id){ if(id !== 'mypets') return false; list(); return true; }
 
-var API = window.Pets = {on:false, KINDS:KINDS, KEEPER:KEEPER, open:open, close:close, tick:tick, draw:draw, down:down, art:art, bubble:bubble, mesh:mesh, sea:function(p){ return !!kd(p).sea; }, drawOut:drawOut, made:made, send:send, got:got, of:of, out:function(){ return data().out; }, things:things, over:over, flat:flat, ocean:ocean, idle:idle, stop:shopStop, bar:townBar, act:act, care:care, hello:hello, sound:sound, rename:function(p, v){ v = String(v || '').trim().slice(0, 10); if(v){ p.n = v; keep(); } }, names:NAMES, _:function(){ return {R:R, data:data, meet:meet, pay:pay, buy:buy, lay:lay, trail:trail, theirs:theirs, penAt:penAt, list:list, townCare:townCare, stock:stock}; }};
+var API = window.Pets = {on:false, KINDS:KINDS, KEEPER:KEEPER, open:open, close:close, tick:tick, draw:draw, down:down, art:art, bubble:bubble, mesh:mesh, sea:function(p){ return !!kd(p).sea; }, drawOut:drawOut, made:made, adopt:adopt, send:send, got:got, of:of, out:function(){ return data().out; }, things:things, over:over, flat:flat, ocean:ocean, idle:idle, stop:shopStop, bar:townBar, act:act, care:care, hello:hello, sound:sound, rename:function(p, v){ v = String(v || '').trim().slice(0, 10); if(v){ p.n = v; keep(); } }, names:NAMES, _:function(){ return {R:R, data:data, meet:meet, pay:pay, buy:buy, lay:lay, trail:trail, theirs:theirs, penAt:penAt, list:list, townCare:townCare, stock:stock}; }};
 })();

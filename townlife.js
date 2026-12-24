@@ -318,7 +318,7 @@ function itemTick(o, dt, D){
   var f = Math.pow(o.k === 'ball' ? .45 : .12, dt), nx = o.x + o.vx*dt, ny = o.y + o.vy*dt;
   if(inSolid(nx, o.y, 6)) o.vx *= -.6; else o.x = nx; if(inSolid(o.x, ny, 6)) o.vy *= -.6; else o.y = ny;
   // the ball never leaves town: it bounces off the edges, and comes back out of the sea
-  if(o.x < 30 || o.x > TOWN.w - 30){ o.x = clamp(o.x, 30, TOWN.w - 30); o.vx *= -.6; } if(o.y < 30 || o.y > 1430){ o.y = clamp(o.y, 30, 1430); o.vy *= -.6; }
+  if(o.x < 30 || o.x > TOWN.w - 30){ o.x = clamp(o.x, 30, TOWN.w - 30); o.vx *= -.6; } if(o.y < -30 || o.y > 1430){ o.y = clamp(o.y, -30, 1430); o.vy *= -.6; }
   if(o.k === 'ball' && o.call){ o.call -= dt; var cd = dist(o.x, o.y, D.x, D.y); if(cd < 40 || o.call <= 0){ o.call = 0; o.vx *= .1; o.vy *= .1; } else { var ca = Math.atan2(D.y - o.y, D.x - o.x), cs = Math.max(200, cd*2.4); o.x += Math.cos(ca)*Math.min(cd - 34, cs*dt); o.y += Math.sin(ca)*Math.min(cd - 34, cs*dt); if(o.h === 0) o.vh = 130; } }
   o.vx *= f; o.vy *= f; o.r += o.vr*dt; if(o.h === 0) o.vr *= Math.pow(.05, dt);
   if(o.k === 'ball'){
@@ -344,7 +344,7 @@ function drawItem(g, x, y, o, z){
 }
 
 /* ---------------- floating ornaments: the high ones need a triple jump ---------------- */
-var ORN = [[640,555,1],[330,445,2],[1040,555,3],[1282,640,1],[1400,855,3],[1720,860,2],[1930,745,3],[2060,745,1],[2100,960,2],[1800,1108,3],[1118,1000,2],[600,1108,1]];
+var ORN = [[640,495,1],[330,385,2],[1020,495,3],[1282,640,1],[1400,855,3],[1720,860,2],[1930,745,3],[2060,745,1],[2100,960,2],[1800,1108,3],[1118,1000,2],[600,1108,1]];
 function ornH(n){ return save.mode === 'easy' ? 26 + (n - 1)*20 : [0, 30, 82, 140][n]; }
 function ornTick(D){
   var L = lf(), F = D.foot; if(L.orn.d !== dayKey()) L.orn = {d:dayKey(), g:[]};
@@ -359,7 +359,7 @@ function ornTick(D){
 function getOut(){
   var D = dv2, s, i, o = null;
   for(i=0; i<8 && !o; i++){ s = D.a + Math.PI/2 + i*Math.PI/4; var x = D.x + Math.cos(s)*38, y = D.y + Math.sin(s)*38; if(!inSolid(x, y, 8)) o = [x, y]; }
-  D.foot = {car:{x:D.x, y:D.y, a:D.a}, h:0, vh:0, j:0, ph:0}; if(o){ D.x = o[0]; D.y = o[1]; } else { D.x = 570; D.y = 456; }   // in the garage: step out onto the driveway
+  D.foot = {car:{x:D.x, y:D.y, a:D.a}, h:0, vh:0, j:0, ph:0}; if(o){ D.x = o[0]; D.y = o[1]; } else { D.x = 570; D.y = 346; }   // in the garage: step out onto the driveway
   D.v = 0; D.auto = D.goal = null; pads(); Audio_.thud(); remember('walk', '👟', 'I got out of the car and explored the town');
   if(!lf().hint){ lf().hint = 1; toast('Tap JUMP three times for a triple jump!'); }
 }
@@ -375,7 +375,7 @@ function callCar(){
 }
 function footTick(dt){
   var D = dv2, F = D && D.foot; if(!F) return false;
-  D.t += dt; F.ph += dt; D.door = lerp(D.door, dist(D.x, D.y, 570, 420) < 120 ? 1 : 0, Math.min(1, dt*3));
+  D.t += dt; F.ph += dt; D.door = lerp(D.door, dist(D.x, D.y, 570, 310) < 120 ? 1 : 0, Math.min(1, dt*3));
   var v = stickVec(), m = Math.hypot(v.x, v.y), top = (F.ride === 'bike' ? 340 : F.ride ? 290 : 170) + (F.ride && window.Garage ? Garage.fast(F.ride) : 0), want = null, sp = 0;
   if(D.work === undefined){
     if(m > .2){ want = window.Town3D && Town3D.ok() ? Town3D.walk(v, dt) : Math.atan2(v.y, v.x); sp = want === null ? 0 : Math.min(1, m)*top; D.auto = D.goal = null; }
@@ -385,7 +385,7 @@ function footTick(dt){
   if(want !== null) D.a = want;
   D.v = lerp(D.v, sp, Math.min(1, dt*(F.ride === 'bike' ? 4 : 10))); if(D.v < 4 && !sp) D.v = 0;      // a bicycle rolls a little
   if(D.v){
-    var nx = clamp(D.x + Math.cos(D.a)*D.v*dt, 20, TOWN.w - 20), ny = clamp(D.y + Math.sin(D.a)*D.v*dt, 20, 1490), hit = 0; footRules(D);
+    var nx = clamp(D.x + Math.cos(D.a)*D.v*dt, 20, TOWN.w - 20), ny = clamp(D.y + Math.sin(D.a)*D.v*dt, -30, 1490), hit = 0; footRules(D);
     if(!inSolid(nx, D.y, 5)) D.x = nx; else hit++; if(!inSolid(D.x, ny, 5)) D.y = ny; else hit++;
     if(hit && D.goal && (F.stuck = (F.stuck || 0) + dt) > .6){ D.goal = null; F.stuck = 0; }
     if(Math.abs(Math.cos(D.a)) > .2) F.dir = Math.cos(D.a) > 0 ? 1 : -1; F.back = Math.sin(D.a) < -.8;
@@ -501,7 +501,7 @@ function startEvent(){
   if(k === 'carol'){ ev = {k:k, t:0, life:55, m:0}; toast(holiday() ? '🎶 Carolers are singing at the church!' : '🎶 The choir is singing at the church!'); }
   else if(k === 'fire' || k === 'ice'){ var c = makeCar(1, k); c.top = k === 'fire' ? 190 : 70; for(var i=0; i<20 && seen(c.x, c.y, 80); i++) placeOn(c); cars.push(c); ev = {k:k, t:0, life:k === 'fire' ? 30 : 70, c:c, m:0}; toast(k === 'fire' ? '🚒 The fire truck is going to rescue a cat!' : '🍦 The ice cream truck is in town!'); }
   else { var s = pick([[1700, 1100], [250, 1000], [1080, 1000], [2220, 1300], [590, 1108]]); dog = {x:s[0], y:s[1], hx:s[0], hy:s[1], tx:s[0], ty:s[1], follow:0, d:1}; ev = {k:k, t:0, life:5};
-    startJob({n:'Find the puppy', ic:'🐶', pay:12, mem:['puppy', '🐶', 'I found a lost puppy'], steps:[{at:function(){ return [dog.x, dog.y]; }, r:44, ic:'🐶', txt:'A puppy is lost! Follow the arrow', done:function(){ dog.follow = 1; Audio_.chirp(); }}, {x:335, y:470, r:80, ic:'🏠', txt:'Take him home to the Kim twins on Maple Lane'}], end:function(){ dog = null; }, quit:function(){ dog = null; }}); }
+    startJob({n:'Find the puppy', ic:'🐶', pay:12, mem:['puppy', '🐶', 'I found a lost puppy'], steps:[{at:function(){ return [dog.x, dog.y]; }, r:44, ic:'🐶', txt:'A puppy is lost! Follow the arrow', done:function(){ dog.follow = 1; Audio_.chirp(); }}, {x:335, y:410, r:80, ic:'🏠', txt:'Take him home to the Kim twins on Maple Lane'}], end:function(){ dog = null; }, quit:function(){ dog = null; }}); }
 }
 function eventTick(dt){
   var D = dv2; evT -= dt; if(evT <= 0 && !parade){ evT = 55 + Math.random()*35; if(!ev) startEvent(); }
@@ -564,7 +564,7 @@ function drive(k){
   var D = dv2; if(D.foot){ D.foot.ride = ''; callCar(); getIn(); } D.veh = k; puff(D.x, D.y, 20, '#fff'); if(k) horn(); $q('#boatBar').dataset.key = '';
 }
 function $q(x){ return document.querySelector(x); }
-function door(i){ var h = TOWN_HOUSES[i]; return {x:h.x + h.w/2, y:500}; }
+function door(i){ var h = TOWN_HOUSES[i]; return {x:h.x + h.w/2, y:440}; }
 var HOUSE_NO = [3, 1, 5, 7, 2, 4, 6];
 function doorNo(n){ return door(HOUSE_NO.indexOf(n)); }
 function someDoors(n){ var a = TOWN_HOUSES.map(function(h, i){ return i; }).sort(function(){ return Math.random() - .5; }); return a.slice(0, n).map(door); }
@@ -605,7 +605,7 @@ function pickQ(o, list, right){ var c = mix(list); o.c = c; o.ok = c.indexOf(rig
 function busJob(){
   var e = easy(), a = e ? ri(1, 2) : ri(4, 8), b = e ? ri(1, 2) : ri(3, 7), c = e ? 1 : ri(2, a + b - 2), left = a + b - c, k = '🧒';
   startJob({id:'bus', veh:'bus', n:'Bus driver', ic:'🚌', pay:14, coins:6, thanks:'Everybody got there safely!', mem:['bus', '🚌', 'I drove the bus'], steps:[
-    {x:935, y:500, ic:'🚏', txt:'Drive to the first bus stop, on Maple Lane', q:numQ({t:'First stop!', say:a + (a === 1 ? ' child gets' : ' children get') + ' on the bus. How many children are on the bus?', pic:rep(k, a), hint:'Count the children, one by one.', yes:'Yes, ' + a + '! Off we go.'}, a)},
+    {x:935, y:440, ic:'🚏', txt:'Drive to the first bus stop, on Maple Lane', q:numQ({t:'First stop!', say:a + (a === 1 ? ' child gets' : ' children get') + ' on the bus. How many children are on the bus?', pic:rep(k, a), hint:'Count the children, one by one.', yes:'Yes, ' + a + '! Off we go.'}, a)},
     {x:1495, y:800, ic:'🚏', txt:'Next stop: by the dentist', q:numQ({t:'More children!', say:a + ' on the bus, and ' + b + ' more get on. How many now?', pic:rep(k, a) + ' + ' + rep(k, b), ps:e ? '40px' : '26px', hint:'Start at ' + a + ' and count ' + b + ' more.', yes:a + ' + ' + b + ' = ' + (a + b)}, a + b)},
     {x:2000, y:1010, ic:'🌳', txt:'Next stop: the park', q:numQ({t:'Park stop', say:c + (c === 1 ? ' child gets' : ' children get') + ' off to play. ' + (a + b) + ' take away ' + c + '. How many are still on the bus?', pic:rep(k, a + b), ps:e ? '40px' : '26px', hint:'Start at ' + (a + b) + ' and count back ' + c + '.', yes:(a + b) + ' − ' + c + ' = ' + left}, left)},
     {x:1340, y:800, ic:'🏫', txt:'Last stop: take everybody to school'}]});
@@ -617,7 +617,7 @@ function coneJob(){
   startJob({id:'cones', veh:'ice', n:'Ice cream truck', ic:'🍦', pay:14, coins:8, thanks:'Everybody loved the ice cream!', mem:['cones', '🍦', 'I drove the ice cream truck and sold cones'], steps:[
     {x:1865, y:800, ic:'🍦', txt:'Load the truck at the ice cream shop'},
     {x:1250, y:1000, ic:'🙋', txt:'Somebody wants ice cream! Follow the arrow', q:numQ({t:'First customer', say:e ? 'One cone costs 2 coins. How many coins do they give you?' : 'They want ' + n1 + ' cones. Each cone costs ' + p1 + ' coins. How many coins is that?', pic:e ? '💰💰' : rep('🍦', n1), hint:e ? 'Count the money bags.' : 'Add ' + p1 + ', ' + n1 + ' times.', yes:e ? 'Yes, 2 coins!' : n1 + ' × ' + p1 + ' = ' + n1*p1}, e ? 2 : n1*p1)},
-    {x:635, y:500, ic:'🙋', txt:'Another customer on Maple Lane!', q:e ? numQ({t:'Two friends', say:'Two friends want one cone each. How many cones do you make?', pic:'🧒🧒', hint:'One cone for each friend.', yes:'Yes, 2 cones!'}, 2)
+    {x:635, y:440, ic:'🙋', txt:'Another customer on Maple Lane!', q:e ? numQ({t:'Two friends', say:'Two friends want one cone each. How many cones do you make?', pic:'🧒🧒', hint:'One cone for each friend.', yes:'Yes, 2 cones!'}, 2)
       : numQ({t:'Can you give change?', say:n2 + ' cones at ' + p2 + ' coins each is ' + cost + ' coins. They give you ' + pay_ + '. How many coins do you give back?', pic:rep('🍦', n2), hint:'Count up from ' + cost + ' to ' + pay_ + '.', yes:pay_ + ' − ' + cost + ' = ' + ch}, ch)},
     {x:2000, y:1010, ic:'🌳', txt:'One more, at the park!', q:e ? pickQ({t:'What is the best deal?', say:'Which one costs the least? You save money when you pay less.', hint:'Which number is the smallest?', yes:'Yes, one coin is the least!'}, big3, big3[0]) : pickQ({t:'What is the best deal?', say:'Which one is the best deal? Think about how much each cone costs.', pic:'🍦', hint:'2 cones for 6 coins is 3 coins for each cone.', yes:'Yes! 3 coins for each cone. The others cost 4 each.'}, deals, deals[1])}]});
 }
@@ -643,11 +643,11 @@ function fireJob(){
   startJob({id:'fire', veh:'fire', n:'Save the cat', ic:'🚒', pay:16, thanks:'The cat is safe! Meow!', mem:['fire', '🚒', 'I drove the fire truck and saved a cat'], steps:[
     {ic:'🐱', txt:'A cat is stuck on a roof!', q:numQ({t:'Which house?', say:'The cat is at house number ' + (n - a) + ' plus ' + a + '. Which house is that?', pic:e ? rep('🏠', n - a) + ' + ' + rep('🏠', a) : (n - a) + ' + ' + a, hint:'Start at ' + (n - a) + ' and count ' + a + ' more.', yes:'House number ' + n + '! Hurry!'}, n)},
     {x:d.x, y:d.y, ic:'🐱', txt:'Drive to house number ' + n + ' on Maple Lane', q:numQ({t:'Up the ladder!', say:'The ladder has ' + rungs + ' steps. You climbed ' + up + '. How many steps are left?', pic:'🐱', hint:'Start at ' + up + ' and count up to ' + rungs + '.', yes:'You reached the cat! ' + rungs + ' − ' + up + ' = ' + (rungs - up)}, rungs - up)},
-    {x:155, y:500, ic:'🐱', txt:'Bring the cat to Mrs. Rosa for warm milk'}]});
+    {x:155, y:440, ic:'🐱', txt:'Bring the cat to Mrs. Rosa for warm milk'}]});
 }
 function paperJob(){
   var e = easy(), odd = Math.random() < .5, set = odd ? [1, 3, 5, 7] : [2, 4, 6], other = odd ? [2, 4, 6] : [1, 3, 5, 7], go = e ? [1, 2, 3] : mix(set).slice(0, 3).sort(function(a, b){ return a - b; });
-  var steps = [{x:300, y:500, ic:'📰', txt:'Get the newspapers on Maple Lane'}];
+  var steps = [{x:300, y:440, ic:'📰', txt:'Get the newspapers on Maple Lane'}];
   if(!e) steps.push({ic:'📰', q:(function(){ var w = pick(set), o = mix(other).slice(0, 2), l = [w].concat(o).map(function(x){ return {t:x}; }); return pickQ({t:odd ? 'Odd houses only' : 'Even houses only', say:'Today only the ' + (odd ? 'odd' : 'even') + ' house numbers get a paper. Which one is ' + (odd ? 'odd' : 'even') + '?', hint:'Even numbers can make pairs with nobody left over: 2, 4, 6. Odd numbers have one left over.', yes:w + ' is ' + (odd ? 'odd' : 'even') + '!'}, l, l[0]); })()});
   go.forEach(function(n, i){ var d = doorNo(n), q = i === 0 ? null : numQ({t:'What number is next?', say:e ? 'You were at house ' + (n - 1) + '. What number comes next?' : 'After house ' + go[i - 1] + ' you go to a house that is ' + (n - go[i - 1]) + ' more. Which number is it?', pic:e ? rep('🏠', n - 1) + ' + 🏠' : '🏠 ' + go[i - 1] + ' + ' + (n - go[i - 1]), hint:'Start at ' + go[i - 1] + ' and count ' + (n - go[i - 1]) + ' more.', yes:'House number ' + n + '!'}, n);
     if(q) steps.push({ic:'📰', q:q}); steps.push({x:d.x, y:d.y, r:60, ic:'📰', txt:'Take a paper to house number ' + n, done:function(){ Audio_.thud(); pop(dv2.x, dv2.y - 50, '📰 Plop!'); }}); });
@@ -655,23 +655,23 @@ function paperJob(){
   if(!dv2.foot) getOut(); mount('bike');
 }
 function detectiveJob(){
-  var A = {sq:{ic:'🐿️', t:'Squirrel'}, cat:{ic:'🐈', t:'Cat'}, dog:{ic:'🐕', t:'Dog'}, duck:{ic:'🦆', t:'Duck'}}, cat = Math.random() < .5, who = cat ? A.cat : A.sq, sp = mix([[620, 1108], [1285, 930], [1950, 1050], [900, 560]]);
+  var A = {sq:{ic:'🐿️', t:'Squirrel'}, cat:{ic:'🐈', t:'Cat'}, dog:{ic:'🐕', t:'Dog'}, duck:{ic:'🦆', t:'Duck'}}, cat = Math.random() < .5, who = cat ? A.cat : A.sq, sp = mix([[620, 1108], [1285, 930], [1950, 1050], [900, 500]]);
   startJob({id:'detective', n:'Cookie mystery', ic:'🔍', pay:16, thanks:'Mystery solved!', mem:['detective', '🔍', 'I solved the cookie mystery'], steps:[
-    {x:155, y:500, ic:'🍪', txt:'Mrs. Rosa’s cookies are gone! Go and see her'},
+    {x:155, y:440, ic:'🍪', txt:'Mrs. Rosa’s cookies are gone! Go and see her'},
     {x:sp[0][0], y:sp[0][1], r:55, ic:'🔍', txt:'Look for the first clue', q:pickQ({t:'Clue 1: footprints', say:'These footprints were made by four feet! Who can it not be?', pic:'🐾🐾', hint:'Who has only two feet?', yes:'Right! A duck has two feet. It was not the duck.'}, [A.sq, A.cat, A.dog, A.duck], A.duck)},
     {x:sp[1][0], y:sp[1][1], r:55, ic:'🔍', txt:'Look for the second clue', q:pickQ({t:'Clue 2: up a tree', say:'There are crumbs high up in the tree! Who can it not be?', pic:'🌳🍪', hint:'Who cannot climb trees?', yes:'Right! Dogs do not climb trees. It was not the dog.'}, [A.sq, A.cat, A.dog], A.dog)},
     {x:sp[2][0], y:sp[2][1], r:55, ic:'🔍', txt:'One more clue!', q:pickQ({t:'Clue 3: who was it?', say:cat ? 'You hear a little sound: meow! Who took the cookies?' : 'You find nut shells and a big bushy tail behind a box! Who took the cookies?', pic:cat ? '👂' : '🌰', hint:cat ? 'Who says meow?' : 'Who loves nuts and has a bushy tail?', yes:'You solved it! It was the ' + who.t.toLowerCase() + '.'}, [A.sq, A.cat], who)},
-    {x:155, y:500, ic:who.ic, txt:'Tell Mrs. Rosa', q:pickQ({t:'What now?', say:'The ' + who.t.toLowerCase() + ' is sorry, and was only hungry. What should we do?', pic:who.ic, hint:'Everybody makes mistakes. How can we be kind?', yes:'Mrs. Rosa forgives, and bakes enough cookies for everybody.'}, [{ic:'💛', t:'Forgive and share'}, {ic:'😠', t:'Stay angry'}], null)}]});
+    {x:155, y:440, ic:who.ic, txt:'Tell Mrs. Rosa', q:pickQ({t:'What now?', say:'The ' + who.t.toLowerCase() + ' is sorry, and was only hungry. What should we do?', pic:who.ic, hint:'Everybody makes mistakes. How can we be kind?', yes:'Mrs. Rosa forgives, and bakes enough cookies for everybody.'}, [{ic:'💛', t:'Forgive and share'}, {ic:'😠', t:'Stay angry'}], null)}]});
   var q = job.steps[4].q; q.ok = q.c[0].t === 'Forgive and share' ? 0 : 1;
 }
 function huntJob(){
-  var W = [{ru:'парк', tr:'park', ic:'🌳', t:'Park', x:2000, y:1010}, {ru:'школа', tr:'shkola', ic:'🏫', t:'School', x:1340, y:800}, {ru:'церковь', tr:'tserkov’', ic:'⛪', t:'Church', x:1700, y:800}, {ru:'магазин', tr:'magazin', ic:'🛒', t:'Store', x:2095, y:800}, {ru:'дом', tr:'dom', ic:'🏠', t:'Home', x:570, y:500}, {ru:'порт', tr:'port', ic:'⚓', t:'Harbor', x:1900, y:1370}];
+  var W = [{ru:'парк', tr:'park', ic:'🌳', t:'Park', x:2000, y:1010}, {ru:'школа', tr:'shkola', ic:'🏫', t:'School', x:1340, y:800}, {ru:'церковь', tr:'tserkov’', ic:'⛪', t:'Church', x:1700, y:800}, {ru:'магазин', tr:'magazin', ic:'🛒', t:'Store', x:2095, y:800}, {ru:'дом', tr:'dom', ic:'🏠', t:'Home', x:570, y:440}, {ru:'порт', tr:'port', ic:'⚓', t:'Harbor', x:1900, y:1370}];
   var steps = []; mix(W).slice(0, easy() ? 2 : 3).forEach(function(w){ var o = mix(W.filter(function(x){ return x !== w; })).slice(0, easy() ? 1 : 2);
     steps.push({ic:'🔤', txt:'Read the Russian word', q:pickQ({t:'Where do we go?', say:'Read this word. Which place is it?', pic:w.ru.toUpperCase(), ps:'58px', ru:w.ru, hint:'It sounds like: ' + w.tr + '.', yes:w.ru + ' (' + w.tr + ') means ' + w.t.toLowerCase() + '!'}, [w].concat(o), w)}, {x:w.x, y:w.y, r:80, ic:w.ic, txt:'Go to the place: ' + w.ru}); });
   startJob({id:'hunt', n:'Russian words', ic:'🔤', pay:14, thanks:'Молодец! Well done!', mem:['hunt', '🔤', 'I found places by reading Russian words'], steps:steps});
 }
 /* strangers with a small problem */
-var SPOTS = [[1500, 1108], [620, 1108], [1285, 930], [1950, 1050], [2250, 745], [900, 560]];
+var SPOTS = [[1500, 1108], [620, 1108], [1285, 930], [1950, 1050], [2250, 745], [900, 500]];
 var ASKS = [
   {t:'Oh no, I dropped my red mitten somewhere. Could you look for it?', b:'🧤 I will find it!', f:'🧤', find:'Look for the mitten', back:'Bring the mitten back'},
   {t:'My hat blew away in the wind! Can you help me?', b:'🎩 I will catch it!', f:'🎩', find:'Find the hat', back:'Bring the hat back'},
@@ -735,6 +735,7 @@ var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1
 
 function biz(){
   var L = lf(); if(!L.biz) L.biz = {coins:20, lemons:10, price:2, stands:[], picker:0, cups:0, tree:12, last:Date.now(), led:{'in':0, lem:0, wage:0, stand:0}};
+  if(!L.biz.yard){ L.biz.yard = 1; L.biz.stands.forEach(function(s){ if(s.x < 1150 && s.y > 370 && s.y < 600) s.y -= 60; }); }      // Maple Lane moved up, and the stands on it came along
   return L.biz;
 }
 function crew(id){ for(var i=0; i<CREW.length; i++) if(CREW[i].id === id) return CREW[i]; return null; }
@@ -960,7 +961,7 @@ function bar(want, D){
     if(!F.ride) want.push(['scoot', '🛴 Scooter']);
   } else if(Math.abs(D.v) < 60) want.push(['out', '🚶 Get out']);
   if(job && job.steps[job.i].q && job.skip) want.unshift(['quiz', '❓ ' + job.n]);
-  want.push(['jobs', '⭐ Missions'], ['biz', '🍋 Lemonade ' + biz().coins + ' 💰'], ['mem', '📔 Memories']);
+  want.push(['jobs', '⭐ Missions'], window.Art ? ['shops', '💰 My shops ' + biz().coins] : ['biz', '🍋 Lemonade ' + biz().coins + ' 💰'], ['mem', '📔 Memories']);
 }
 function act(id){
   var D = dv2, i;
@@ -1097,6 +1098,7 @@ function scene3(t){
   items.forEach(function(o){ O.push({k:o.k, x:o.x, y:o.y, h:o.h, a:o.r}); });
   if(dog && !(dog.follow && !D.foot)) O.push({k:'dog', x:dog.x, y:dog.y, h:dog.mv ? Math.abs(Math.sin(t*10))*2 : 0, a:dog.follow ? toMe(dog.x, dog.y) : Math.atan2(dog.ty - dog.y, dog.tx - dog.x)});
   if(window.Pets) Pets.things(O, t);
+  if(window.Art) Art.scene(man, O, t);
   if(santa){ var S = santa, c = chim(TOWN_HOUSES[S.last < 0 ? 0 : S.last]), b = S.t, H = santaAt(); if(S.st === 'fly') S.yaw = S.yaw === undefined ? 0 : S.yaw; if(S.px !== undefined && Math.abs(S.x - S.px) + Math.abs(S.y - S.py) > .05 && S.st === 'fly'){ S.yaw += wrapA(Math.atan2(S.y - S.py, S.x - S.px) - S.yaw)*.05; } S.px = S.x; S.py = S.y;
     O.push({k:'sleigh', x:S.x, y:S.y, h:H + (S.st === 'fly' ? Math.sin(t*3)*3 : 0), a:S.yaw || 0}); TOWN_HOUSES.forEach(function(h, k){ if(!S.gifts[k] || (myHouse(k) && L.gift[k] === dayKey())) return; var g = giftAt(k); O.push({k:'gift', x:g[0], y:g[1], h:myHouse(k) ? Math.abs(Math.sin(t*4))*6 : 0, a:t}); });
     if(S.st === 'roof' && b > .8 && b < 8.4){ var k = b < 1 ? 0 : b < 2.4 ? (b - 1)/1.4 : b < 7 ? 1 : b < 8.3 ? 1 - (b - 7)/1.3 : 0, dn = b < 2.6 ? 0 : b < 3.6 ? b - 2.6 : b < 6.2 ? 1 : b < 7 ? 1 - (b - 6.2)/.8 : 0; if(dn < 1) man(lerp(S.x, c[0], k), lerp(S.y, c[1], k), H + 14*k - dn*34, b > 7 ? Math.PI : 0, SANTA, {ph:t, mv:(b > 1 && b < 2.4) || (b > 7 && b < 8.3), sz:1.1}); }
@@ -1130,6 +1132,7 @@ function over3(g, t, P, see, cam, v){
   var s = job && job.steps[job.i]; if(s && (s.at || s.x)){ var A = stepAt(); ring(A[0], A[1], 26 + Math.sin(t*5)*4, 'rgba(255,212,121,.9)'); var q = P(A[0], A[1], 40 + Math.abs(Math.sin(t*4))*10); if(q){ g.font = Math.round(clamp(30*q.k, 22, 60)) + 'px serif'; g.textAlign = 'center'; g.fillText(s.ic, q.x, q.y); } point(A[0], A[1], 20, s.ic, '#ffd479'); } else if(santa && !job) point(santa.x, santa.y, santaAt(), '🎅', '#ff6b6b');
   var go = D.auto ? D.auto[D.auto.length - 1] : D.goal ? [D.goal.x, D.goal.y] : null; if(go) ring(go[0], go[1], 14 + Math.sin(t*6)*3, 'rgba(255,255,255,.85)');
   if(window.Pets) Pets.over(g, t, P, see);
+  if(window.Art) Art.over(g, t, P, see);
   if(D.placing){ var m = spot() || {x:D.x, y:D.y}, all = biz().stands.concat([m]); all.forEach(function(s){ ring(s.x, s.y, REACH/2, share(s, all) < .97 ? '#ff5050' : '#ffd23f'); }); ic('🍋', m.x, m.y, 10, 40, 2000); }
   var fb = F && farBall(); if(fb){ var bp = P(fb.x, fb.y, 26); if(bp && bp.f < 1500) shadowText(g, 'Tap me!', bp.x, bp.y - 6, 16, '#ffffff'); }
   if(xm){ g.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(function(f, k){ var x = ((f[0]*VW + Math.sin(t*.8 + k)*18 - (cam.yawNow || 0)*VW*.8) % VW + VW) % VW, y = ((f[1]*VH + t*70*f[2]) % VH + VH) % VH; g.beginPath(); g.arc(x, y, 1 + f[2]*1.9, 0, 7); g.fill(); }); }
@@ -1173,7 +1176,7 @@ function safe(fn, back){ return function(){ if(errs > 20) return back; try{ var 
 window.Life = {
   me:me, person:person, look:look3,
   date:null, foot:safe(footTick, false), tick:safe(tick), draw:safe(draw), drawMe:safe(drawMe, false), myCar:safe(myCar, false), horn:safe(horn, false), sky:safe(sky), bar:safe(bar), act:safe(act), pads:safe(pads), tap:safe(tap, false), talk:safe(talk, false),
-  enter:safe(function(){ setup(); remap(); job = null; dog = null; parade = null; balls = []; peds.forEach(function(p){ if(p.st !== 'walk') freePed(p); }); bizEnter(); }),
+  enter:safe(function(){ setup(); remap(); job = null; dog = null; parade = null; balls = []; peds.forEach(function(p){ if(p.st !== 'walk') freePed(p); }); bizEnter(); if(window.Art) Art.enter(); }),
   A:safe(function(){ var D = dv2; if(!D || !D.foot) return false; if(D.work !== undefined) pour(); else jump(); return true; }, false), B:safe(function(){ if(dv2 && dv2.foot) throwIt(); }),
   saved:lf, biz:biz, toCar:safe(function(){ callCar(); getIn(); }), scene:scene3, over:over3, touch:touch3, houseNo:function(k){ return HOUSE_NO[k]; }, chim:chim, lamps:function(){ return LAMPS; }, puff:function(x, y){ puff(x, y, 5, ['#e8d7a8', '#ffffff'], 10); },
   drive:safe(function(dt){ cars.forEach(function(c){ trafficTick(c, dt, dv2); }); }),                 // only the traffic: what you see from an airplane

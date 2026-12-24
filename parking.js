@@ -22,7 +22,7 @@ if(window.Park) return;
    for_  the places you can go into from here;  city: lots the girls build on;  need: a road that must be there first
    blue  which stall is the wheelchair one, counted from 0 */
 var D54 = 54, L = [
-  {id:'airport', n:'Airport parking', box:[744, 94, 1112, 264], gate:[[1112, 94, 1262, 200], [1112, 200, 1136, 262]], road:[1200, 200], mid:{y:179}, rows:[[752, 96, 9, 'n', 40], [752, 208, 9, 's', 40]], blue:8, for_:['airport'], post:[1122, 86]},
+  {id:'airport', n:'Airport parking', box:[744, -16, 1112, 154], gate:[[1112, -16, 1262, 90], [1112, 90, 1136, 152]], road:[1200, 90], mid:{y:69}, rows:[[752, -14, 9, 'n', 40], [752, 98, 9, 's', 40]], blue:8, for_:['airport'], post:[1122, -24]},
   {id:'school',  n:'School parking',  box:[1290, 632, 1560, 742], gate:[[1316, 742, 1362, 762], [1500, 742, 1546, 762]], road:[1339, 800], mid:{y:714}, rows:[[1294, 634, 3, 'n', 36], [1448, 634, 3, 'n', 36]], blue:2, for_:['school'], post:[1284, 750]},
   {id:'grocery', n:'Grocery parking', box:[1930, 624, 2260, 742], gate:[[1950, 742, 1996, 762], [2196, 742, 2242, 762]], road:[1973, 800], mid:{y:711}, rows:[[1935, 626, 8, 'n', 40]], blue:3, for_:['grocery'], post:[1922, 750]},
   {id:'market',  n:'Market Street parking', box:[1588, 858, 1782, 1006], gate:[[1662, 838, 1708, 858]], road:[1685, 800], mid:{x:1685}, rows:[[1590, 878, 3, 'w', 40], [1726, 878, 3, 'e', 40]], blue:0, for_:['church', 'dentist', 'icecream'], post:[1722, 850]},
@@ -62,7 +62,7 @@ function marks(){
       if(q[3] === 'n') r(q[0], q[1], q[0] + e, q[1] + 2.4, W); else if(q[3] === 's') r(q[0], q[1] + D54 - 2.4, q[0] + e, q[1] + D54, W); else if(q[3] === 'w') r(q[0], q[1], q[0] + 2.4, q[1] + e, W); else r(q[0] + D54 - 2.4, q[1], q[0] + D54, q[1] + e, W); });
     var s = l.st[l.blue]; r(s.x - s.w/2 + 3, s.y - s.h/2 + 4, s.x + s.w/2 - 3, s.y + s.h/2 - 4, '#2f62d0'); });
   // the drop-off lane at the airport door: stop, say goodbye, drive on
-  r(1150, 92, 1258, 95, '#ffd23f'); r(1150, 112, 1258, 114.4, '#ffd23f');
+  r(1150, -18, 1258, -15, '#ffd23f'); r(1150, 2, 1258, 4.4, '#ffd23f');
   return M;
 }
 
@@ -89,7 +89,7 @@ function pickStall(l, x, y){
 }
 function aisle(l, s){ return l.mid.y ? [s.x, l.mid.y] : [l.mid.x, s.y]; }
 /* from the road to the aisle: straight in through the driveway */
-function door(l){ return l.id === 'airport' ? [[1200, 179]] : l.mid.y ? (Math.abs(l.road[1] - l.mid.y) < 3 ? [] : [[l.by || l.road[0], l.mid.y]]) : []; }
+function door(l){ return l.id === 'airport' ? [[1200, 69]] : l.mid.y ? (Math.abs(l.road[1] - l.mid.y) < 3 ? [] : [[l.by || l.road[0], l.mid.y]]) : []; }
 /* the whole way for a car that drives itself, or null when no parking lot is part of it */
 function route(D, x, y){
   if(D.foot || D.work !== undefined) return null; var a = lotAt(D.x, D.y), b = lotFor(x, y), s = b && !D.veh ? pickStall(b, x, y) : null; if(!s) b = null; if(!a && !b) return null;

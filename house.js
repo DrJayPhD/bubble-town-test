@@ -193,7 +193,7 @@ function normalize(H){
   // two things on one square: the later one goes
   var keep = []; H.items.forEach(function(it){ var d = byK(FURN, it.k), sv = H.items; H.items = keep; if(fits(H, d, it.x, it.y, it.r, null)) keep.push(it); H.items = sv; }); H.items = keep;
   H.rugs = (H.rugs || []).filter(function(r){ var d = byK(RUGS, r.k); if(!d) return false; for(var j=0; j<d.d; j++) for(var k=0; k<d.w; k++) if(!room(H, r.x + k, r.y + j)) return false; return true; });
-  H.pics = (H.pics || []).filter(function(p){ return byK(PICS, p.k) && wallAt(H, p.x, p.y, p.s); });
+  H.pics = (H.pics || []).filter(function(p){ return (byK(PICS, p.k) || p.k === 'art' && window.Art && (p.d = Art.ok(p.d))) && wallAt(H, p.x, p.y, p.s); });
   H.chim = (H.chim || []).filter(function(c){ return room(H, c[0], c[1]); });
   if(!H.door || !outerAt(H, H.door.x, H.door.y, H.door.s)) H.door = autoDoor(H);
   if(!(H.ext >= 0 && H.ext < EXT.length)) H.ext = 0;
@@ -317,6 +317,9 @@ function artDoor(sh){
   g.fillStyle = tint('#b5523b', sh - 14); g.fillRect(18, 12, 64, 34); g.fillRect(18, 54, 64, 38);
   g.fillStyle = '#ffd479'; g.beginPath(); g.arc(80, 52, 5, 0, 7); g.fill();
 }
+/* a picture on the wall: a ready-made one, or one she painted or bought (d is the drawing) */
+function hung(side, u, v, p){ if(p.k === 'art') onWall(side, u, v, .13, .87, .46, 1.02, artOwn(p.d)); else onWall(side, u, v, .25, .75, .5, 1.0, artPic(byK(PICS, p.k))); }
+function artOwn(d){ return function(sh){ g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(3, 6, 100, 100); g.fillStyle = tint('#a8703f', sh); g.fillRect(0, 0, 100, 100); g.fillStyle = Art.back('pic'); g.fillRect(6, 8, 88, 84); g.save(); g.beginPath(); g.rect(6, 8, 88, 84); g.clip(); Art.ink(g, d, 6, 8, 88, 84); g.restore(); }; }
 function artPic(p){ return function(sh){
   g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(4, 6, 100, 100);
   g.fillStyle = tint(p.fr, sh); g.fillRect(0, 0, 100, 100);
@@ -448,12 +451,12 @@ function render(){
       var open = DW[cA[0] + ',' + cA[1] + ',' + sA], col = WALLS[H.rooms[A].wall] || WALLS[0];
       if(!open) wb(0, .3, col);
       g.globalAlpha = .3; wb(open ? 1.0 : .3, WH, col); g.globalAlpha = 1;
-      picsOn(cA, sA).forEach(function(p){ onWall(side, u, v, .25, .75, .5, 1.0, artPic(byK(PICS, p.k))); });
+      picsOn(cA, sA).forEach(function(p){ hung(side, u, v, p); });
     } else if(A){                                  // a back wall of the house, seen from inside
       wb(0, WH, WALLS[H.rooms[A].wall] || WALLS[0]);
       var pp = picsOn(cA, sA);
       if(isDoor(cA, sA)) onWall(side, u, v, .22, .78, 0, 1.0, artDoor);
-      else if(pp.length) pp.forEach(function(p){ onWall(side, u, v, .25, .75, .5, 1.0, artPic(byK(PICS, p.k))); });
+      else if(pp.length) pp.forEach(function(p){ hung(side, u, v, p); });
       else if(hasWindow(cA[0], cA[1], sA)) onWall(side, u, v, .22, .78, .42, .98, artWindow);
     } else {                                       // a front wall: cut down low so you can see in
       if(isDoor(cB, (sA + 2) % 4)){ var m = side === 'w' ? [u + .12, v + .2, u + .5, v + .8] : [u + .2, v + .12, u + .8, v + .5];
@@ -764,7 +767,7 @@ function hug(q){
 }
 /* index.html tells us when someone's news arrives */
 function sendHouse(){ try{ if(save && valid(save.house)) netBroadcast({k:'house', H:save.house}); }catch(e){} }
-function gotHouse(role, H){ if(KIDS.indexOf(role) < 0 || role === P || !valid(H)) return; liveHouse[role] = H; delete houseMemo[role]; if(isOpen() && S.id === role && !S.edit) refresh(); }
+function gotHouse(role, H){ if(KIDS.indexOf(role) < 0 || role === P || !valid(H)) return; H.pics = (Array.isArray(H.pics) ? H.pics : []).filter(function(p){ return p && (byK(PICS, p.k) || p.k === 'art' && window.Art && (p.d = Art.ok(p.d))); }); liveHouse[role] = H; delete houseMemo[role]; if(isOpen() && S.id === role && !S.edit) refresh(); }
 function moved(was, is, f){
   var a = was ? was.id : '', b = is ? is.id : ''; if(a === b) return;
   if(b && b === P) sendHouse();
@@ -1065,6 +1068,7 @@ function uiBuild(){
       var b = mk('button', 'hzb' + sel(S.cat === x[0]), x[1], el.row1); tap(b, function(){ S.cat = x[0]; if(S.tool.t !== 'move' && S.tool.t !== 'trash') S.tool = {t:'move'}; ui(); }); });
     if(S.cat === 'furn') FURN.forEach(function(d){ item(el.row2, furnIcon(d), d.name, T.t === 'furn' && T.k === d.k, function(){ setTool({t:'furn', k:d.k}); }); });
     if(S.cat === 'rug') RUGS.forEach(function(d){ item(el.row2, rugIcon(d), d.name, T.t === 'rug' && T.k === d.k, function(){ setTool({t:'rug', k:d.k}); }); });
+    if(S.cat === 'pic' && window.Art) Art.pics().forEach(function(w){ item(el.row2, icon(64, 52, function(){ g.translate(6, 6); g.scale(.52, .4); artOwn(w.s)(0); }), w.n, T.t === 'pic' && T.a === w.id, function(){ setTool({t:'pic', k:'art', a:w.id}); }); });
     if(S.cat === 'pic') PICS.forEach(function(d){ item(el.row2, picIcon(d), 'Picture', T.t === 'pic' && T.k === d.k, function(){ setTool({t:'pic', k:d.k}); }); });
     if(S.cat === 'wall') WALLS.forEach(function(c, i){ item(el.row2, swatch(c), 'Paint', T.t === 'wall' && T.i === i, function(){ setTool({t:'wall', i:i}); }); });
     if(S.cat === 'floor') FLOORS.forEach(function(f, i){ item(el.row2, floorIcon(f), f.name, T.t === 'floor' && T.i === i, function(){ setTool({t:'floor', i:i}); }); });
@@ -1106,6 +1110,18 @@ function paintCell(p){
     D.rid = rid;
   }
   if(H.cells[i] !== D.rid){ H.cells[i] = D.rid; D.changed = 1; }
+}
+/* exactly which piece of wall is under her finger. A back wall wins over a see-through one in front of it */
+function wallHit(e, H){
+  var r = cv.getBoundingClientRect(), X = (e.clientX - r.left - cam.ox)/cam.hw, Y = e.clientY - r.top - cam.oy, best = null, top = -1, u, v;
+  for(u=0; u<cam.RW; u++) for(v=0; v<cam.RH; v++) ['w', 'n'].forEach(function(side){
+    var c = viewCell(u, v, S.rot), s = side === 'w' ? ROT_W[S.rot] : ROT_N[S.rot], a, z, k; if(!room(H, c[0], c[1]) || !wallAt(H, c[0], c[1], s)) return;
+    if(H.door && H.door.x === c[0] && H.door.y === c[1] && H.door.s === s) return;
+    a = side === 'w' ? u + WT - X : v + WT + X; z = ((side === 'w' ? u + WT + a : v + WT + a)*cam.hh - Y)/cam.zs;
+    if(a < (side === 'w' ? v : u) || a >= (side === 'w' ? v : u) + 1 || z < 0 || z > WH + .15) return;
+    k = u + v + (outerAt(H, c[0], c[1], s) ? 100 : 0); if(k > top){ top = k; best = {x:c[0], y:c[1], s:s}; }
+  });
+  return best;
 }
 function down(e){
   e.preventDefault();
@@ -1151,6 +1167,7 @@ function down(e){
   } else if(T.t === 'pic'){
     // she may tap the wall itself (try that first, as a point partway up the wall) or the floor in front of it
     var sw = ROT_W[S.rot], sn = ROT_N[S.rot], hit = null;
+    hit = wallHit(e, H);
     [at(e, .78), p].forEach(function(q){
       if(hit || !room(H, q.x, q.y)) return;
       var fu = q.u - Math.floor(q.u), fv = q.v - Math.floor(q.v);
@@ -1158,8 +1175,9 @@ function down(e){
       if(cand.length) hit = {x:q.x, y:q.y, s:cand[0]};
     });
     if(!hit) return nope('Tap a back wall, or the floor right next to one.');
-    snap(); H.pics = H.pics.filter(function(q){ return !(q.x === hit.x && q.y === hit.y && q.s === hit.s); });
-    H.pics.push({k:T.k, x:hit.x, y:hit.y, s:hit.s}); pop(); commit(); render();
+    var own = T.k === 'art' ? Art.work(T.a) : null; if(T.k === 'art' && !own) return nope('That picture is not here any more.');
+    snap(); H.pics = H.pics.filter(function(q){ return !(q.x === hit.x && q.y === hit.y && q.s === hit.s) && !(own && q.a === T.a); });      // her own picture hangs in one place only
+    H.pics.push(own ? {k:'art', a:T.a, d:own.s, x:hit.x, y:hit.y, s:hit.s} : {k:T.k, x:hit.x, y:hit.y, s:hit.s}); pop(); commit(); render();
   } else if(T.t === 'wall' || T.t === 'floor'){
     var rid = room(H, p.x, p.y); if(!rid) return nope('Tap a room.');
     snap(); H.rooms[rid][T.t] = T.i; pop(); commit(); render();
@@ -1250,6 +1268,6 @@ function shape(h){
   try{ var H = cachedHouse(h.kid).h, cs = Math.min(h.w/GW, h.h/GH), ox = h.x + (h.w - cs*GW)/2, oy = h.y + (h.h - cs*GH)/2, o = [], x, y; for(y=0; y<GH; y++) for(x=0; x<GW; x++) if(room(H, x, y)) o.push([x, y]);
     return {cs:cs, x:ox, y:oy, cells:o, wall:EXT[H.ext], roof:ROOFS[H.roof], chim:H.chim, door:H.door, key:JSON.stringify([H.cells, H.ext, H.roof, H.chim, H.door])}; }catch(e){ return null; }
 }
-window.House = {shut:close, backTo:backTo, shape:shape, chimAt:chimAt, open:open, pick:pick, title:title, drawTop:drawTop, kids:KIDS, _s:S, _render:function(){ render(); }, _ui:function(){ ui(); }, _mode:setMode,
+window.House = {hang:function(a){ if(!isOpen() || !S.edit) return; setMode('decor'); S.cat = 'pic'; setTool({t:'pic', k:'art', a:a}); }, shut:close, backTo:backTo, shape:shape, chimAt:chimAt, open:open, pick:pick, title:title, drawTop:drawTop, kids:KIDS, _s:S, _render:function(){ render(); }, _ui:function(){ ui(); }, _mode:setMode,
   here:here, together:function(){ return isOpen() ? inside(S.id).length : 0; }, moved:moved, got:gotHouse, send:sendHouse, said:function(e){ if(isOpen() && S.mode === 'play') emote(e, 2.4); }};
 })();

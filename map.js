@@ -28,7 +28,7 @@ var SHORT = {gym:'Gym', grocery:'Grocery', gas:'Gas', icecream:'Ice cream', reco
 function list(){
   var L = [], g = window.Garage ? Garage.spots() : [];
   function add(id, ic, n, s, x, y, stop, o){ var q = {id:id, ic:ic, n:n, s:s, x:x, y:y, stop:stop}; for(var k in o || {}) q[k] = o[k]; L.push(q); }
-  add('home', '🏠', 'Home', 'Home', 515, 315, [570, 445], {home:1}); add('harbor', '⚓', 'The harbor', 'Harbor', 1920, 1372, [1900, 1370]);
+  add('home', '🏠', 'Home', 'Home', 515, 205, [570, 335], {home:1}); add('harbor', '⚓', 'The harbor', 'Harbor', 1920, 1372, [1900, 1370]);
   PLACES.forEach(function(p){ add(p.id, p.ic, p.name, SHORT[p.id] || p.name, p.x + p.w/2, p.y + p.h/2, p.stop); });
   if(window.House) TOWN_HOUSES.forEach(function(h){ if(!h.kid) return; var a = g.filter(function(s){ return s.id === h.kid; })[0]; add('h:' + h.kid, '🏡', House.title(h.kid), window.Tags ? Tags.who(h.kid) : 'House', h.x + h.w/2, h.y + h.h/2, h.stop, {gar:a && a.stop}); });
   add('rosa', '🌹', FOLKS.rosa.name, 'Mrs. Rosa', 255, 315, FOLKS.rosa.stop); add('kims', '⚽', FOLKS.kims.name, 'The Kims', 335, 665, FOLKS.kims.stop); add('ivan', '🍵', FOLKS.ivan.name, 'Ivan', 1025, 315, FOLKS.ivan.stop);
@@ -36,7 +36,7 @@ function list(){
   if(window.Deep){ var h = Deep.closest(); if(h) add('hole', '🕳️', 'Secret way to the sea', '', h.x, h.y, h.stop, {sm:1}); }
   return L;
 }
-function bounds(){ var x1 = 2430, i; ROADS.forEach(function(r){ x1 = Math.max(x1, r.x2 + 90); }); spots.forEach(function(s){ x1 = Math.max(x1, s.x + 120); }); return {x0:20, x1:x1, y0:-90, y1:1550}; }
+function bounds(){ var x1 = 2430, i; ROADS.forEach(function(r){ x1 = Math.max(x1, r.x2 + 90); }); spots.forEach(function(s){ x1 = Math.max(x1, s.x + 120); }); return {x0:20, x1:x1, y0:-200, y1:1550}; }
 /* the way there along the roads */
 function way(s){ return roadPath(dv2.x, dv2.y, s.stop[0], s.stop[1]); }
 function length(P){ var n = 0, i; for(i=1; i<P.length; i++) n += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return n; }
@@ -85,7 +85,7 @@ function draw(t){
   if(sel && sel.way){ line(sel.way, rw*.55, '#e8334a', [2, rw*.95]); }
   // the names of the roads, written along them
   g.fillStyle = '#4a5560'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + Math.round(Math.max(10, Math.min(14, rw*.78))) + 'px Nunito, sans-serif';
-  ROADS.forEach(function(r){ if(!r.name) return; var hor = r.y1 === r.y2, len = (hor ? r.x2 - r.x1 : r.y2 - r.y1)*k; if(g.measureText(r.name).width > len*.8) return; g.save(); g.translate(X(hor ? r.x1 + (r.x2 - r.x1)*({'Coast Road':.54, 'Maple Lane':.31, 'Market Street':.7, 'Hill Road':.42}[r.name] || .5) : r.x1), Y(hor ? r.y1 : r.y1 + (r.y2 - r.y1)*(r.name === 'Main Street' ? .81 : .5))); if(!hor) g.rotate(-Math.PI/2); g.fillText(r.name, 0, 1); g.restore(); });
+  ROADS.forEach(function(r){ if(!r.name) return; var hor = r.y1 === r.y2, len = (hor ? r.x2 - r.x1 : r.y2 - r.y1)*k; if(g.measureText(r.name).width > len*.8) return; g.save(); g.translate(X(hor ? r.x1 + (r.x2 - r.x1)*({'Coast Road':.54, 'Maple Lane':.52, 'Market Street':.7, 'Hill Road':.42}[r.name] || .5) : r.x1), Y(hor ? r.y1 : r.y1 + (r.y2 - r.y1)*(r.name === 'Main Street' ? .81 : .5))); if(!hor) g.rotate(-Math.PI/2); g.fillText(r.name, 0, 1); g.restore(); });
   g.textBaseline = 'alphabetic'; g.font = '800 ' + (V.k > .3 ? 13 : 11) + 'px Nunito, sans-serif'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,255,255,.92)'; g.fillStyle = '#243c4c'; var ph = V.k < .22 ? 17 : 22; spots.forEach(function(s){ if(!s.s) return; var y = Y(s.y) + ph + (sel === s ? 18 : 13); g.strokeText(s.s, X(s.x), y); g.fillText(s.s, X(s.x), y); });
   // the compass and the scale, on the water side
   var cx = V.w - 40, cy = 42; g.fillStyle = 'rgba(255,255,255,.88)'; g.beginPath(); g.arc(cx, cy, 33, 0, 7); g.fill(); [['N', 0], ['E', 1], ['S', 2], ['W', 3]].forEach(function(q){ var a = q[1]*Math.PI/2, ux = Math.sin(a), uy = -Math.cos(a); g.fillStyle = q[1] ? '#7d8a94' : '#e8334a'; g.beginPath(); g.moveTo(cx + ux*17, cy + uy*17); g.lineTo(cx + uy*5, cy - ux*5); g.lineTo(cx - uy*5, cy + ux*5); g.fill(); g.font = '800 12px Nunito, sans-serif'; g.fillText(q[0], cx + ux*25, cy + uy*25 + 4); });

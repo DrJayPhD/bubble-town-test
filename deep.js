@@ -17,7 +17,7 @@
 if(window.Deep) return;
 /* x, y in town; stop: the road next to it; px, py: its pipe in the sea; out: where she pops up, off the road; look: the way she faces */
 var HOLES = [
-  {id:'maple',  n:'Maple Lane',  x:828,  y:572,  stop:[828, 500],   px:930,  py:940, out:[860, 572], look:1.57},
+  {id:'maple',  n:'Maple Lane',  x:838,  y:512,  stop:[838, 440],   px:930,  py:940, out:[868, 512], look:1.57},
   {id:'main',   n:'Main Street', x:1120, y:728,  stop:[1200, 728],  px:1560, py:1330, out:[1120, 750], look:3.14},
   {id:'market', n:'Market Street', x:1885, y:715, stop:[1885, 800], px:2600, py:1080, out:[1885, 747], look:-1.57},
   {id:'coast',  n:'Coast Road',  x:658,  y:1110, stop:[658, 1200],  px:250,  py:1030, out:[692, 1112], look:-1.57},

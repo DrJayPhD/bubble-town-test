@@ -253,6 +253,27 @@ Two girls in the store see each other dance, and "Listen with" joins the other o
 `Voices.say` stays quiet while a song plays. Favorites are kept in `save.town.life.records`. The store
 shares the gym's parking lot.
 
+For grown-ups there is a chip that opens Spotify, behind a small sum. It is a plain link and not
+Spotify's own player on purpose: Spotify's developer policy does not allow its content in a game or in
+a service made for children. Do not add the embed here.
+
+## Art shop (test version)
+
+`art.js`. She paints a picture or draws a pet, names it, picks a price and puts it on an easel in her
+front yard (three at a time). Paper and paint cost a little. A low price sells sooner, a high price
+takes longer but earns more. The neighbor pays, and she counts the coins (easy) or works out the change
+(advanced); a right first answer earns a tip. If she does not come, the neighbor leaves the money, and
+at most two things sell while nobody plays. Coins are the same ones as the lemonade stand, and "My shops"
+shows both businesses. Linked iPads see each other's easels and can buy: the buyer only pays when the
+art arrives, and every drawing from another iPad is checked first. A picture can hang in the house
+(Decorate, Pictures), and a drawn pet can move in. A work that is sold comes off the wall.
+
+## Room for the driveways (test version)
+
+Maple Lane runs at y 440, the north houses and the home garage sit 110 further up, and Main Street
+starts at y 70, so every house has a front yard and every garage a real driveway (roads with `drive:1`).
+The world now goes up to y -30. Lemonade stands saved in the old yards are moved once (`biz.yard`).
+
 ## Help with the questions, and Russian (test version)
 
 `help.js` keeps a child who cannot read from getting stuck. At every letter door, in the Russian words

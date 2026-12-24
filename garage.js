@@ -55,9 +55,9 @@ var YARD = {x:612, y:966, w:140, h:124}, SHOW = [['jeep', 640], ['van', 682], ['
 function solids(){ return spots().concat(SHOW.map(function(s){ return {x:s[1] - 15, y:1000, w:30, h:60, show:1}; })); }
 function onShow(){ return SHOW.map(function(s){ return {x:s[1], y:1030, a:Math.PI/2, kind:s[0], col:CARS[s[0]].col}; }); }
 /* ---- the garages in town, one beside each girl's house ---- */
-function spots(){ if(GAR.list) return GAR.list; GAR.list = []; TOWN_HOUSES.forEach(function(h){ if(h.kid) GAR.list.push({id:h.kid, gar:1, x:h.x + h.w + 14, y:h.y + 14, w:84, h:100, c:h.c, roof:h.roof, stop:[h.x + h.w + 56, 500]}); }); return GAR.list; }
+function spots(){ if(GAR.list) return GAR.list; GAR.list = []; TOWN_HOUSES.forEach(function(h){ if(h.kid) GAR.list.push({id:h.kid, gar:1, x:h.x + h.w + 14, y:h.y + 14, w:84, h:100, c:h.c, roof:h.roof, stop:[h.x + h.w + 56, 548]}); }); return GAR.list; }
 function name(id){ if(!spots().some(function(s){ return s.id === id; })) return 'Our garage'; return (window.House ? House.title(id) : 'The house').replace(/house$/, 'garage'); }
-function near(D){ var b = null, bd = 60; spots().forEach(function(s){ var d = Math.hypot(D.x - s.stop[0], D.y - s.stop[1]); if(d < bd){ bd = d; b = {k:'garage', id:s.id, name:name(s.id), d:d}; } }); return b; }
+function near(D){ var b = null, bd = 60; spots().forEach(function(s){ var d = Math.min(Math.hypot(D.x - s.stop[0], D.y - s.stop[1]), Math.hypot(D.x - s.stop[0], D.y - 440)); if(d < bd){ bd = d; b = {k:'garage', id:s.id, name:name(s.id), d:d}; } }); return b; }
 
 /* ============================ THE SHOP ============================ */
 function face(){ return FOLKS[OMAR]; }

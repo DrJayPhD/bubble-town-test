@@ -84,12 +84,27 @@ function bar(){
   var b = el('boatBar'), W = [['x', '🚪 Back to town']], F = lf().fav, s = sister(), k = key();
   if(M){ W.push(['tog', M.st === 'pause' ? '▶ Play' : '⏸ Pause'], ['next', '⏭ Next song'], ['fav', F.indexOf(k) >= 0 ? '❤️ My favorite' : '♡ I love this song']); }
   W.push(['swap', mode === 'rec' ? '💿 Use the CD player' : '🎵 Use the record player']); if(F.length) W.push(['favs', '❤️ My songs (' + F.length + ')']); if(s) W.unshift(['with', '🎧 Listen with ' + s.s.nm]);
+  W.push(['grown', '👪 Grown-ups']);
   var q = 'disc' + W.join(); if(b.dataset.key === q && !b.hidden) return; b.dataset.key = q; b.hidden = false; b.innerHTML = '';
   W.forEach(function(w){ var c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = w[1]; c.onclick = function(e){ e.stopPropagation(); act(w[0]); }; b.appendChild(c); });
 }
+/* the way to the full songs, for a grown-up: a sum first, then a plain link that opens Spotify outside the game.
+   Spotify's rules do not allow its player inside a game or a service made for children, so it is only a link */
+function grown(){
+  var a = 12 + Math.floor(Math.random()*7), b = 6 + Math.floor(Math.random()*4), i;
+  placeShow('👪 For grown-ups', 'Hear the full songs', null, 'Ask a grown-up to help with this one.', function(box){
+    var p = document.createElement('p'); p.className = 'note'; p.textContent = 'Grown-up: what is ' + a + ' × ' + b + '?'; box.appendChild(p);
+    i = document.createElement('input'); i.className = 'namein'; i.inputMode = 'numeric'; i.maxLength = 4; i.autocomplete = 'off'; i.setAttribute('aria-label', a + ' times ' + b); i.style.cssText = 'width:140px;font-size:22px;text-align:center;margin:6px 8px 0 0'; box.appendChild(i);
+    plBtn(box, 'OK', function(){
+      if(+i.value !== a*b){ Audio_.nope(); i.value = ''; return; }
+      box.innerHTML = ''; var q = document.createElement('p'); q.className = 'note'; q.textContent = 'The store plays the first part of each song. You can hear Dr. Jay’s music in full on Spotify. This link leaves the game.'; box.appendChild(q);
+      var l = document.createElement('a'); l.className = 'btn gold sm'; l.href = 'https://drjay.phd/spotify'; l.target = '_blank'; l.rel = 'noopener noreferrer'; l.textContent = '🎵 Open Spotify'; l.style.cssText = 'display:inline-block;text-decoration:none;margin-top:8px'; l.onclick = function(){ if(M && M.st !== 'pause') toggle(); }; box.appendChild(l);
+    });
+  });
+}
 function act(id){
   if(!R) return; Audio_.blip(700); var F = lf().fav, i, s;
-  if(id === 'x') close(); else if(id === 'tog') toggle(); else if(id === 'next') next(); else if(id === 'swap') swap(mode === 'rec' ? 'cd' : 'rec'); else if(id === 'favs') favs();
+  if(id === 'x') close(); else if(id === 'tog') toggle(); else if(id === 'next') next(); else if(id === 'swap') swap(mode === 'rec' ? 'cd' : 'rec'); else if(id === 'favs') favs(); else if(id === 'grown') grown();
   else if(id === 'fav' && M){ i = F.indexOf(key()); if(i >= 0) F.splice(i, 1); else { F.push(key()); toast('❤️ ' + M.a.s[M.i] + ' is one of your songs now'); } keep(); }
   else if(id === 'with'){ s = sister(); if(s){ var f = find(s.s.rs.k); start(f.a, f.i, s.s.rs.t + .3); } }
 }
