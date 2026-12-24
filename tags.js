@@ -46,7 +46,7 @@ function draw(g, x, y, txt, key, col, size){
   g.restore();
 }
 function tap(px, py){
-  if(typeof scene === 'undefined' || scene !== 'drive' || !dv2 || overlay || dv2.placing || dv2.work !== undefined || (window.Garage && Garage.on) || (window.Gym && Gym.on) || (window.Plane && Plane.on)) return false;
+  if(typeof scene === 'undefined' || scene !== 'drive' || !dv2 || overlay || dv2.placing || dv2.work !== undefined || (window.Garage && Garage.on) || (window.Gym && Gym.on) || (window.Plane && Plane.on) || (window.Pets && Pets.on)) return false;
   for(var i=list.length - 1; i>=0; i--){ var t = list[i]; if(Math.abs(px - t.x) < t.w && Math.abs(py - t.y) < t.h){ try{ Audio_.blip(760); tell(t.key); }catch(e){ console.error('tag', e); } return true; } }
   return false;
 }

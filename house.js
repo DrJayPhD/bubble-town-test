@@ -470,6 +470,7 @@ function render(){
     var list = cells[u + v*64];
     if(list){ list = sortBoxes(list); for(i=0; i<list.length; i++){ var b = list[i]; box(b[0], b[1], b[2], b[3], b[4], b[5], b[6]); } }
     if(out && A) roofCell(F, u, v, r, roofC, H, c);
+    if(!out && !build && u === Math.min(RW, sum)) petsDraw(sum);   // a pet behind the stove is behind the stove
   }
   if(build) roomLabels(H);
   if(play) playFx();
@@ -588,6 +589,7 @@ function playTick(ts){
     else { PL.x += dx/d*sp; PL.y += dy/d*sp; }
   }
   if(PL.say && PL.say.until <= PL.t){ PL.say = null; busy = true; }
+  if(petsTick(dt)) busy = true;
   if(busy || PL.dirty){ PL.dirty = false; render(); }
 }
 function walkTo(goals, then){
@@ -670,6 +672,7 @@ function playTap(e){
     getUp(); hint('Tap the floor to walk. Tap things to use them.'); return;
   }
   var gu = guestAt(e); if(gu){ hug(gu); return; }
+  var pe = petAt(e); if(pe){ petCard(pe); return; }
   var p = at(e), up = at(e, .35), it = itemAt(up.x, up.y) || itemAt(p.x, p.y);
   if(it){
     if(it.k === 'tv'){ var seat = nearestSeat(); if(seat){ goSit(seat, showTV); return; } }
@@ -830,6 +833,27 @@ function backTo(q, say){
   if(!isOpen() || S.mode !== 'play') return; var it = null, x, y, b = null, bd = 1e9; S.H.items.forEach(function(o){ if(o.x === q.x && o.y === q.y && o.k === q.k) it = o; }); if(!it) return;
   var f = footprint(byK(FURN, it.k), it.r), cx = it.x + f[0]/2, cy = it.y + f[1]/2; for(y=0; y<GH; y++) for(x=0; x<GW; x++) if(freeCell(x, y)){ var d = Math.hypot(x + .5 - cx, y + .5 - cy) + (room(S.H, x, y) === room(S.H, it.x, it.y) ? 0 : 6); if(d < bd){ bd = d; b = [x, y]; } }
   if(b){ PL.x = b[0] + .5; PL.y = b[1] + .5; } emote(say, 2.6); render();
+}
+
+/* ---------------- pets ----------------
+   The owner's pets walk around at home (pets.js). A sea pet floats in a bubble. Each iPad moves them by itself */
+var pals = [];
+function petsTick(dt){
+  if(!window.Pets) return false; var L = Pets.of(S.id), mv = false, i, was = pals, out = S.id === P ? Pets.out() : -1;
+  if(L.length !== was.length || L.some(function(p, i){ return was[i].p !== p; })) pals = L.map(function(p, i){ var o = was.filter(function(q){ return q.p.id === p.id; })[0], c = [], x, y; if(o && !o.lost && room(S.H, Math.floor(o.x), Math.floor(o.y))){ o.p = p; return o; } for(y=0; y<GH; y++) for(x=0; x<GW; x++) if(freeCell(x, y) && findPath(Math.floor(PL.x), Math.floor(PL.y), [[x, y]])) c.push([x, y]); if(p.id === out) c.sort(function(a, b){ return Math.abs(Math.abs(a[0] + .5 - PL.x) + Math.abs(a[1] + .5 - PL.y) - 1) - Math.abs(Math.abs(b[0] + .5 - PL.x) + Math.abs(b[1] + .5 - PL.y) - 1); }); c = p.id === out && c[0] || c[(i*7 + 3) % Math.max(1, c.length)] || [PL.x, PL.y]; return {p:p, x:c[0] + .5, y:c[1] + .5, w:i*.8, d:1}; });
+  PL.pt = (PL.pt || 0) + dt; pals.forEach(function(q){
+    if(PL.card && PL.pet === q) return; if(q.to){ var dx = q.to[0] - q.x, dy = q.to[1] - q.y, d = Math.sqrt(dx*dx + dy*dy), sp = dt*(q.p.k === 'turtle' ? .35 : q.p.id === out ? 2.4 : 1); if(d <= sp){ q.x = q.to[0]; q.y = q.to[1]; q.to = null; q.w = q.p.id === out ? .1 : 1 + Math.random()*4; } else { q.x += dx/d*sp; q.y += dy/d*sp; var a = toView(q.x + dx, q.y + dy, S.rot), b = toView(q.x, q.y, S.rot), sx = (a[0] - a[1]) - (b[0] - b[1]); if(Math.abs(sx) > .05) q.d = sx > 0 ? 1 : -1; } mv = true; return; }
+    q.w -= dt; if(q.w > 0) return; q.w = .8; var cx = Math.floor(q.x), cy = Math.floor(q.y), o = [], s, best = null, bd; for(s=0; s<4; s++) if(canStep(cx, cy, s)) o.push([cx + DX[s] + .5, cy + DY[s] + .5]);
+    if(!o.length){ q.lost = 1; pals = pals.filter(function(z){ return z !== q; }); return; } if(q.p.id === out){ bd = Math.abs(q.x - PL.x) + Math.abs(q.y - PL.y); if(bd > 1.6){ var way = findPath(cx, cy, [[Math.floor(PL.x), Math.floor(PL.y)]]); if(way && way.length > 1) best = [way[1][0] + .5, way[1][1] + .5]; } if(!best) return; q.to = best; } else q.to = o[Math.floor(Math.random()*o.length)]; });
+  if(pals.length && PL.pt > (window.LEGACY ? .09 : .05)){ PL.pt = 0; return true; } return false;
+}
+function petSpot(q){ var v = toView(q.x, q.y, S.rot), sea = Pets.sea(q.p); return {n:Math.floor(v[0]) + Math.floor(v[1]), p:PX(v[0] + .1, v[1] + .1, sea ? .62 + Math.sin(PL.t*2 + q.p.id)*.06 : .02), sea:sea, s:cam.zs*(sea ? .3 : .56)}; }
+function petsDraw(sum){ if(!window.Pets || !pals.length) return; pals.filter(function(q){ return petSpot(q).n === sum; }).sort(function(a, b){ return petSpot(a).p[1] - petSpot(b).p[1]; }).forEach(function(q){ var k = petSpot(q), mv = !!q.to, h = mv && q.p.k === 'bunny' ? Math.abs(Math.sin(PL.t*7))*.2 : 0; if(!k.sea){ g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(k.p[0], k.p[1], k.s*.42, k.s*.13, 0, 0, 7); g.fill(); } if(k.sea) Pets.bubble(g, q.p, k.p[0], k.p[1], k.s, PL.t, {dir:q.d}); else Pets.art(g, q.p, k.p[0], k.p[1], k.s, PL.t, {dir:q.d, mv:mv, h:h}); if(q.love > PL.t){ g.font = Math.round(cam.hw*.5) + 'px serif'; g.textAlign = 'center'; g.fillText('❤️', k.p[0], k.p[1] - k.s*1.3 - (1 - (q.love - PL.t)/2)*14); } }); }
+function petAt(e){ if(!window.Pets) return null; var r = cv.getBoundingClientRect(), x = (e.clientX - r.left)*CW/r.width, y = (e.clientY - r.top)*CH/r.height, b = null, bd = 1e9; pals.forEach(function(q){ var k = petSpot(q), d = Math.hypot(k.p[0] - x, k.p[1] - (k.sea ? 0 : k.s*.4) - y); if(d < Math.max(32, k.s*.7) && d < bd){ bd = d; b = q; } }); return b; }
+function petCard(q){
+  PL.pet = q; q.to = null; q.love = PL.t + 2; if(S.id !== P){ Pets.sound(q.p.k); hint('This is ' + q.p.n + '. ' + q.p.n + ' likes you!'); return; }
+  var c = openCard('🐾 ' + q.p.n), s = mk('div', 'hzP', Pets.hello(q.p), c); readAloud(Pets.hello(q.p));
+  Pets.care(q.p, c, {mid:1, btn:function(b, l, fn){ return cardBtn(b, l, '', fn); }, say:function(t){ s.textContent = t; readAloud(t); }, again:function(){ petCard(q); }, name:function(){ var n = openCard('What is its new name?'); Pets.names.slice().sort(function(){ return Math.random() - .5; }).slice(0, 8).forEach(function(v){ cardBtn(n, v, '', function(){ Pets.rename(q.p, v); petCard(q); }); }); }});
 }
 
 var RECIPES = [

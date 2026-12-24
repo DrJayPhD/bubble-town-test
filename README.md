@@ -204,6 +204,16 @@ even on the other.
 - Cars cost lemonade coins. What a girl owns is saved in `save.town.life.veh`.
 - The jeep and the pickup truck are faster than other cars off the road.
 
+## Pet shop and pets (test version)
+
+- `pets.js`. The girls build the shop with Ms. Nadia (`KINDS.pets` in `city.js`, 12 bricks), then tap "Visit the pet shop" next to it.
+- `KINDS` in `pets.js` lists the animals: name, price, colors, food and a fact. `art` draws each one flat and `mesh` makes the 3D one.
+- "Draw a new pet" opens the drawing pad. The drawing swims in the aquarium, with a star on it, and can be bought for 3 coins. A linked sister sees it too, with a heart.
+- Pets cost lemonade coins, about a third on easy. She pays by putting the right coins on the counter.
+- Pets live in her house. Tap one to feed, brush or play. More hearts teach it to spin and flip. Pets never get sick or leave; a hungry one only asks for food.
+- One pet can come along in town, at home and under the sea. Away from its own air or water it rides in a bubble.
+- Saved in `save.town.life.pets`, at most 8. Linked iPads get a copy (`send`, `got`).
+
 ## Secret ways to the sea (test version)
 
 - `deep.js` joins the town and the sea. Four manhole covers and the duck pond each have a green pipe under the sea, so they are shortcuts across town as well. The list is `HOLES`.

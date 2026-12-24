@@ -61,6 +61,7 @@ var KINDS = {
   library:{ic:'📚', n:'Library',      cost:18, big:0, trips:1, likes:2, why:'Reading needs quiet, so a calm 2-lane street is best.', visit:'Shhh! You found a book about whales.'},
   homes:  {ic:'🏘️', n:'New homes',    cost:16, big:0, trips:1, likes:2, why:'Families like slow, quiet streets with 2 lanes. It is safer for children.', visit:'Your new neighbors wave from the window. They baked bread for you!'},
   pool:   {ic:'🏊', n:'Swimming pool',cost:22, big:0, trips:2, likes:0, why:'A good place to swim near homes, so children can walk there.', visit:'Splash! You swam all the way across.'},
+  pets:   {ic:'🐾', n:'Pet shop',     cost:12, big:0, trips:1, likes:0, why:'Families come here to find a new friend. Pets like a place near homes and a park.', visit:'So many pets!'},
   bakery: {ic:'🍞', n:'Bakery',       cost:14, big:0, trips:1, likes:0, why:'People buy bread every day, so it should be easy to walk to.', visit:'Warm bread! It smells so good in here.'},
   garden: {ic:'🌻', n:'Garden park',  cost:8,  big:0, trips:0, likes:2, why:'Trees keep the air clean and cool. Every town needs green places.', visit:'You watered the sunflowers. They are taller than you!'}
 };
@@ -307,7 +308,8 @@ function advice(){
   var C = city(), jam = ROADS.filter(function(r){ return r.jam; })[0], nR = Object.keys(C.roads).length, nL = Object.keys(C.lots).length, free = Object.keys(LOTS).filter(function(id){ return open(id) && !C.lots[id]; });
   if(jam) return {t:'Oh no, a traffic jam on ' + jam.name + '! ' + (jam.k === 2 ? 'It has only 2 lanes. If we make it 4 lanes, twice as many cars can go.' : 'Even 4 lanes are full. Try moving one busy building to another road.'), road:jam.id};
   if(!nR) return {t:'I am Ms. Nadia, the city planner. First we need a road, so people can get there. Let us make Market Street longer, past the park!', road:'market'};
-  if(!nL) return {t:'You have a road! Now pick an empty lot and build something. What does the town need?', lot:free[0]};
+  if(!nL) return {t:'You have a road! Now pick an empty lot and build something. How about a pet shop?', lot:free[0], kind:'pets'};
+  if(!has('pets') && free.length) return {t:'The children keep asking me for a pet shop! It costs ' + KINDS.pets.cost + ' bricks. Shall we build one?', lot:free[0], kind:'pets'};
   if(!C.roads.coast && !C.roads.a24) return {t:'All the cars use one road. A good city has more than one way to go. Let us build another road!', road:'coast'};
   if(C.roads.coast && C.roads.market && !C.roads.a24) return {t:'We have two long roads. A short road between them makes a loop, so nobody has to turn around.', road:'a24'};
   if(!has('homes') && free.length) return {t:'People work and play here now. They need homes too! Choose a quiet street.', lot:free[0]};
@@ -334,6 +336,7 @@ function planner(){
       each(LOTS, function(l, id){ if(x > l.x - 10 && x < l.x + l.w + 10 && y > l.y - 10 && y < l.y + l.h + 10) L = id; });
       if(L) return lotPanel(L); each(NEW_ROADS, function(r, id){ var d = Math.hypot(x - clamp(x, r.x1, r.x2), y - clamp(y, r.y1, r.y2)); if(d < bd){ bd = d; R = id; } }); if(R) roadPanel(R); });
     if(A.road) plBtn(b, '🛣️ ' + (city().roads[A.road] ? 'Fix ' : 'Build ') + NEW_ROADS[A.road].name, function(){ roadPanel(A.road); });
+    if(A.kind) plBtn(b, KINDS[A.kind].ic + ' Build the ' + KINDS[A.kind].n.toLowerCase(), function(){ if(afford(KINDS[A.kind].cost)) confirmBuild(A.lot, A.kind); });
     if(A.lot) plBtn(b, '🏗️ Build on this lot', function(){ lotPanel(A.lot); });
   });
 }
@@ -385,12 +388,15 @@ function confirmBuild(id, kind){
 }
 var grow = null;
 function goLot(id){ var r = mainRoad(id); if(r) driveTo(LOTS[id].rd[r.id][0], LOTS[id].rd[r.id][1], KINDS[city().lots[id]].ic + ' Driving there'); }
-function lotNear(D){ var b = null, bd = 95; each(LOTS, function(l, id){ if(!open(id)) return; var d = Math.hypot(D.x - clamp(D.x, l.x, l.x + l.w), D.y - clamp(D.y, l.y, l.y + l.h)); if(d < bd){ bd = d; b = id; } }); return b; }
+/* the lots beside her, the closest first. A road can have one on each side */
+function lotsNear(D){ var o = []; each(LOTS, function(l, id){ if(!open(id)) return; var d = Math.hypot(D.x - clamp(D.x, l.x, l.x + l.w), D.y - clamp(D.y, l.y, l.y + l.h)); if(d < 95) o.push([d, id]); }); return o.sort(function(a, b){ return a[0] - b[0]; }).map(function(q){ return q[1]; }); }
+function lotNear(D){ return lotsNear(D)[0] || null; }
 /* the place where the town stops, with a sign */
 function edges(){ var C = city(), o = []; if(!C.roads.market) o.push([2362, 760, 2330, 800]); if(!C.roads.coast) o.push([2400, 1110, 2370, 1200]); if(!C.roads.hill) o.push([1290, 190, 1200, 210]); return o; }
 function edgeNear(D){ return edges().some(function(e){ return Math.hypot(e[0] - D.x, e[1] - D.y) < 150; }); }
 function visit(id){
   var k = city().lots[id], q = KINDS[k], C = city(), day = dayKey(), first; C.seen = C.seen || {}; first = C.seen[id] !== day; if(first){ C.seen[id] = day; C.br += 2; keep(); }
+  if(k === 'pets' && window.Pets){ if(first) toast('+2 🧱 The people say thank you!'); return Pets.open(); }
   placeShow('🏙️ Your city', q.n, null, q.visit + (first ? ' The people gave you 2 bricks to say thank you.' : ''), function(b){ bricks(b); plBtn(b, '🏗️ Change this lot', function(){ lotPanel(id); }, 'ghost'); });
 }
 
@@ -409,6 +415,7 @@ function parts(kind, L){
   else if(kind === 'homes'){ var n = Math.floor(w/125), cs = ['#ffd9e4', '#cfe9ff', '#e3f4cf', '#ffe8b8'], rs = ['#c2405f', '#4c6f9e', '#5d8a4a', '#b06a3a']; for(var j=0; j<n; j++) b(x + 14 + j*(w/n), y + 20, w/n - 34, Math.min(86, h - 40), 0, 36, cs[j % 4], 'gable', rs[j % 4], {win:1, door:1}); }
   else if(kind === 'pool'){ b(x + 20, y + 24, w - 130, h - 48, 0, 3, '#f4f0e6', 'none', 0, {s:0, flat:1}); b(x + 30, y + 34, w - 150, h - 68, 0, 4, '#37b6e0', 'none', 0, {flat:2, s:1}); b(x + w - 84, y + 18, 66, h - 50, 0, 30, '#cfe9ff', 'gable', '#2f8f8a', {win:1}); b(x + 34, y + 26, 12, 12, 0, 40, '#ffcf3f'); }
   else if(kind === 'bakery'){ b(cx - 80, y + 16, 160, h - 54, 0, 40, '#ffe3c2', 'gable', '#b5703a', {win:1, door:1}); b(cx + 42, y + 26, 18, 18, 40, 78, '#a5523a'); }
+  else if(kind === 'pets'){ b(cx - 62, y + 12, 150, h - 46, 0, 42, '#bfe8e4', 'gable', '#e8784f', {win:1, door:1}); b(cx + 96, y + h - 62, 30, 34, 0, 26, '#37b6e0', 'flat', '#5b4636'); b(x + 10, y + 20, cx - 84 - x, h - 44, 0, 1, '#79c15a', 'none', 0, {s:0, flat:1}); fence(x + 10, y + 20, cx - 84 - x, h - 44); }
   else if(kind === 'garden'){ b(cx - 24, cy - 24, 48, 48, 0, 8, '#cfd8e0', 'flat', '#4fb3d6'); b(cx - 5, cy - 5, 10, 10, 8, 26, '#e8eef2'); }
   function fence(fx, fy, fw, fh){ b(fx, fy, fw, 2, 0, 14, '#a9835a', 'none'); b(fx, fy + fh, fw, 2, 0, 14, '#a9835a', 'none'); b(fx, fy, 2, fh, 0, 14, '#a9835a', 'none'); b(fx + fw, fy, 2, fh, 0, 14, '#a9835a', 'none'); }
   return P;
@@ -442,11 +449,11 @@ function tools(bar){
   if(!D.foot){ b('◀', 'Left', function(){ D.blink = D.blink === 'l' ? '' : 'l'; }, D.blink === 'l'); b('▶', 'Right', function(){ D.blink = D.blink === 'r' ? '' : 'r'; }, D.blink === 'r'); }
 }
 function bar(want, D){
-  if(D.work !== undefined || D.placing) return; var l = lotNear(D), k = l && city().lots[l];
-  if(l && Math.abs(D.v) < 90) want.unshift(k ? ['cvisit', '🚪 Visit the ' + KINDS[k].n.toLowerCase()] : ['clot', '🏗️ Build on this lot']);
+  if(D.work !== undefined || D.placing) return; var N = lotsNear(D), l = N[0], C = city().lots, B = N.filter(function(id){ return C[id]; }).slice(0, 2);
+  if(l && Math.abs(D.v) < 90){ if(B.length) want.unshift.apply(want, B.map(function(id){ return ['cvisit:' + id, KINDS[C[id]].ic + ' Visit the ' + KINDS[C[id]].n.toLowerCase()]; })); else want.unshift(['clot', '🏗️ Build on this lot']); if(B.length && !C[l]) want.unshift(['clot', '🏗️ Build on this lot']); }
   else if(edgeNear(D)) want.unshift(['cplan', '🏗️ Build past the edge of town']);
 }
-function act(id){ if(id === 'cplan'){ planner(); return true; } var l = dv2 && lotNear(dv2); if(id === 'clot' && l){ lotPanel(l); return true; } if(id === 'cvisit' && l){ visit(l); return true; } return false; }
+function act(id){ if(id === 'cplan'){ planner(); return true; } var l = dv2 && lotNear(dv2); if(id === 'clot' && l){ lotPanel(l); return true; } if(id.indexOf('cvisit:') === 0){ visit(id.slice(7)); return true; } return false; }
 
 function tick(dt){
   clock += dt; if(grow){ grow.t += dt; if(grow.t < 3 && Math.random() < dt*5) Audio_.thud(); if(grow.t > 3.4){ grow = null; rev++; Audio_.great(); } }
