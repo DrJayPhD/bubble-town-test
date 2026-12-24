@@ -728,7 +728,7 @@ var CREW = [
 var PICKER = {name:'Mei', wage:6, rate:14};
 var LOOK = {theo:{skin:'#e9c39e', hair:'#6b4423', style:'short'}, nora:{skin:'#8d5a3b', hair:'#1a1a22', style:'curly'}, ben:{skin:'#f7dcc6', hair:'#f3d27a', style:'short', glasses:1}, lucy:{skin:'#f7dcc6', hair:'#b5532b', style:'pony'}, omar:{skin:'#c68a5e', hair:'#1a1a22', style:'short'}};
 var COSTS = [10, 30, 50, 80, 120];
-var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2};
+var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2, airport:.9};
 
 function biz(){
   var L = lf(); if(!L.biz) L.biz = {coins:20, lemons:10, price:2, stands:[], picker:0, cups:0, tree:12, last:Date.now(), led:{'in':0, lem:0, wage:0, stand:0}};
@@ -1170,6 +1170,7 @@ window.Life = {
   enter:safe(function(){ setup(); remap(); job = null; dog = null; parade = null; balls = []; peds.forEach(function(p){ if(p.st !== 'walk') freePed(p); }); bizEnter(); }),
   A:safe(function(){ var D = dv2; if(!D || !D.foot) return false; if(D.work !== undefined) pour(); else jump(); return true; }, false), B:safe(function(){ if(dv2 && dv2.foot) throwIt(); }),
   saved:lf, biz:biz, toCar:safe(function(){ callCar(); getIn(); }), scene:scene3, over:over3, touch:touch3, houseNo:function(k){ return HOUSE_NO[k]; }, chim:chim, lamps:function(){ return LAMPS; }, puff:function(x, y){ puff(x, y, 5, ['#e8d7a8', '#ffffff'], 10); },
+  drive:safe(function(dt){ cars.forEach(function(c){ trafficTick(c, dt, dv2); }); }),                 // only the traffic: what you see from an airplane
   remap:safe(remap), pop:function(txt, c){ if(dv2) pop(dv2.x, dv2.y - 46, txt, c); }, remember:remember, dark:dark, zoom:zoom,
   pedAhead:function(x, y, a, len, half){ for(var i=0; i<peds.length; i++){ var p = peds[i]; if(!p.home && !p.hide && ahead([x, y], a, p.x, p.y, len, half) && City.onPave(p.x, p.y)) return p; } return null; },
   carAhead:function(x, y, a, len){ var b = null; cars.forEach(function(c){ var p = carPos(c); if(ahead([x, y], a, p[0], p[1], len, 20)){ var d = dist(x, y, p[0], p[1]); if(b === null || d < b) b = d; } }); return b; },

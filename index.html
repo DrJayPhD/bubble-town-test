@@ -2822,7 +2822,7 @@ function myPlace(){
 }
 function myState(){
   const pl = myPlace(), me = playerDef(P);
-  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:window.House ? House.here() : null, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? 1 : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
+  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:window.House ? House.here() : null, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? 1 : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
     nm:diverName(me), nn:hasName(me) ? 1 : 0, id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
     su:save ? save.suit : 0, ha:save ? save.hair : 0, crew:bt && bt.crewOf ? bt.crewOf : '', talk:Net.holding || Net.open, face:player.face};
 }
@@ -2970,7 +2970,7 @@ function friendSeaFP(proj, g, t){
   return list;
 }
 function drawRadar(t){
-  if(window.Garage && Garage.on || window.Gym && Gym.on) return;
+  if(window.Garage && Garage.on || window.Gym && Gym.on || window.Plane && Plane.on) return;
   if(Net.st !== 'on' || !P || scene === 'title' || !peerList().length) return;
   if(scene === 'boat' && bt && bt.gaze) return;
   const g = ctx, R = 46, cx = VW - R - (scene === 'drive' ? 88 : 14), cy = scene === 'boat' ? 250 : 110;
@@ -3382,6 +3382,7 @@ function nearRoad(x, y){ let best = 1e9; for(const r of ROADS){ const px = clamp
 function updateDrive(dt){
   if(window.Garage){ Garage.tick(dt); if(Garage.on) return; }
   if(window.Gym && Gym.on) return Gym.tick(dt);
+  if(window.Plane && Plane.on) return Plane.tick(dt);
   if(window.Life && Life.foot(dt)) return;             // out of the car: see townlife.js
   const D = dv2; if(!D) return;
   D.t += dt;
@@ -3427,6 +3428,7 @@ function drawDrive(t){
   if(window.Tags) Tags.reset();
   if(window.Garage && Garage.on){ Garage.draw(ctx, t); return; }
   if(window.Gym && Gym.on){ Gym.draw(ctx, t); return; }
+  if(window.Plane && Plane.on){ Plane.draw(ctx, t); return; }
   if(window.Town3D && Town3D.draw(t)){ driveHud(ctx, t); return; }
   const D = dv2, g = ctx, z = clamp(Math.min(VW, VH)/760, .6, 1.25);
   const sx = x=>(x - D.x)*z + VW/2, sy = y=>(y - D.y)*z + VH/2;
@@ -3502,6 +3504,7 @@ function driveHud(g, t){
 cv.addEventListener('pointerdown', e=>{ if(scene !== 'drive' || !dv2 || overlay) return;
   if(window.Garage && Garage.on) return Garage.down(e);
   if(window.Gym && Gym.on) return Gym.down(e);
+  if(window.Plane && Plane.on) return Plane.down(e);
   if(window.Tags && Tags.tap(e.clientX, e.clientY)) return;
   if(window.Town3D && Town3D.tap(e.clientX, e.clientY)) return;
   const z = clamp(Math.min(VW, VH)/760, .6, 1.25), wx = dv2.x + (e.clientX - VW/2)/z, wy = dv2.y + (e.clientY - VH/2)/z;
@@ -3542,6 +3545,7 @@ const PLACES = [
   {id:'park',    name:'Park',          ic:'🌳', x:2060, y:860, w:260, h:250, roof:'#79c15a', stop:[2000, 1010]},
   {id:'cars',    name:'Car shop',      ic:'🚙', x:766, y:960, w:270, h:130, roof:'#4a78c2', stop:[900, 1200], who:'omar'},
   {id:'gym',     name:'Martial arts gym', ic:'🥋', x:300, y:960, w:250, h:130, roof:'#3f6ea8', stop:[425, 1200], who:'leo'},
+  {id:'airport', name:'Airport',       ic:'✈️', x:1040, y:-30, w:230, h:115, roof:'#2f6f95', stop:[1200, 185], who:'amy'},
   {id:'gas',     name:'Gus’s Gas',     ic:'⛽', x:1330, y:1288, w:220, h:130, roof:'#e84a4a', stop:[1440, 1335], who:'gus', open:true},
 ];
 const SOLID = ()=>TOWN_HOUSES.concat(PLACES.filter(p=>!p.open), window.City ? City.solids() : [], window.Garage ? Garage.solids() : []);
@@ -3569,6 +3573,8 @@ const FOLKS = {
           hi:['Every car here is washed by hand!', 'Save a little every day, and one day it is yours.']},
   leo:   {name:'Coach Leo',    skin:'#c68a5e', hair:'#1a1a22', style:'short', shirt:'#f4f4f6', beard:1,
           hi:['Bow in, and let’s have fun!', 'A black belt is a white belt who never quit.']},
+  amy:   {name:'Captain Amy',  skin:'#e8b896', hair:'#6b4423', style:'pony', shirt:'#ffffff', hat:'cap', hatC:'#2f4f7f',
+          hi:['Check twice, fly once!', 'The sky is a great place to learn.']},
   gus:   {name:'Mr. Gus',      skin:'#c68a5e', hair:'#6b4423', style:'short', shirt:'#e84a4a', hat:'cap', hatC:'#b8322f', mustache:'#4a2f1a', at:[1535, 1385],
           hi:['Fill ’er up?', 'Drive safe, and wave at everybody!']},
 };
@@ -3709,6 +3715,8 @@ function drawTown(g, t, sx, sy, z){
       g.fillStyle = '#ff6f9c'; g.beginPath(); g.arc(x + w/2, y + 56*z, 14*z, 0, 7); g.fill();
     } else if(p.id === 'gym'){
       ['#f6f6f2', '#9aa0a8', '#ffd23f', '#ff8a2f', '#2f9a55', '#2f62d0', '#22262e'].forEach((c, k)=>{ g.fillStyle = c; g.fillRect(x + (40 + k*26)*z, y + 78*z, 14*z, 36*z); });
+    } else if(p.id === 'airport'){
+      g.strokeStyle = '#ffffff'; g.lineWidth = 9*z; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + w/2, y + 22*z); g.lineTo(x + w/2, y + 88*z); g.moveTo(x + w/2 - 40*z, y + 46*z); g.lineTo(x + w/2 + 40*z, y + 46*z); g.moveTo(x + w/2 - 15*z, y + 84*z); g.lineTo(x + w/2 + 15*z, y + 84*z); g.stroke(); g.lineCap = 'butt';
     } else if(p.id === 'dentist'){
       g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x + w/2 - 18*z, y + 40*z); g.quadraticCurveTo(x + w/2, y + 30*z, x + w/2 + 18*z, y + 40*z);
       g.lineTo(x + w/2 + 12*z, y + 84*z); g.lineTo(x + w/2 + 4*z, y + 70*z); g.lineTo(x + w/2 - 4*z, y + 70*z); g.lineTo(x + w/2 - 12*z, y + 84*z); g.fill();
@@ -3880,6 +3888,7 @@ function enterPlace(id){
   const eye = p.ic + ' ' + p.name;
   if(id === 'cars') return Garage.shop();
   if(id === 'gym' && window.Gym) return Gym.open();
+  if(id === 'airport' && window.Plane) return Plane.open();
   if(id === 'park'){
     return placeShow(eye, 'The park', null, T.q.kims === 1 ? 'The twins’ ball must be here somewhere. Drive along Bell Lane past the pond!' : 'Ducks on the pond, swings and a big yellow slide. What a lovely day!',
       b=>plBtn(b, '🛝 Go down the slide!', ()=>{ Audio_.sweep(900, 300, .7, 'sine', .1); toast('Wheee! +1 🫧'); if(!T.slide || T.slide !== dayKey()){ T.slide = dayKey(); save.pearls++; persist(); updateHud(); } }));
@@ -7033,6 +7042,7 @@ $('#chipBack').onclick = ()=>{
   else if(scene === 'boat') boatDive();
   else if(scene === 'drive' && window.Garage && Garage.on) Garage.close();
   else if(scene === 'drive' && window.Gym && Gym.on) Gym.close();
+  else if(scene === 'drive' && window.Plane && Plane.on) Plane.close();
   else if(scene === 'drive'){ $('#boatBar').hidden = true; dv2 = null; fadeTo(()=>yardStart('home')); }
   else if(scene === 'yard') goTitle();
   else if(scene === 'tunnel') yardStart('back');
@@ -8191,14 +8201,15 @@ requestAnimationFrame(frame);
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
 <script src="house.js?v=8"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
-<script src="tags.js?v=3"></script>
-<script src="link.js?v=4"></script>
+<script src="tags.js?v=4"></script>
+<script src="link.js?v=5"></script>
 <script src="city.js?v=6"></script>
-<script src="townlife.js?v=9"></script>
+<script src="townlife.js?v=10"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=8"></script>
 <script src="gym.js?v=1"></script>
-<script src="town3d.js?v=9"></script>
+<script src="plane.js?v=1"></script>
+<script src="town3d.js?v=10"></script>
 
 
 </body>

@@ -140,6 +140,15 @@ function makeWorld(){
   City.marks().forEach(function(m){ F.flat(m[0], m[1], m[2], m[3], m[4]); });
   City.arrows().forEach(function(a){ F.at(a[0], a[1], a[2]); F.flat(-22, -2, 30, 4, '#f4f6f8'); if(a[3].indexOf('f') >= 0) F.tri([22,0,0],[6,0,-7],[6,0,7],[0,1,0],rgb('#f4f6f8')); if(a[3].indexOf('l') >= 0){ F.flat(-6, -13, 4, 13, '#f4f6f8'); F.tri([-4,0,-22],[-11,0,-11],[3,0,-11],[0,1,0],rgb('#f4f6f8')); } if(a[3].indexOf('r') >= 0){ F.flat(-6, 0, 4, 13, '#f4f6f8'); F.tri([-4,0,22],[-11,0,11],[3,0,11],[0,1,0],rgb('#f4f6f8')); } F.off(); });
 
+  /* ---- the airport, in the fields north of town. The runway points west (27) and east (9) ---- */
+  var RW = {x0:200, x1:2500, y:-420, w:55}; F.flat(RW.x0 - 60, RW.y - 90, RW.x1 - RW.x0 + 120, 180, grass2); F.flat(RW.x0 + 30, -322, RW.x1 - RW.x0 - 60, 44, '#7d858c'); F.flat(720, -322, 840, 232, '#8f969c'); [RW.x0 + 30, 1170, RW.x1 - 74].forEach(function(x){ F.flat(x, -370, 44, 60, '#7d858c'); });
+  F.flat(1140, -92, 40, 70, '#8f969c'); F.flat(RW.x0, RW.y - RW.w, RW.x1 - RW.x0, RW.w*2, '#4d545c'); F.flat(RW.x0, RW.y - RW.w + 2, RW.x1 - RW.x0, 2.4, '#ffffff'); F.flat(RW.x0, RW.y + RW.w - 4.4, RW.x1 - RW.x0, 2.4, '#ffffff'); for(i=RW.x0 + 150; i<RW.x1 - 150; i+=72) F.flat(i, RW.y - 1.6, 42, 3.2, '#ffffff');
+  F.flat(RW.x0 + 52, -301.2, RW.x1 - RW.x0 - 104, 2.4, '#ffd23f'); [RW.x0 + 52, 1192, RW.x1 - 52].forEach(function(x){ F.flat(x - 1.2, -364, 2.4, 64, '#ffd23f'); [-352, -349].forEach(function(y){ F.flat(x - 22, y, 44, 1.6, '#ffd23f'); }); for(var q=0; q<5; q++){ F.flat(x - 21 + q*9, -357, 5, 1.6, '#ffd23f'); F.flat(x - 21 + q*9, -360, 5, 1.6, '#ffd23f'); } });
+  [[RW.x1, Math.PI, '27'], [RW.x0, 0, '09']].forEach(function(r){ F.at(r[0], RW.y, r[1]); [-46, -36, -26, -16, 10, 20, 30, 40].forEach(function(z){ F.flat(8, z, 46, 6, '#ffffff'); }); [-34, 22].forEach(function(z){ F.flat(290, z, 46, 12, '#ffffff'); }); r[2].split('').forEach(function(c, k){ var z = k ? 4 : -18, w = '#ffffff', on = {0:'abcdef', 2:'abged', 7:'abc', 9:'abcdfg'}[c]; if(on.indexOf('a') >= 0) F.flat(94, z, 4, 14, w); if(on.indexOf('g') >= 0) F.flat(81, z, 4, 14, w); if(on.indexOf('d') >= 0) F.flat(68, z, 4, 14, w); if(on.indexOf('b') >= 0) F.flat(82, z + 10, 16, 4, w); if(on.indexOf('c') >= 0) F.flat(68, z + 10, 16, 4, w); if(on.indexOf('f') >= 0) F.flat(82, z, 16, 4, w); if(on.indexOf('e') >= 0) F.flat(68, z, 16, 4, w); }); F.off(); });
+  S.em = 1; for(i=RW.x0; i<=RW.x1; i+=LOW ? 230 : 115){ S.ball(i, 2.4, RW.y - RW.w - 4, 1.7, '#fff6d0', 6, 4); S.ball(i, 2.4, RW.y + RW.w + 4, 1.7, '#fff6d0', 6, 4); if(!LOW && i > RW.x0 + 80 && i < RW.x1 - 80) S.ball(i, 2, -274, 1.4, '#3f7dff', 6, 4); } for(i=-40; i<=40; i+=16){ S.ball(RW.x1 + 5, 2.4, RW.y + i, 1.7, '#4fe07a', 6, 4); S.ball(RW.x0 - 5, 2.4, RW.y + i, 1.7, '#ff4d4d', 6, 4); } S.em = 0;
+  [[1330, '#c9d6de', '#4a78c2'], [1446, '#e6d9c4', '#b0443a']].forEach(function(h){ var x = h[0]; S.box(x, x + 100, 0, 34, -176, -92, h[1]); S.gable(x, x + 100, 34, 16, -176, -92, xm ? '#ffffff' : h[2], h[1], 3); S.box(x + 14, x + 86, 0, 28, -177.4, -176, '#59626a'); for(var q=1; q<4; q++) S.box(x + 14 + q*18 - .5, x + 14 + q*18 + .5, 0, 28, -178, -177.4, '#8a939b'); });
+  S.stick([640, 0, -350], [640, 26, -350], 1, '#e8ecef'); S.cone(640, 0, 1, -350, 9, 9, '#ff7a2f', 12); for(i=0; i<4; i++) S.stick([641 + i*5, 25.5 - i*.9, -350], [646 + i*5, 24.6 - i*.9, -350], 3.4 - i*.55, i % 2 ? '#ffffff' : '#ff7a2f');
+
   /* ---- helpers for buildings ---- */
   function shadow(x, y, w, h, z){ var d = Math.min(60, z*.5), a = [.26, 0, 0]; H.quad([x,0,y+h],[x+w,0,y+h],[x+w-d*.8,0,y+h-d*.0-0],[x,0,y+h],[0,1,0],a); H.quad([x-d*.8,0,y-d*.6],[x+w-d*.8,0,y-d*.6],[x+w,0,y],[x,0,y],[0,1,0],a); H.quad([x-d*.8,0,y-d*.6],[x,0,y],[x,0,y+h],[x-d*.8,0,y+h-d*.6],[0,1,0],a); }
   /* a flat shape with a round top, on a wall. ax: 'y' for walls that face up or down the map, 'x' for the others */
@@ -187,6 +196,8 @@ function makeWorld(){
       var q0 = Garage.YARD; F.flat(q0.x, q0.y, q0.w, q0.h, '#aab1b7'); [0, 1, 2, 3].forEach(function(i){ F.flat(q0.x + 6 + i*42, q0.y + 26, 2, 76, '#ffffff'); }); for(k=0; k<12; k++) S.quad([q0.x + k*11.7,42,q0.y + 6],[q0.x + k*11.7 + 8,42,q0.y + 6],[q0.x + k*11.7 + 4,33,q0.y + 6],[q0.x + k*11.7 + 4,33,q0.y + 6],[0,0,1],rgb(['#ff4d4d', '#ffd23f', '#4fa8ff', '#4fd06a'][k % 4])); S.box(q0.x - 1, q0.x + 1.5, 0, 44, q0.y + 5, q0.y + 7, '#ffffff'); S.box(q0.x + q0.w - 1.5, q0.x + q0.w + 1, 0, 44, q0.y + 5, q0.y + 7, '#ffffff'); L = 104; }
     else if(p.id === 'gym'){ shadow(x, y, w, d, 60); S.box(x, x + w, 0, 52, y, y + d, '#f3ece0'); wins(x, y, w, d, 0, 52, 'n'); S.gable(x, x + w, 52, 30, y, y + d, roofC(p.roof), '#f3ece0'); S.em = 2; S.box(x + 16, cx - 26, 8, 38, fy - 1, fy + 1.2, '#bfe6ff'); S.box(cx + 26, x + w - 16, 8, 38, fy - 1, fy + 1.2, '#bfe6ff'); S.em = 0; S.box(x - 1, x + w + 1, 3, 7, fy, fy + 1.6, '#2b3138'); S.box(cx - 60, cx + 60, 46, 66, fy + 1, fy + 5, '#2b3138'); S.box(cx - 57, cx + 57, 48.5, 63.5, fy + 4.6, fy + 5.6, '#ffffff'); door(cx, fy + 1, front, '#2b3138');
       ['#f6f6f2', '#9aa0a8', '#ffd23f', '#ff8a2f', '#2f9a55'].forEach(function(c, i){ S.box(x + 26 + i*12, x + 32 + i*12, 12, 34, fy + 1.2, fy + 2.4, c); S.box(x + w - 86 + i*12, x + w - 80 + i*12, 12, 34, fy + 1.2, fy + 2.4, c); }); bulbs(x, y, w, d, 52); labels.push({x:cx, y:fy + 6, h:56, sign:window.Gym ? Gym.sign() : 'GYM', a:-Math.PI/2, m:900, big:1}); L = 100; }
+    else if(p.id === 'airport'){ shadow(x, y, w, d, 50); S.box(x, x + w, 0, 40, y, y + d, '#eef3f6'); S.box(x - 3, x + w + 3, 40, 47, y - 3, y + d + 3, xm ? '#ffffff' : p.roof); S.em = 2; [[x + 12, cx - 22], [cx + 22, x + w - 12]].forEach(function(q){ S.box(q[0], q[1], 8, 32, fy - 1, fy + 1.2, '#bfe6ff'); S.box(q[0], q[1], 8, 32, y - 1.2, y + 1, '#bfe6ff'); }); S.em = 0; door(cx, fy + 1, front, '#2f6f95'); S.box(cx - 66, cx + 66, 47, 66, fy - 4, fy, '#2f6f95'); S.box(cx - 63, cx + 63, 49, 64, fy - .4, fy + .8, '#ffffff');
+      S.cone(x + 26, 40, 96, y + 40, 15, 12, '#dfe6ea', 10); S.em = 2; S.cone(x + 26, 96, 111, y + 40, 15, 20, '#8fd0ee', 10); S.em = 0; S.cone(x + 26, 111, 115, y + 40, 22, 20, xm ? '#ffffff' : '#c2405f', 10); S.stick([x + 26, 115, y + 40], [x + 26, 132, y + 40], .7, '#8a939b'); S.em = 3; S.ball(x + 26, 133, y + 40, 2, '#ff4d4d', 8, 6); S.em = 0; bulbs(x, y, w, d, 47); labels.push({x:cx, y:fy + 2, h:56.5, sign:'AIRPORT', a:-Math.PI/2, m:900, big:1}); L = 78; }
     else { // the park
       F.flat(x, y, w, d, xm ? '#dceaf0' : '#86d064'); for(k=0; k<12; k++) F.disc(x + k*24, y + 140 + Math.sin(k*.5)*26, 13, '#e8d7a8', 0, 9); F.disc(x + 180, y + 205, 54, '#d8caa0', 0, 20, 34); F.disc(x + 180, y + 205, 49, '#4fb3d6', 0, 20, 29); S.ball(x + 168, 3, y + 202, 5, '#ffffff', 6, 4); S.ball(x + 173, 8, y + 202, 3, '#ffffff', 6, 4); S.box(x + 175.5, x + 178, 7, 8.5, y + 201, y + 203, '#ff9a2f');
       S.box(x + 30, x + 33, 0, 40, y + 48, y + 51, '#c0504d'); S.box(x + 97, x + 100, 0, 40, y + 48, y + 51, '#c0504d'); S.box(x + 30, x + 100, 38, 41, y + 48, y + 51, '#c0504d'); [48, 66, 84].forEach(function(q){ S.box(x + q - 6, x + q - 5, 10, 38, y + 49, y + 50, '#666c72'); S.box(x + q + 5, x + q + 6, 10, 38, y + 49, y + 50, '#666c72'); S.box(x + q - 7, x + q + 7, 8, 10, y + 46, y + 53, '#ffcf3f'); });
@@ -239,7 +250,7 @@ function makeWorld(){
   [-1, 1].forEach(function(s){ S.at(City.SCHOOL_X + s*26, 800 + s*49, s > 0 ? Math.PI : 0); S.cone(0, 0, 40, 0, 1.3, 1.3, '#8d98a2', 6, 0); S.stick([-1,33,0],[-1,51,0],6.4,'#c8f03a'); S.off(); labels.push({x:City.SCHOOL_X + s*26, y:800 + s*49, h:42, t:'🚸', m:420, plain:1}); });
 
   /* ---- hills far away, and the sky ---- */
-  for(i=0; i<16; i++) S.ball(-900 + i*380, -60, -640 - (i % 3)*160, 330 + (i*53) % 160, xm ? ['#dfeaf2', '#cfdfe9'][i % 2] : ['#7fb98a', '#6aa97c'][i % 2], 9, 4, 0, .5, 210 + (i*67) % 130, 220);
+  for(i=0; i<16; i++) S.ball(-900 + i*380, -60, -1400 - (i % 3)*170, 390 + (i*53) % 160, xm ? ['#dfeaf2', '#cfdfe9'][i % 2] : ['#7fb98a', '#6aa97c'][i % 2], 9, 4, 0, .5, 210 + (i*67) % 130, 220);
   var K = new Mesh(); K.em = 4; for(i=0; i<20; i++){ var a = i/20*TAU, b = (i+1)/20*TAU, R = 2600, pa = function(t, h){ return [Math.cos(t)*R, h, Math.sin(t)*R]; }, lo = {s:0}, hi = {s:1}; [[-300, 60, lo, lo], [60, 900, lo, hi]].forEach(function(z){ var p = pa(a, z[0]), q = pa(b, z[0]), r = pa(b, z[1]), s = pa(a, z[1]), n = [0,1,0]; K.put(p,n,z[2]); K.put(q,n,z[2]); K.put(r,n,z[3]); K.put(p,n,z[2]); K.put(r,n,z[3]); K.put(s,n,z[3]); }); K.put(pa(a,900),[0,1,0],hi); K.put(pa(b,900),[0,1,0],hi); K.put([0,2200,0],[0,1,0],hi); }
   if(world) ['F', 'S', 'H', 'K'].forEach(function(k){ gl.deleteBuffer(world[k].b); });
   world = {F:F.done(), S:S.done(), H:H.done(), K:K.done()};
@@ -394,7 +405,7 @@ function scene_(t, dt){
   if(!D.foot && City.view() !== 'fp' && !D.veh && Garage.kind() === 'jeep') driver(D, t);
   // people
   sc.people.forEach(function(p){ if(!near(p.x, p.y, far) || (!p.me && !up && Math.hypot(p.x - cam.x, p.y - cam.y) < 24)) return; human(p); });
-  gl.uniform4f(U.uA, 0, 0, 0, 0);
+  gl.uniform4f(U.uA, 0, 0, 0, 0); if(window.Plane) Plane.around().forEach(function(o){ if(near(o.x, o.y, 2600)) airplane(o, t); });
   sc.things.forEach(function(o){ if(near(o.x, o.y, far)) put(thing(o.k), o.x, o.y, (o.h || 0) + (o.k === 'ball' ? 7 : 0), o.a || 0, o.s || 1); });
   // the lights
   function gate(s){ var st = City.light(s.c, s.ax); put(models[s.key], s.x, s.y, 0, s.a, 1); if(s.al < 1) light(t, Math.max(.5, s.al)); colors([st === 'r' ? '#ff3030' : '#4a1616', st === 'y' ? '#ffd23f' : '#4a3d14', st === 'g' ? '#35f07a' : '#123f22']); s.zs.forEach(function(z){ put(thing('lamp3'), s.x + (s.fx - 7)*Math.cos(s.a) - z*Math.sin(s.a), s.y + (s.fx - 7)*Math.sin(s.a) + z*Math.cos(s.a), 0, s.a, 1); }); if(s.al < 1) light(t, s.al); }
@@ -471,6 +482,57 @@ function gym(t, S){
     gl.uniformMatrix4fv(U.uM, false, ONE); ctx.clearRect(0, 0, VW, VH); return true;
   }catch(e){ console.error('3D gym', e); try{ gl.uniformMatrix4fv(U.uM, false, ONE); }catch(e2){} return false; }
 }
+/* ============================ FLYING ============================
+   plane.js does the flying. Here is the airplane, made of parts that move, and the view from the air */
+function planeMesh(k){
+  var key = 'air_' + k; if(models[key]) return models[key]; var M = new Mesh(), A_ = {s:0}, B = {s:1}, G = '#7fb3cf', s, i; M.soft = 1.2;
+  if(k === 'body'){
+    M.hull([[15.4, 6, 9.2, 2], [14.6, 4.8, 10.2, 3.2], [11, 3.8, 11, 3.9], [6.4, 3.4, 11.6, 4.3], [0, 3.2, 11.8, 4.5], [-5, 3.6, 11.8, 4.3], [-12, 5.8, 11.2, 2.7], [-19, 8, 10.6, 1.1], [-21, 8.8, 10.2, .5]], A_, .72); M.hull([[7, 11, 11.8, 3.6], [3.6, 11, 15.8, 3.9], [-3.4, 11, 15.8, 3.9], [-8.4, 10.6, 11.8, 3]], G, .6);
+    for(s=-1; s<2; s+=2){ M.stick([7.2, 11.4, s*3.6], [3.6, 15.9, s*3.8], .36, A_); M.stick([.4, 11.4, s*4.35], [.2, 15.9, s*4], .42, A_); M.stick([-4, 11.4, s*4.1], [-4.2, 15.8, s*3.8], .5, A_); M.box(-13, 13.4, 7.2, 8.2, s*3.5 - .9, s*3.5 + .9, B); M.stick([1, 5, s*4], [.8, 15.8, s*13], .45, A_);
+      M.stick([-1.6, 4.6, s*3.4], [-2.2, 2, s*6.4], .5, A_); M.wheel(-2.2, 1.9, s*6.9, 1.9, .7, '#23272d'); M.box(-3.2, 4.4, 15.6, 16.8, s > 0 ? 0 : -23.6, s > 0 ? 23.6 : 0, A_); M.box(2.6, 4.7, 15.7, 16.7, s > 0 ? 17 : -23.9, s > 0 ? 23.9 : -17, B); }
+    M.stick([10.6, 4.4, 0], [11.2, 1.8, 0], .5, A_); M.wheel(11.2, 1.6, 0, 1.6, .6, '#23272d'); M.box(-20.4, -15.6, 9.6, 10.3, -8.2, 8.2, A_); M.prism([[-13, 10.6], [-17.4, 18.6], [-19.6, 18.6], [-19.6, 10.2]], .45, A_); M.prism([[-15.6, 15.3], [-17.4, 18.6], [-19.6, 18.6], [-19.6, 15.3]], .55, B); M.em = 3; M.ball(-18.4, 19.2, 0, .6, '#ff4d4d', 7, 5); M.em = 1; M.ball(1, 16.2, -24, .5, '#ff4d4d', 6, 4); M.ball(1, 16.2, 24, .5, '#4fe07a', 6, 4); M.em = 0;
+    M.ball(15.8, 7.6, 0, 1.5, B, 10, 7, 0, 1, 1.4, 1.4); }
+  // moving parts: the hinge is at 0, and each one trails behind it
+  else if(k === 'ail') M.box(-2.3, 0, -.5, .5, -5, 5, B); else if(k === 'flap') M.box(-2.6, 0, -.5, .5, -4.3, 4.3, A_); else if(k === 'elev') M.box(-2.7, 0, -.32, .32, -8.2, 8.2, B); else if(k === 'rud') M.prism([[0, -.6], [0, 8.2], [-2, 8.2], [-2.6, -.6]], .4, B);
+  else if(k === 'prop'){ M.box(-.25, .25, -8, 8, -.7, .7, '#2b3138'); M.box(-.3, .3, 7, 8, -.72, .72, '#ffd23f'); M.box(-.3, .3, -8, -7, -.72, .72, '#ffd23f'); }
+  else if(k === 'disc') for(i=0; i<20; i++){ var a = i/20*TAU, b = (i+1)/20*TAU; M.tri([0,0,0], [0,Math.sin(a)*7.8,Math.cos(a)*7.8], [0,Math.sin(b)*7.8,Math.cos(b)*7.8], [1,0,0], A_); }
+  else if(k === 'hoop'){ M.em = 1; var n = LOW ? 16 : 30, R = 56; for(i=0; i<n; i++){ var p = i/n*TAU, q = (i+1.06)/n*TAU; M.stick([0, Math.sin(p)*R, Math.cos(p)*R], [0, Math.sin(q)*R, Math.cos(q)*R], 3.4, A_); } }
+  return models[key] = M.done();
+}
+/* forward, up and right for something that points along yaw a, nose up p, and leans right r */
+function axes(a, p, r){ var f = [Math.cos(a)*Math.cos(p), Math.sin(p), Math.sin(a)*Math.cos(p)], s = [-Math.sin(a), 0, Math.cos(a)], u = cross(s, f), c = Math.cos(r), q = Math.sin(r); return {f:f, r:[s[0]*c - u[0]*q, s[1]*c - u[1]*q, s[2]*c - u[2]*q], u:[u[0]*c + s[0]*q, u[1]*c + s[1]*q, u[2]*c + s[2]*q]}; }
+/* o: x, y, h, a, p, r and c: how far each control is moved, from -1 to 1 */
+function airplane(o, t){
+  var X = axes(o.a, o.p || 0, o.r || 0), O = [o.x, o.h, o.y], c = o.c || {}, col = [o.c1 || '#ffffff', o.c2 || '#3f7dc0']; function at(x, y, z){ return [0, 1, 2].map(function(i){ return O[i] + X.f[i]*x + X.u[i]*y + X.r[i]*z; }); }
+  function hinge(k, x, y, z, ang, up){ var q = Math.cos(ang), s = Math.sin(ang), A_, B_, C_; if(up){ A_ = [0,1,2].map(function(i){ return X.f[i]*q + X.r[i]*s; }); C_ = [0,1,2].map(function(i){ return X.r[i]*q - X.f[i]*s; }); B_ = X.u; } else { A_ = [0,1,2].map(function(i){ return X.f[i]*q + X.u[i]*s; }); B_ = [0,1,2].map(function(i){ return X.u[i]*q - X.f[i]*s; }); C_ = X.r; } turned(planeMesh(k), at(x, y, z), A_, B_, C_); }
+  colors(col); turned(planeMesh('body'), O, X.f, X.u, X.r); hinge('ail', -3.2, 16.2, -18.4, (c.ail || 0)*.45); hinge('ail', -3.2, 16.2, 18.4, -(c.ail || 0)*.45); hinge('flap', -3.2, 16.2, -8.8, (c.flap || 0)*.62); hinge('flap', -3.2, 16.2, 8.8, (c.flap || 0)*.62); hinge('elev', -20.4, 9.95, 0, -(c.ele || 0)*.42); hinge('rud', -19.8, 10.6, 0, (c.rud || 0)*-.45, 1);
+  var w = t*(c.pow ? 9 + c.pow*16 : 0) + .5, q = Math.cos(w), s = Math.sin(w); turned(planeMesh('prop'), at(16.6, 7.6, 0), X.f, [0,1,2].map(function(i){ return X.u[i]*q + X.r[i]*s; }), [0,1,2].map(function(i){ return X.r[i]*q - X.u[i]*s; }));
+  if(c.pow){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); colors(['#dfe8ee']); light(t, .22); turned(planeMesh('disc'), at(16.7, 7.6, 0), X.f, X.u, X.r); light(t); gl.depthMask(true); gl.disable(gl.BLEND); }
+  gl.uniformMatrix4fv(U.uM, false, ONE);
+}
+/* put the camera anywhere, looking any way. lift moves the picture up the glass, to leave room for the dials */
+var lift = 0, slide = 0;
+function airCam(C){
+  tanV = C.tan || .5; tanH = tanV*VW/VH; aim(C.x, C.y, C.h, C.a, C.p); var X = axes(C.a, C.p, C.r || 0), e = [C.x, C.h, C.y], a = 1/tanH, b = 1/tanV, i; cf = X.f; cr = X.r; cu = X.u; function d(q){ return -(q[0]*e[0] + q[1]*e[1] + q[2]*e[2]); }
+  for(i=0; i<3; i++){ V[i*4] = cr[i]*a; V[i*4 + 1] = cu[i]*b; } V[12] = d(cr)*a; V[13] = d(cu)*b; lift = C.lift || 0; slide = C.slide || 0; for(i=0; i<4; i++){ V[i*4 + 1] += lift*V[i*4 + 3]; V[i*4] += slide*V[i*4 + 3]; }
+}
+function airProj(x, y, h){ var p = proj(x, y, h); if(p){ p.y -= lift*VH/2; p.x += slide*VW/2; } return p; }
+function fly(t, S){
+  if(!ok()) return false; show(true); try{
+    var k = LOW ? .8 : Math.min(DPR, 1.75), xm = Life.white(), i; if(can.width !== Math.round(VW*k) || can.height !== Math.round(VH*k)){ can.width = Math.round(VW*k); can.height = Math.round(VH*k); }
+    var key = [City.rev(), xm, ''].join(); if(!world || key !== wkey && t > (world.chk || 0)){ makeWorld(); wkey = key; world.key = ''; world.chk = t + 3; }
+    airCam(S.cam); gl.viewport(0, 0, can.width, can.height); dk = Life.dark(); cur = null; var lo = mixc(xm ? '#dfeaf2' : '#d3ecf8', '#27356a', dk), hi = mixc(xm ? '#8fbce0' : '#58aee8', '#0a1030', dk);
+    gl.clearColor(lo[0], lo[1], lo[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(U.uV, false, V); gl.uniform3f(U.uF, lo[0], lo[1], lo[2]); gl.uniform2f(U.uG, 1100, 1/3000); gl.uniform4f(U.uA, 0, 0, 0, 0); light(t);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); colors([lo, hi]); put(world.K, cam.x, cam.y, cam.h*.96); put(world.F, 0, 0, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); colors(['#101a28']); light(t, 1 - dk*.6); put(world.H, 0, 0, 0);
+    S.planes.forEach(function(o){ if(o.h < 420){ light(t, .4*(1 - o.h/420)); put(thing('blob'), o.x, o.y, .3, 0, 20 + o.h*.03); } }); if(dk > .03){ gl.blendFunc(gl.SRC_ALPHA, gl.ONE); colors(['#ffcf7a']); light(t, dk*.42); lampsAt.forEach(function(l){ put(thing('blob'), l[0], l[1], 0, 0, 88); }); }
+    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); light(t); colors([lo, hi]); put(world.S, 0, 0, 0); function ahead(x, y, m){ var dx = x - cam.x, dy = y - cam.y; return dx*dx + dy*dy < m*m && dx*cf[0] + dy*cf[2] - cam.h*cf[1] > -80; }
+    var TR = thing(xm ? 'tree1' : 'tree0'); trees.forEach(function(q){ if(ahead(q[0], q[1], LOW ? 1300 : 2600)) put(TR, q[0], q[1], 0, q[0], q[2]); }); AIR_TREES.forEach(function(q, n){ if((!LOW || n % 2) && ahead(q[0], q[1], LOW ? 1300 : 2600)) put(TR, q[0], q[1], 0, q[0], q[2]); });
+    S.cars.forEach(function(c){ if(!ahead(c.x, c.y, LOW ? 900 : 1700)) return; colors([c.col || '#ffffff', '#8f2424', '#a86a1a', '#a86a1a', '#5a1c1c', '#1c2c5a']); put(carMesh(c.kind), c.x, c.y, 0, c.a, CAR); });
+    S.papi.forEach(function(c, n){ colors([c]); put(thing('cube'), 2230, -352 + n*9, 1, 0, 3.4, .8); }); S.gates.forEach(function(q, n){ colors([n ? '#8fd8ff' : '#ffd23f']); var X = axes(q.a, 0, 0); if(Math.hypot(q.x - cam.x, q.y - cam.y) > 70) turned(planeMesh('hoop'), [q.x, q.h, q.y], X.f, X.u, X.r); }); gl.uniformMatrix4fv(U.uM, false, ONE);
+    S.planes.forEach(function(o){ if(!o.hide) airplane(o, t); }); light(t); ctx.clearRect(0, 0, VW, VH); return true;
+  }catch(e){ console.error('3D flying', e); try{ gl.uniformMatrix4fv(U.uM, false, ONE); }catch(e2){} return false; }
+}
+var AIR_TREES = []; (function(){ for(var i=0; i<70; i++){ var x = -900 + (i*577) % 4600, y = -1060 + (i*389) % 1000; if(y > -760 && y < -60 && x > -400 && x < 3900) continue; AIR_TREES.push([x, y, .9 + (i*37 % 10)/14]); } })();
 function box3(x, y, w, h, z0, z1, c){ colors([c]); use(thing('cube')); gl.uniform4f(U.uT, x + w/2, z0, y + h/2, 1); /* stretched by scaling each side */ boxDraw(x, y, w, h, z0, z1, c); }
 function boxDraw(x, y, w, h, z0, z1, c){ var n = Math.max(1, Math.round(w/Math.max(1, h))), i, s; if(w >= h){ s = h; n = Math.max(1, Math.ceil(w/h)); for(i=0; i<n; i++) put(thing('cube'), x + s/2 + (n > 1 ? i*(w - s)/(n - 1) : (w - s)/2), y + h/2, z0, 0, s, (z1 - z0)/s); } else { s = w; n = Math.max(1, Math.ceil(h/w)); for(i=0; i<n; i++) put(thing('cube'), x + w/2, y + s/2 + (n > 1 ? i*(h - s)/(n - 1) : 0), z0, 0, s, (z1 - z0)/s); } }
 
@@ -526,5 +588,5 @@ function tap(px, py){
   if(d[1] >= -.01) return true; q = -cam.h/d[1]; X = clamp(cam.x + d[0]*q, 30, TOWN.w - 30); Y = clamp(cam.y + d[2]*q, 30, 1430); if(q > 1600) return true;
   if(D.placing || D.foot){ D.goal = {x:X, y:Y}; D.auto = null; } else if(City.roadAt(X, Y, 20)) driveTo(X, Y); else { D.goal = {x:X, y:Y}; D.auto = null; } return true;
 }
-window.Town3D = {ok:ok, show:show, draw:draw, tap:tap, walk:walk, room:room, gym:gym, roomAt:roomAt, roomPick:roomPick, pic:pic, reset:function(){ cam.set = 0; cur = null; }, proj:function(a, b, c){ return proj(a, b, c); }, _:function(){ return {world:world, errs:errs, dead:dead, slow:slow, cam:cam, models:models, gates:gates}; }, off:function(b){ dead = b; if(b) show(false); }};
+window.Town3D = {ok:ok, show:show, draw:draw, tap:tap, walk:walk, room:room, gym:gym, fly:fly, airCam:airCam, airProj:airProj, roomAt:roomAt, roomPick:roomPick, pic:pic, reset:function(){ cam.set = 0; cur = null; }, proj:function(a, b, c){ return proj(a, b, c); }, _:function(){ return {world:world, errs:errs, dead:dead, slow:slow, cam:cam, models:models, gates:gates}; }, off:function(b){ dead = b; if(b) show(false); }};
 })();

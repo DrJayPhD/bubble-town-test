@@ -45,7 +45,7 @@ function state(){
   return ['🔎', 'Looking for ' + nm + '…', 'On the other iPad, open Bubble Town' + (s ? ' and pick ' + (s === 'sophia' ? 'the first diver' : 'the second diver') : '') + '. Its 👭 button must show the same code as this one.'];
 }
 function blocked(){ for(var k in Net.peers) if(Net.peers[k].blocked && !(Net.peers[k].conn && Net.peers[k].conn.open)) return FIXED_ROLES.indexOf(k) >= 0 ? k : 'friend'; return ''; }
-function where(f){ return f.hs ? 'is in ' + House.title(f.hs.id) : f.ga && window.Garage ? 'is in ' + Garage.name(f.ga.id) : f.gy ? 'is training in the gym' : LAYER_SAYS[f.ov] || SCENE_SAYS[f.sc] || 'is playing'; }
+function where(f){ return f.hs ? 'is in ' + House.title(f.hs.id) : f.ga && window.Garage ? 'is in ' + Garage.name(f.ga.id) : f.gy ? 'is training in the gym' : f.ap ? 'is flying an airplane' : LAYER_SAYS[f.ov] || SCENE_SAYS[f.sc] || 'is playing'; }
 
 /* ---------------- the card ---------------- */
 function btn(box, label, fn, cls){ var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || 'gold'); b.textContent = label; b.style.margin = '6px 8px 0 0'; b.onclick = fn; box.appendChild(b); return b; }
@@ -109,7 +109,7 @@ function got(role){ if(role && Net.peers[role]) ask = {role:role, t:Date.now()};
 function tick(){
   try{ draw();
     if(!ask || !P || !save) return; var p = Net.peers[ask.role], f = p && p.s; if(!f || Date.now() - ask.t > 120000){ ask = null; return; }
-    if(overlay || !canGo() || f.sc !== 'drive' || (dv2 && (dv2.placing || dv2.work !== undefined)) || (window.Garage && Garage.on) || (window.Gym && Gym.on)) { if(!ask.told){ ask.told = 1; toast('📣 ' + f.nm + ' wants to play in town!'); } return; }
+    if(overlay || !canGo() || f.sc !== 'drive' || (dv2 && (dv2.placing || dv2.work !== undefined)) || (window.Garage && Garage.on) || (window.Gym && Gym.on) || (window.Plane && Plane.on)) { if(!ask.told){ ask.told = 1; toast('📣 ' + f.nm + ' wants to play in town!'); } return; }
     var role = ask.role; ask = null; try{ sayEn(f.nm + ' wants to play in town! Do you want to go?'); }catch(e){}
     choose('Play together', '📣 ' + f.nm + ' wants to play in town!', 'Do you want to go?', {ic:'✨', label:'Yes, let’s go!', desc:'Go right to ' + f.nm, fn:function(){ hop(role); }}, {ic:'⏳', label:'Not now', desc:'Keep playing here', fn:function(){}});
   }catch(e){ console.error('link', e); }

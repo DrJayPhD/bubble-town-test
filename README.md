@@ -116,6 +116,11 @@ devices apart will block them. The card says so, and `bubbletown.ice` can hold a
 Elbows and knees bend to fit. Learning a move or winning the name game earns a stripe, and four stripes lead to the next
 belt. `BELTS` holds the order; a school with belts of its own adds them there. No chokes or joint locks, on purpose.
 
+**The airport:** `plane.js`, at the top of Main Street. Children learn the parts, dials, controls and signs of a Cessna 172, then
+take off, fly the traffic pattern and land on runway 27, or fly anywhere over their own town. The dials use a 172S's real
+speeds in knots. The world is small, so 1,000 feet is only 450 steps up and turns are quicker than real ones. Captain Amy helps lots, some or
+not at all; nobody can crash. The picture is `Town3D.fly`. Progress is saved in `save.town.life.air`. A game, not flight training.
+
 **Playing together:** in the Home dome, make a family code on one iPad and type it on the others.
 Each iPad picks a different player: Diver One, Diver Two, **Papa**, **Mama** (grown-ups have their own
 look and saves), or **A friend** (a visiting friend's iPad asks for the code on the title screen; several
