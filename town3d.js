@@ -23,16 +23,18 @@ var CAR = .78, MAN = .92;
 /* ============================ SETTING UP ============================ */
 /* soft light: warm where the sun is, cool in the shade. The oldest iPad works it out per corner, the others per pixel */
 var SUN = 'vec3 sun(vec3 n){float d=dot(n,vec3(.38,.80,.46));float t=clamp((d+.42)/1.42,0.,1.);t=t*t*(3.-2.*t);return mix(vec3(.78,.775,.815),vec3(1.07,1.045,.99),t);}';
-var VS = (LOW ? SUN : '') + 'attribute vec3 aP,aN,aC,aE;uniform mat4 uV;uniform vec4 uT,uR,uA,uL;uniform vec3 uPal[8];varying vec3 vC;varying vec2 vF;varying vec4 vN;' +
+var VS = (LOW ? SUN : '') + 'attribute vec3 aP,aN,aC,aE;uniform mat4 uV,uM;uniform vec4 uT,uR,uA,uL;uniform vec3 uPal[8];varying vec3 vC;varying vec2 vF;varying vec4 vN;' +
 'void main(){vec3 p=aP,n=aN;float k=aE.y;' +
 'if(k>.5&&k<4.5){bool leg=k<2.5;float pv=leg?.40:.68;float s=(k<1.5||k>3.5)?1.:-1.;float a=s*uA.x*(leg?.75:.6);if(k>3.5&&uA.y!=0.)a=2.7+uA.y*.4;' +
 'if(uA.z>.5)a=leg?.75+s*uA.x*.4:.95;float c=cos(a),q=sin(a);vec2 d=vec2(p.x,p.y-pv);p.x=d.x*c-d.y*q;p.y=pv+d.x*q+d.y*c;n=vec3(n.x*c-n.y*q,n.x*q+n.y*c,n.z);}' +
-'vec3 w=vec3(uT.x+(p.x*uR.x-p.z*uR.y)*uT.w,uT.y+p.y*uT.w*uR.w,uT.z+(p.x*uR.y+p.z*uR.x)*uT.w);n=vec3(n.x*uR.x-n.z*uR.y,n.y,n.x*uR.y+n.z*uR.x);' +
+'vec3 w=vec3(uT.x+(p.x*uR.x-p.z*uR.y)*uT.w,uT.y+p.y*uT.w*uR.w,uT.z+(p.x*uR.y+p.z*uR.x)*uT.w);n=vec3(n.x*uR.x-n.z*uR.y,n.y,n.x*uR.y+n.z*uR.x);w=(uM*vec4(w,1.)).xyz;n=(uM*vec4(n,0.)).xyz;' +
 'vec3 c=aC;if(aE.x>-.5)c=uPal[int(aE.x+.5)]*aC;float dk=uL.x;' +
 'c*=mix(vec3(1.),vec3(.44,.48,.74),aE.z>.5&&aE.z!=2.?0.:dk);float e=aE.z,g=1.;' +
 'if(e>.5){if(e<1.5)g=0.;else if(e<2.5){c=mix(c,vec3(1.,.86,.52),dk);g=1.-dk;}else if(e<3.5){c*=sin(uL.y*3.+dot(aC,vec3(9.,5.,7.)))>-.2?1.15:.45;g=0.;}else g=0.;}if(k>8.5)g=0.;' +
 'gl_Position=uV*vec4(w,1.);vC=c;vF=vec2(e>3.5?0.:gl_Position.w,k>8.5?aC.x*uL.w:uL.w);if(k>8.5)vC=uPal[0];vN=vec4(n,g);' + (LOW ? 'vC*=mix(vec3(1.),sun(normalize(n+vec3(0.,.0001,0.))),g);' : '') + '}';
 var FS = 'precision mediump float;uniform vec3 uF;uniform vec2 uG;varying vec3 vC;varying vec2 vF;varying vec4 vN;' + (LOW ? '' : SUN) + 'void main(){vec3 c=vC' + (LOW ? '' : '*mix(vec3(1.),sun(normalize(vN.xyz)),vN.w)') + ';float f=clamp((vF.x-uG.x)*uG.y,0.,1.);gl_FragColor=vec4(mix(c,uF,f*f),vF.y);}';
+/* uM turns a whole piece any way at all. Only the gym uses it; everywhere else it does nothing */
+var ONE = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
 function init(){
   if(gl || dead) return;
   try{
@@ -42,7 +44,8 @@ function init(){
     cv.parentNode.insertBefore(can, cv);
     var sh = function(t, s){ var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if(!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
     prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link'); gl.useProgram(prog);
-    ['uV', 'uT', 'uR', 'uA', 'uL', 'uPal', 'uF', 'uG'].forEach(function(n){ U[n] = gl.getUniformLocation(prog, n === 'uPal' ? 'uPal[0]' : n); }); ['aP', 'aN', 'aC', 'aE'].forEach(function(n){ A[n] = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(A[n]); });
+    ['uV', 'uM', 'uT', 'uR', 'uA', 'uL', 'uPal', 'uF', 'uG'].forEach(function(n){ U[n] = gl.getUniformLocation(prog, n === 'uPal' ? 'uPal[0]' : n); }); ['aP', 'aN', 'aC', 'aE'].forEach(function(n){ A[n] = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(A[n]); });
+    gl.uniformMatrix4fv(U.uM, false, ONE);
     can.addEventListener('webglcontextlost', function(e){ e.preventDefault(); dead = true; show(false); });      // the flat town takes over
   }catch(e){ console.error('3D is off:', e); dead = true; gl = null; }
 }
@@ -182,6 +185,8 @@ function makeWorld(){
     else if(p.id === 'gas'){ F.flat(x, y, w, d, '#a3aab0'); [[30, 20], [180, 20], [30, 100], [180, 100]].forEach(function(q){ S.box(x + q[0], x + q[0] + 6, 0, 56, y + q[1], y + q[1] + 6, '#e8e8ec'); }); S.box(x + 14, x + 204, 56, 66, y + 6, y + 118, '#ffffff', 1); S.box(x + 13, x + 205, 58, 63, y + 5, y + 119, '#e84a4a'); [60, 140].forEach(function(q){ S.box(x + q, x + q + 14, 0, 28, y + 52, y + 74, '#f2f2f4'); S.box(x + q - .5, x + q + 14.5, 18, 26, y + 51, y + 75, '#e84a4a'); }); L = 82; }
     else if(p.id === 'cars'){ shadow(x, y, w, d, 56); S.box(x, x + w, 0, 6, y, y + d, '#e8ecef'); S.box(x, x + w, 6, 50, y, y + d - 14, '#eef3f6'); S.em = 2; S.box(x + 6, x + w - 6, 5, 42, fy - 14, fy, '#bfe6ff'); S.em = 0; for(k=0; k<=5; k++) S.box(x + k*(w - 4)/5, x + k*(w - 4)/5 + 4, 0, 46, fy - 3, fy + 1, '#ffffff'); S.box(x - 4, x + w + 4, 46, 58, y - 4, fy + 6, xm ? '#ffffff' : p.roof); S.box(cx - 62, cx + 62, 58, 84, fy - 4, fy, '#d9302f'); S.box(cx - 58, cx + 58, 62, 80, fy - .5, fy + .8, '#ffffff'); door(cx, fy + 1, front, '#2a5a9a'); bulbs(x, y, w, d + 2, 58); labels.push({x:cx, y:fy + 2, h:71, sign:'CARS', a:-Math.PI/2, m:900, big:1});
       var q0 = Garage.YARD; F.flat(q0.x, q0.y, q0.w, q0.h, '#aab1b7'); [0, 1, 2, 3].forEach(function(i){ F.flat(q0.x + 6 + i*42, q0.y + 26, 2, 76, '#ffffff'); }); for(k=0; k<12; k++) S.quad([q0.x + k*11.7,42,q0.y + 6],[q0.x + k*11.7 + 8,42,q0.y + 6],[q0.x + k*11.7 + 4,33,q0.y + 6],[q0.x + k*11.7 + 4,33,q0.y + 6],[0,0,1],rgb(['#ff4d4d', '#ffd23f', '#4fa8ff', '#4fd06a'][k % 4])); S.box(q0.x - 1, q0.x + 1.5, 0, 44, q0.y + 5, q0.y + 7, '#ffffff'); S.box(q0.x + q0.w - 1.5, q0.x + q0.w + 1, 0, 44, q0.y + 5, q0.y + 7, '#ffffff'); L = 104; }
+    else if(p.id === 'gym'){ shadow(x, y, w, d, 60); S.box(x, x + w, 0, 52, y, y + d, '#f3ece0'); wins(x, y, w, d, 0, 52, 'n'); S.gable(x, x + w, 52, 30, y, y + d, roofC(p.roof), '#f3ece0'); S.em = 2; S.box(x + 16, cx - 26, 8, 38, fy - 1, fy + 1.2, '#bfe6ff'); S.box(cx + 26, x + w - 16, 8, 38, fy - 1, fy + 1.2, '#bfe6ff'); S.em = 0; S.box(x - 1, x + w + 1, 3, 7, fy, fy + 1.6, '#2b3138'); S.box(cx - 60, cx + 60, 46, 66, fy + 1, fy + 5, '#2b3138'); S.box(cx - 57, cx + 57, 48.5, 63.5, fy + 4.6, fy + 5.6, '#ffffff'); door(cx, fy + 1, front, '#2b3138');
+      ['#f6f6f2', '#9aa0a8', '#ffd23f', '#ff8a2f', '#2f9a55'].forEach(function(c, i){ S.box(x + 26 + i*12, x + 32 + i*12, 12, 34, fy + 1.2, fy + 2.4, c); S.box(x + w - 86 + i*12, x + w - 80 + i*12, 12, 34, fy + 1.2, fy + 2.4, c); }); bulbs(x, y, w, d, 52); labels.push({x:cx, y:fy + 6, h:56, sign:window.Gym ? Gym.sign() : 'GYM', a:-Math.PI/2, m:900, big:1}); L = 100; }
     else { // the park
       F.flat(x, y, w, d, xm ? '#dceaf0' : '#86d064'); for(k=0; k<12; k++) F.disc(x + k*24, y + 140 + Math.sin(k*.5)*26, 13, '#e8d7a8', 0, 9); F.disc(x + 180, y + 205, 54, '#d8caa0', 0, 20, 34); F.disc(x + 180, y + 205, 49, '#4fb3d6', 0, 20, 29); S.ball(x + 168, 3, y + 202, 5, '#ffffff', 6, 4); S.ball(x + 173, 8, y + 202, 3, '#ffffff', 6, 4); S.box(x + 175.5, x + 178, 7, 8.5, y + 201, y + 203, '#ff9a2f');
       S.box(x + 30, x + 33, 0, 40, y + 48, y + 51, '#c0504d'); S.box(x + 97, x + 100, 0, 40, y + 48, y + 51, '#c0504d'); S.box(x + 30, x + 100, 38, 41, y + 48, y + 51, '#c0504d'); [48, 66, 84].forEach(function(q){ S.box(x + q - 6, x + q - 5, 10, 38, y + 49, y + 50, '#666c72'); S.box(x + q + 5, x + q + 6, 10, 38, y + 49, y + 50, '#666c72'); S.box(x + q - 7, x + q + 7, 8, 10, y + 46, y + 53, '#ffcf3f'); });
@@ -243,7 +248,7 @@ function makeWorld(){
 /* ============================ MODELS ============================ */
 /* people are 1 tall. slots: 0 skin, 1 hair, 2 shirt, 3 hat, 4 scarf or apron, 5 trousers, 6 bicycle */
 function personMesh(f, far){
-  var xm = Life.white(), hat = f.santaHat ? 's' : f.hat ? 'c' : xm && f.beanie ? 'b' : '', key = ['p', f.style, f.kid ? 1 : 0, hat, f.beard ? 1 : 0, f.glasses ? 1 : 0, f.apron ? 1 : 0, f.mustache ? 1 : 0, xm && !f.apron ? 1 : 0, far ? 1 : 0].join();
+  var xm = Life.white(), hat = f.santaHat ? 's' : f.hat ? 'c' : xm && f.beanie ? 'b' : '', key = ['p', f.style, f.kid ? 1 : 0, hat, f.beard ? 1 : 0, f.glasses ? 1 : 0, f.apron ? 1 : 0, f.mustache ? 1 : 0, xm && !f.apron ? 1 : 0, far ? 1 : 0, f.headOnly ? 1 : 0].join();
   if(models[key]) return models[key]; var M = new Mesh(), kid = f.kid, hr = kid ? .20 : .16, hy = kid ? .80 : .84, sk = {s:0}, ha = {s:1}, sh = {s:2}, lo = far, N = lo ? 8 : LOW ? 12 : 18, N2 = lo ? 6 : LOW ? 9 : 12, n = lo ? 6 : LOW ? 7 : 10, side, i, e = kid ? 1 : .82;
   /* a place on the head: up and sideways are angles, k is how far out */
   function at(up, sd, k){ return [Math.cos(up)*Math.cos(sd)*hr*k, hy + Math.sin(up)*hr*k, Math.cos(up)*Math.sin(sd)*hr*k]; }
@@ -253,6 +258,7 @@ function personMesh(f, far){
     M.part = side < 0 ? 1 : 2; M.lathe(0, side*.066, [[.04, .04], [.046, .12], [.052, .28], [.062, .43]], {s:5}, n); M.ball(.024, .038, side*.066, .088, '#5a3d2e', n, lo ? 4 : 6, 0, 1, .042, .052);
     M.part = side < 0 ? 3 : 4; M.lathe(0, side*.175, [[.034, .45], [.044, .52], [.05, .62], [.044, .685], [.02, .71], [0, .715]], sh, n); M.ball(0, .425, side*.177, .046, sk, n, lo ? 4 : 6); }
   M.part = 0; M.lathe(0, 0, [[0, .375], [.12, .385], [.152, .43], [.15, .5], [.135, .6], [.115, .68], [.06, .73], [0, .74]], sh, lo ? 8 : 14, .84, 1); if(f.style === 'long' || f.style === 'pony' && kid) M.lathe(0, 0, [[.215, .285], [.2, .33], [.165, .42], [.135, .5]], sh, lo ? 8 : 14); M.cone(0, .69, .77, 0, .055, .05, sk, 8, 0);
+  if(f.headOnly) M.v = [];                                   // the gym makes its own body, with elbows and knees
   M.ball(0, hy, 0, hr, sk, N, N2, 0, 1, hr*.97, hr*.96);
   // the face looks along x
   for(side=-1; side<2; side+=2){
@@ -270,7 +276,7 @@ function personMesh(f, far){
   if(f.beard){ M.ball(hr*.42, hy - hr*.66, 0, hr*.62, ha, N, N2 - 2, 0, 1, hr*.5, hr*.66); line(smile.map(function(p){ return [p[0] + hr*.13, p[1], p[2]]; }), .04, '#a63f50'); } if(f.mustache) for(side=-1; side<2; side+=2) dot(-.30, side*.17, 1.0, .1, '#4a2f1a', .08, .19); if(f.apron) M.rbox(.10, .145, .32, .64, -.095, .095, .02, {s:4});
   if(f.glasses) for(side=-1; side<2; side+=2){ var ring = [], rn = lo ? 6 : 12; for(i=0; i<=rn; i++){ var a = i/rn*TAU, p = at(.05, side*.42, 1.1); ring.push([p[0], p[1] + Math.sin(a)*hr*.29, p[2] + Math.cos(a)*hr*.27]); } line(ring, .03, '#333333'); if(side > 0) line([at(.08, -.17, 1.12), at(.08, .17, 1.12)], .03, '#333333'); }
   if(hat){ M.ball(-hr*.08, hy + hr*.33, 0, hr*1.12, {s:3}, N, N2 - 2, 0, .5, hr*1.05); if(hat === 'c') M.ball(hr*.62, hy + hr*.42, 0, hr*.95, {s:3}, N, 6, 0, 1, hr*.09, hr*.8); else { M.lathe(-hr*.08, 0, [[hr*1.05, hy + hr*.27], [hr*1.2, hy + hr*.33], [hr*1.23, hy + hr*.43], [hr*1.18, hy + hr*.53], [hr*1.02, hy + hr*.58]], '#ffffff', N); if(hat === 's'){ M.lathe(-hr*.2, 0, [[hr*.85, hy + hr*1.0], [hr*.6, hy + hr*1.45], [hr*.12, hy + hr*2]], {s:3}, n); M.ball(-hr*.2, hy + hr*2.05, 0, hr*.28, '#ffffff', n, 6); } else M.ball(-hr*.08, hy + hr*1.48, 0, hr*.3, '#ffffff', n, 6); } }
-  if(xm && !f.apron){ M.lathe(0, 0, [[.09, .665], [.13, .685], [.135, .71], [.11, .745]], {s:4}, lo ? 8 : 14); M.rbox(.10, .135, .5, .7, .02, .08, .015, {s:4}); }
+  if(xm && !f.apron && !f.headOnly){ M.lathe(0, 0, [[.09, .665], [.13, .685], [.135, .71], [.11, .745]], {s:4}, lo ? 8 : 14); M.rbox(.10, .135, .5, .7, .02, .08, .015, {s:4}); }
   return models[key] = M.done();
 }
 /* cars are in map sizes, facing x. slots: 0 body, 1 brake lights, 2 left blinker, 3 right blinker, 4 fire lights */
@@ -419,6 +425,52 @@ function roomPick(px, py, L){ var d = ray(px, py), b = null, flat = null, h; if(
 function pic(k, col){
   if(!ok()) return null; try{ var w = 300, h = 180, c = document.createElement('canvas'), o = [cam.x, cam.y, cam.h]; c.width = w; c.height = h; if(can.width < w || can.height < h){ can.width = Math.max(can.width, w); can.height = Math.max(can.height, h); } tanV = .3; tanH = .5; aim(56, 68, 44, Math.atan2(-68, -56), -.33); inside(w, h, rgb('#123c58')); colors([col].concat(CC)); put(carMesh(k), 0, 0, 0, 0, 1); c.getContext('2d').drawImage(can, 0, can.height - h, w, h, 0, 0, w, h); c.style.borderRadius = '12px'; cam.x = o[0]; cam.y = o[1]; cam.h = o[2]; return c; }catch(e){ console.error('3D picture', e); return null; }
 }
+/* ============================ THE GYM ============================
+   gym.js works out the poses. Here every arm, leg and body is one small mesh, turned and stretched into place */
+function gymMesh(k){
+  var key = 'gym' + k; if(models[key]) return models[key]; var M = new Mesh(), n = LOW ? 8 : 14, i, A_ = {s:0}, q;
+  if(k === 'limb') M.lathe(0, 0, [[1.04, 0], [1, .3], [.95, .7], [.88, 1]], A_, n);
+  else if(k === 'ball') M.ball(0, 0, 0, 1, A_, LOW ? 9 : 14, LOW ? 6 : 9);
+  else if(k === 'foot') M.ball(0, 0, 0, 1, A_, LOW ? 8 : 12, LOW ? 5 : 8, 0, 1, .52, .56);
+  else if(k === 'gi' || k === 'shirt'){ // 1 tall, the front looks along x. slots: 0 jacket, 1 belt, 2 the line along the belt, 3 tape, 4 the dark end, 5 skin
+    q = [[0, -.1], [.27, -.06], [.31, .06], [.29, .2], [.30, .42], [.33, .64], [.34, .8], [.26, .95], [.12, 1.04], [0, 1.05]]; M.lathe(0, 0, q, A_, LOW ? 10 : 18, .74, 1.12);
+    if(k === 'gi'){ M.lathe(0, 0, [[.30, .02], [.35, .04], [.355, .17], [.30, .19]], {s:1}, LOW ? 10 : 18, .76, 1.08); M.lathe(0, 0, [[.352, .078], [.362, .085], [.362, .125], [.352, .132]], {s:2}, LOW ? 10 : 18, .76, 1.08); if(!LOW) M.lathe(0, 0, [[.29, -.24], [.37, -.2], [.34, .06]], A_, 18, .76, 1.06); else M.lathe(0, 0, [[.36, -.2], [.33, .06]], A_, 10, .76, 1.06);
+      M.ball(.285, .1, 0, .065, {s:1}, 9, 6); M.stick([.29, .1, .02], [.33, -.2, .13], .034, {s:1}); M.stick([.29, .1, -.02], [.32, -.2, -.12], .034, {s:1}); M.stick([.325, -.12, .105], [.33, -.19, .127], .042, {s:4}); M.stick([.27, .2, -.07], [.265, .72, .1], .03, {s:0, k:[.86, .87, .9]}); M.stick([.27, .72, .1], [.14, .98, .15], .034, {s:0, k:[.86, .87, .9]}); M.stick([.27, .55, .0], [.265, .72, -.1], .03, {s:0, k:[.86, .87, .9]}); M.stick([.265, .72, -.1], [.14, .98, -.15], .034, {s:0, k:[.86, .87, .9]}); M.ball(.2, .84, 0, .1, {s:5}, 9, 6, 0, 1, .15, .1); }
+    else M.lathe(0, 0, [[.31, -.02], [.33, .0], [.33, .1], [.30, .12]], {s:1}, LOW ? 10 : 18, .76, 1.08); }
+  else if(k === 'bag'){ M.lathe(0, 0, [[0, -38], [6, -37.4], [8, -35], [8.2, -20], [8, -2], [6, 0], [0, .4]], '#c22a2a', LOW ? 10 : 20); M.lathe(0, 0, [[8.2, -14], [8.5, -13.6], [8.5, -9.4], [8.2, -9]], '#ffffff', LOW ? 10 : 20); M.lathe(0, 0, [[8.1, -32], [8.4, -31.6], [8.4, -30], [8.1, -29.6]], '#7a1a1a', LOW ? 10 : 20); for(i=0; i<4; i++) M.stick([Math.cos(i*1.571)*6, 0, Math.sin(i*1.571)*6], [0, 12, 0], .5, '#8a939b'); M.stick([0, 12, 0], [0, 62, 0], .7, '#8a939b'); }
+  else { // the room
+    var R = 230, H = 118, wall = '#f1e6d2', j; M.flat(-R, -R, R*2, R*2, '#c9a06a', -.4); M.flat(-150, -150, 300, 300, '#e9b93f', 0); for(i=0; i<6; i++) for(j=0; j<6; j++) M.flat(-132 + i*44 + .5, -132 + j*44 + .5, 43, 43, (i + j) % 2 ? '#4f86c6' : '#5b93d2', .15);
+    M.quad([-R,-1,-R],[R,-1,-R],[R,H,-R],[-R,H,-R],[0,0,1],rgb(wall)); M.quad([-R,-1,R],[R,-1,R],[R,H,R],[-R,H,R],[0,0,-1],rgb(wall)); M.quad([-R,-1,-R],[-R,-1,R],[-R,H,R],[-R,H,-R],[1,0,0],rgb('#ecdfc8')); M.quad([R,-1,-R],[R,-1,R],[R,H,R],[R,H,-R],[-1,0,0],rgb('#ecdfc8'));
+    [[-1, 'z'], [1, 'z'], [-1, 'x'], [1, 'x']].forEach(function(s){ var w = s[0]*R, a = Math.min(w, w - s[0]*3), b = Math.max(w, w - s[0]*3); if(s[1] === 'z') M.box(-R, R, 0, 30, a, b, '#3f6ea8'); else M.box(a, b, 0, 30, -R, R, '#3f6ea8'); });
+    // the belts on the wall, windows, a mirror, a clock and a bench
+    M.box(-96, 96, 50, 100, -R, -R + 2, '#8a5f38'); ['#f6f6f2', '#9aa0a8', '#ffd23f', '#ff8a2f', '#2f9a55', '#2f62d0', '#7a3fb0', '#6b4423', '#22262e'].forEach(function(c, i){ var x = -80 + i*20; M.box(x - 4, x + 4, 56, 94, -R + 2, -R + 4, c); M.box(x - 4, x + 4, 60, 66, -R + 4, -R + 4.6, i === 8 ? '#c22a2a' : '#22262e'); if(i < 5) M.box(x - 1, x + 1, 68, 94, -R + 4, -R + 4.4, i ? '#ffffff' : '#dfe4e8'); });
+    [-170, 170].forEach(function(x){ M.box(x - 34, x + 34, 46, 100, -R, -R + 2, '#ffffff'); M.box(x - 30, x + 30, 50, 96, -R + 2, -R + 2.6, '#a9d8f2'); M.box(x - 1.4, x + 1.4, 50, 96, -R + 2.6, -R + 4, '#ffffff'); }); [-100, 0, 100].forEach(function(z){ M.box(-R, -R + 2, 46, 100, z - 34, z + 34, '#ffffff'); M.box(-R + 2, -R + 2.6, 50, 96, z - 30, z + 30, '#a9d8f2'); M.box(R - 2, R, 40, 104, z - 46, z + 46, '#cfe0ea'); M.box(R - 2.6, R - 2, 43, 101, z - 43, z + 43, '#dceaf2'); });
+    M.box(-90, 90, 46, 100, R - 2, R, '#2b3138'); M.box(-86, 86, 50, 96, R - 2.8, R - 2, '#ffffff'); [-60, -20, 20, 60].forEach(function(x, i){ M.ball(x, 76, R - 3, 8, ['#4a78c2', '#d9302f', '#ffb02e', '#2f9a55'][i], 10, 7, 0, 1, 8, 1); M.box(x - 7, x + 7, 58, 66, R - 4, R - 2.8, ['#4a78c2', '#d9302f', '#ffb02e', '#2f9a55'][i]); });
+    [-1, 1].forEach(function(s){ M.box(-60, 60, 12, 16, s*198 - 9, s*198 + 9, '#b98a52'); M.box(-54, -48, 0, 12, s*198 - 7, s*198 + 7, '#7a5230'); M.box(48, 54, 0, 12, s*198 - 7, s*198 + 7, '#7a5230'); }); [[-196, -190, '#d9302f'], [-196, -166, '#4a78c2'], [196, -190, '#ffb02e']].forEach(function(b){ M.ball(b[0], 12, b[1], 12, b[2]); }); }
+  return models[key] = M.done();
+}
+var MM = new Float32Array(16);
+/* draw m with its x, y and z sides along X, Y and Z, starting from o */
+function turned(m, o, X, Y, Z){ MM[0] = X[0]; MM[1] = X[1]; MM[2] = X[2]; MM[3] = 0; MM[4] = Y[0]; MM[5] = Y[1]; MM[6] = Y[2]; MM[7] = 0; MM[8] = Z[0]; MM[9] = Z[1]; MM[10] = Z[2]; MM[11] = 0; MM[12] = o[0]; MM[13] = o[1]; MM[14] = o[2]; MM[15] = 1; gl.uniformMatrix4fv(U.uM, false, MM); put(m, 0, 0, 0); }
+function times(a, k){ return [a[0]*k, a[1]*k, a[2]*k]; }
+function gym(t, S){
+  if(!ok()) return false; show(true); try{
+    var k = LOW ? .8 : Math.min(DPR, 1.75), i, last_ = ''; if(can.width !== Math.round(VW*k) || can.height !== Math.round(VH*k)){ can.width = Math.round(VW*k); can.height = Math.round(VH*k); }
+    var fy = S.side ? .84 : S.frac, fx = S.side ? S.frac : 1, W_ = VW/VH; tanV = .36; tanH = tanV*W_; var d = clamp(Math.max((S.top + 22)/(2*tanV*fy), 88/(2*tanH*fx)), 90, 215), cp = Math.cos(S.pit), yaw = S.yaw - Math.PI/2; aim(S.c[0] - Math.cos(yaw)*cp*d, S.c[1] - Math.sin(yaw)*cp*d, S.top*.46 - Math.sin(S.pit)*d, yaw, S.pit);
+    var oy = S.side ? -.14 : 1 - S.frac, ox = S.side ? S.frac - 1 : 0; for(i=0; i<4; i++){ V[i*4] += ox*V[i*4 + 3]; V[i*4 + 1] += oy*V[i*4 + 3]; }      // the picture sits in the part of the glass the buttons leave free
+    inside(can.width, can.height, rgb('#e6dac4'), t); put(gymMesh('room'), 0, 0, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); colors(['#0b1830']); light(t, .3); S.blobs.forEach(function(b){ put(thing('blob'), b[0], b[2], .5, 0, clamp(20 - b[1]*.18, 11, 20)); }); if(S.bag) put(thing('blob'), 29, 0, .5, 0, 12); put(thing('blob'), -78, -92, .5, 0, 16); gl.depthMask(true); gl.disable(gl.BLEND); light(t);
+    if(S.coach) human({x:-78, y:-92, a:Math.atan2(92, 78), f:S.coach, h:0}); gl.uniform4f(U.uA, 0, 0, 0, 0);
+    if(S.bag){ var c = Math.cos(S.sw), q = Math.sin(S.sw); turned(gymMesh('bag'), [29 + q*50, 51 + (1 - c)*20, 0], [c, q, 0], [-q, c, 0], [0, 0, 1]); }
+    function tint(c){ if(c !== last_){ colors([c]); last_ = c; } }
+    S.parts.forEach(function(o){ var X, Y, Z, a, l; if(o.k === 'ball'){ tint(o.c); turned(gymMesh('ball'), o.p, [o.r, 0, 0], [0, o.r, 0], [0, 0, o.r]); }
+      else if(o.k === 'limb'){ tint(o.c); Y = [o.b[0] - o.a[0], o.b[1] - o.a[1], o.b[2] - o.a[2]]; X = cross(Y, Math.abs(Y[1]) > Math.abs(Y[0]) + Math.abs(Y[2]) ? [1, 0, 0] : [0, 1, 0]); norm(X); Z = cross(X, Y); norm(Z); turned(gymMesh('limb'), o.a, times(X, o.r), Y, times(Z, o.r)); }
+      else if(o.k === 'foot'){ tint(o.c); X = o.d; Y = [0, 1, 0]; if(Math.abs(X[1]) > .8) Y = [1, 0, 0]; Z = cross(X, Y); norm(Z); Y = cross(Z, X); turned(gymMesh('foot'), o.p, times(X, 4), times(Y, 4), times(Z, 4)); }
+      else if(o.k === 'torso'){ last_ = ''; colors([o.gi, o.belt, o.trim, '#ffffff', '#22262e', '#e8b896']); turned(gymMesh(o.kick ? 'shirt' : 'gi'), o.p, times(o.f, o.s), times(o.u, o.s), times(o.r, o.s)); }
+      else if(o.k === 'head'){ last_ = ''; l = o.look.kid ? 38 : 46; a = o.look.kid ? .8 : .84; Z = cross(o.f, o.u); norm(Z); colors([o.look.skin, o.look.hair, o.look.shirt, o.look.shirt, '#ffffff', '#ffffff']); turned(personMesh(o.look), [o.p[0] - o.u[0]*a*l, o.p[1] - o.u[1]*a*l, o.p[2] - o.u[2]*a*l], times(o.f, l), times(o.u, l), times(Z, l)); } });
+    gl.uniformMatrix4fv(U.uM, false, ONE); ctx.clearRect(0, 0, VW, VH); return true;
+  }catch(e){ console.error('3D gym', e); try{ gl.uniformMatrix4fv(U.uM, false, ONE); }catch(e2){} return false; }
+}
 function box3(x, y, w, h, z0, z1, c){ colors([c]); use(thing('cube')); gl.uniform4f(U.uT, x + w/2, z0, y + h/2, 1); /* stretched by scaling each side */ boxDraw(x, y, w, h, z0, z1, c); }
 function boxDraw(x, y, w, h, z0, z1, c){ var n = Math.max(1, Math.round(w/Math.max(1, h))), i, s; if(w >= h){ s = h; n = Math.max(1, Math.ceil(w/h)); for(i=0; i<n; i++) put(thing('cube'), x + s/2 + (n > 1 ? i*(w - s)/(n - 1) : (w - s)/2), y + h/2, z0, 0, s, (z1 - z0)/s); } else { s = w; n = Math.max(1, Math.ceil(h/w)); for(i=0; i<n; i++) put(thing('cube'), x + w/2, y + s/2 + (n > 1 ? i*(h - s)/(n - 1) : 0), z0, 0, s, (z1 - z0)/s); } }
 
@@ -474,5 +526,5 @@ function tap(px, py){
   if(d[1] >= -.01) return true; q = -cam.h/d[1]; X = clamp(cam.x + d[0]*q, 30, TOWN.w - 30); Y = clamp(cam.y + d[2]*q, 30, 1430); if(q > 1600) return true;
   if(D.placing || D.foot){ D.goal = {x:X, y:Y}; D.auto = null; } else if(City.roadAt(X, Y, 20)) driveTo(X, Y); else { D.goal = {x:X, y:Y}; D.auto = null; } return true;
 }
-window.Town3D = {ok:ok, show:show, draw:draw, tap:tap, walk:walk, room:room, roomAt:roomAt, roomPick:roomPick, pic:pic, reset:function(){ cam.set = 0; cur = null; }, proj:function(a, b, c){ return proj(a, b, c); }, _:function(){ return {world:world, errs:errs, dead:dead, slow:slow, cam:cam, models:models, gates:gates}; }, off:function(b){ dead = b; if(b) show(false); }};
+window.Town3D = {ok:ok, show:show, draw:draw, tap:tap, walk:walk, room:room, gym:gym, roomAt:roomAt, roomPick:roomPick, pic:pic, reset:function(){ cam.set = 0; cur = null; }, proj:function(a, b, c){ return proj(a, b, c); }, _:function(){ return {world:world, errs:errs, dead:dead, slow:slow, cam:cam, models:models, gates:gates}; }, off:function(b){ dead = b; if(b) show(false); }};
 })();

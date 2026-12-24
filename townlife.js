@@ -728,7 +728,7 @@ var CREW = [
 var PICKER = {name:'Mei', wage:6, rate:14};
 var LOOK = {theo:{skin:'#e9c39e', hair:'#6b4423', style:'short'}, nora:{skin:'#8d5a3b', hair:'#1a1a22', style:'curly'}, ben:{skin:'#f7dcc6', hair:'#f3d27a', style:'short', glasses:1}, lucy:{skin:'#f7dcc6', hair:'#b5532b', style:'pony'}, omar:{skin:'#c68a5e', hair:'#1a1a22', style:'short'}};
 var COSTS = [10, 30, 50, 80, 120];
-var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5};
+var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2};
 
 function biz(){
   var L = lf(); if(!L.biz) L.biz = {coins:20, lemons:10, price:2, stands:[], picker:0, cups:0, tree:12, last:Date.now(), led:{'in':0, lem:0, wage:0, stand:0}};

@@ -28,6 +28,7 @@ var PLACE = {
   icecream:'This is the ice cream shop. Sunny makes the ice cream here.',
   park:    'This is the park. There is a pond with ducks, some swings, and a big yellow slide.',
   cars:    'This is the car shop. Mr. Omar sells cars. You can try one first, then save up your lemonade coins.',
+  gym:     'This is the martial arts gym. You can learn jiu-jitsu, judo and kickboxing, and earn stripes for your belt.',
   gas:     'This is the gas station. When your car is low on gas, Mr. Gus helps you fill it up.'
 };
 var list = [];                                                  // every tag on the screen in this frame, far ones first
@@ -44,7 +45,7 @@ function draw(g, x, y, txt, key, col, size){
   g.restore();
 }
 function tap(px, py){
-  if(typeof scene === 'undefined' || scene !== 'drive' || !dv2 || overlay || dv2.placing || dv2.work !== undefined || (window.Garage && Garage.on)) return false;
+  if(typeof scene === 'undefined' || scene !== 'drive' || !dv2 || overlay || dv2.placing || dv2.work !== undefined || (window.Garage && Garage.on) || (window.Gym && Gym.on)) return false;
   for(var i=list.length - 1; i>=0; i--){ var t = list[i]; if(Math.abs(px - t.x) < t.w && Math.abs(py - t.y) < t.h){ try{ Audio_.blip(760); tell(t.key); }catch(e){ console.error('tag', e); } return true; } }
   return false;
 }

@@ -111,6 +111,11 @@ devices apart will block them. The card says so, and `bubbletown.ice` can hold a
 **Garages:** drive at a garage door and you are inside. Your car rolls to its place, then you walk around on foot
 (touch the floor). Linked players in the same garage see each other.
 
+**The gym:** `gym.js`. Two partners on a mat show real jiu-jitsu, judo and kickboxing moves step by step, from any side
+(drag to look around). A move is a list of steps in `MOVES`, and a step is a pose: where the hips, hands and feet are.
+Elbows and knees bend to fit. Learning a move or winning the name game earns a stripe, and four stripes lead to the next
+belt. `BELTS` holds the order; a school with belts of its own adds them there. No chokes or joint locks, on purpose.
+
 **Playing together:** in the Home dome, make a family code on one iPad and type it on the others.
 Each iPad picks a different player: Diver One, Diver Two, **Papa**, **Mama** (grown-ups have their own
 look and saves), or **A friend** (a visiting friend's iPad asks for the code on the title screen; several
