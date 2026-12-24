@@ -101,7 +101,7 @@ function road(x, y){ var best = null, bd = 1e12; ROADS.forEach(function(r){ var 
 function hop(role){
   var p = Net.peers[role], f = p && p.s; if(!f) return;
   if(!canGo()){ toast('Finish this first, then go to town'); return; }
-  town(function(){ if(!dv2 || f.sc !== 'drive' || f.x === null) return; var q = road(f.x, f.y); if(!q) return;
+  if(window.Train) Train.quit(); town(function(){ if(!dv2 || f.sc !== 'drive' || f.x === null) return; var q = road(f.x, f.y); if(!q) return;
     dv2.x = q[0]; dv2.y = q[1]; dv2.v = 0; dv2.auto = null; dv2.goal = null; dv2.park = null; dv2.door = 0; dv2.a = Math.atan2(f.y - q[1], f.x - q[0]); if(dv2.foot) dv2.foot.look = dv2.a;
     toast('✨ Here is ' + f.nm + '!'); Audio_.great(); }); }
 /* somebody asked us to come. If this girl is busy, wait for a good moment (up to two minutes) */
@@ -109,7 +109,7 @@ function got(role){ if(role && Net.peers[role]) ask = {role:role, t:Date.now()};
 function tick(){
   try{ draw();
     if(!ask || !P || !save) return; var p = Net.peers[ask.role], f = p && p.s; if(!f || Date.now() - ask.t > 120000){ ask = null; return; }
-    if(overlay || !canGo() || f.sc !== 'drive' || (dv2 && (dv2.placing || dv2.work !== undefined)) || (window.Garage && Garage.on) || (window.Gym && Gym.on) || (window.Plane && Plane.on) || (window.Pets && Pets.on) || (window.Disc && Disc.on) || (window.Cop && Cop.busy()) || (window.Times && Times.on)) { if(!ask.told){ ask.told = 1; toast('📣 ' + f.nm + ' wants to play in town!'); } return; }
+    if(overlay || !canGo() || f.sc !== 'drive' || (dv2 && (dv2.placing || dv2.work !== undefined)) || (window.Garage && Garage.on) || (window.Gym && Gym.on) || (window.Plane && Plane.on) || (window.Pets && Pets.on) || (window.Disc && Disc.on) || (window.Cop && Cop.busy()) || (window.Times && Times.on) || (window.Train && Train.on)) { if(!ask.told){ ask.told = 1; toast('📣 ' + f.nm + ' wants to play in town!'); } return; }
     var role = ask.role; ask = null; try{ sayEn(f.nm + ' wants to play in town! Do you want to go?'); }catch(e){}
     choose('Play together', '📣 ' + f.nm + ' wants to play in town!', 'Do you want to go?', {ic:'✨', label:'Yes, let’s go!', desc:'Go right to ' + f.nm, fn:function(){ hop(role); }}, {ic:'⏳', label:'Not now', desc:'Keep playing here', fn:function(){}});
   }catch(e){ console.error('link', e); }

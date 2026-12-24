@@ -42,6 +42,7 @@ var CAST = {
   'Vinnie':        {g:'m', v:['aaron', 'rishi', 'daniel'], p:1.08, r:1},
   'Officer Grace':{g:'w', v:['ava', 'samantha'], p:.9, r:.95},
   'Captain Zuri': {g:'w', v:['zoe', 'karen'], p:1.05, r:1},
+  'Mr. Whistler': {g:'m', v:['arthur', 'gordon', 'daniel'], p:.84, r:.93},
   'Beep':         {g:'m', v:['daniel', 'aaron'], p:1.7, r:1.08},
   'A net maker':  {g:'w', v:['moira', 'karen'], p:.9, r:.88},
   'A fisher':     {g:'m', v:['aaron', 'daniel'], p:.9, r:.92},

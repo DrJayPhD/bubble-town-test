@@ -31,12 +31,13 @@ function list(){
   add('home', '🏠', 'Home', 'Home', 515, 205, [570, 335], {home:1}); add('harbor', '⚓', 'The harbor', 'Harbor', 1920, 1372, [1900, 1370]);
   PLACES.forEach(function(p){ add(p.id, p.ic, p.name, SHORT[p.id] || p.name, p.x + p.w/2, p.y + p.h/2, p.stop); });
   if(window.House) TOWN_HOUSES.forEach(function(h){ if(!h.kid) return; var a = g.filter(function(s){ return s.id === h.kid; })[0]; add('h:' + h.kid, '🏡', House.title(h.kid), window.Tags ? Tags.who(h.kid) : 'House', h.x + h.w/2, h.y + h.h/2, h.stop, {gar:a && a.stop}); });
+  if(window.Train) Train.ST.forEach(function(q){ add('rail:' + q.id, '🚂', q.n, q.id === 'harbor' ? 'Pier train' : q.n.split(' ')[0], q.pin[0] + (q.id === 'harbor' ? 70 : 0), Math.min(q.pin[1], 1490), q.stop); });
   add('rosa', '🌹', FOLKS.rosa.name, 'Mrs. Rosa', 255, 315, FOLKS.rosa.stop); add('kims', '⚽', FOLKS.kims.name, 'The Kims', 335, 665, FOLKS.kims.stop); add('ivan', '🍵', FOLKS.ivan.name, 'Ivan', 1025, 315, FOLKS.ivan.stop);
   if(window.City){ var C = City.city(); Object.keys(C.lots).forEach(function(id){ var l = City.LOTS[id], k = City.KINDS[C.lots[id]], s = null; if(!l || !k) return; Object.keys(l.rd).forEach(function(r){ if(!s && C.roads[r]) s = l.rd[r]; }); if(!s) return; add('l:' + id, k.ic, k.n, k.n, l.x + l.w/2, l.y + (l.y === 325 ? 0 : l.h/2), C.lots[id] === 'pets' && window.Pets && Pets.stop() || s); }); }
   if(window.Deep){ var h = Deep.closest(); if(h) add('hole', '🕳️', 'Secret way to the sea', '', h.x, h.y, h.stop, {sm:1}); }
   return L;
 }
-function bounds(){ var x1 = 2430, i; ROADS.forEach(function(r){ x1 = Math.max(x1, r.x2 + 90); }); spots.forEach(function(s){ x1 = Math.max(x1, s.x + 120); }); return {x0:20, x1:x1, y0:-200, y1:1550}; }
+function bounds(){ var x1 = 2430, i; ROADS.forEach(function(r){ x1 = Math.max(x1, r.x2 + 90); }); spots.forEach(function(s){ if(s.id !== 'rail:meadow') x1 = Math.max(x1, s.x + 120); }); spots.forEach(function(s){ s.px = s.id === 'rail:meadow' ? Math.min(s.x, x1 - 85) : s.id === 'rail:sunset' ? -90 : s.x; }); return {x0:window.Train ? -170 : 20, x1:x1, y0:-200, y1:window.Train ? 1590 : 1550}; }
 /* the way there along the roads */
 function way(s){ return roadPath(dv2.x, dv2.y, s.stop[0], s.stop[1]); }
 function length(P){ var n = 0, i; for(i=1; i<P.length; i++) n += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return n; }
@@ -59,7 +60,7 @@ function close(){ sel = null; cancelAnimationFrame(raf); placeLeave(); }
 function fit(){
   var B = bounds(), W = Math.min(1140, innerWidth - 76), H = innerHeight - (innerHeight > innerWidth ? 330 : 236), k = Math.min(W/(B.x1 - B.x0), H/(B.y1 - B.y0)), box = $q('#mapBox'), cv_ = $q('#mapCv'), r = Math.min(2, window.devicePixelRatio || 1);
   V = {b:B, k:k, w:Math.round((B.x1 - B.x0)*k), h:Math.round((B.y1 - B.y0)*k), r:r}; box.style.width = V.w + 'px'; box.style.height = V.h + 'px'; cv_.width = V.w*r; cv_.height = V.h*r;
-  pins.forEach(function(p){ p.remove(); }); pins = spots.map(function(s){ var b = mk('button', 'pin' + (s.home || s.id.indexOf('h:') === 0 ? ' home' : '') + (s.sm || V.k < .22 ? ' sm' : '') + (sel === s ? ' on' : ''), s.ic); b.type = 'button'; b.setAttribute('aria-label', s.n); b.style.left = X(s.x) + 'px'; b.style.top = Y(s.y) + 'px'; b.onclick = function(){ tap(s); }; box.appendChild(b); return b; });
+  pins.forEach(function(p){ p.remove(); }); pins = spots.map(function(s){ var b = mk('button', 'pin' + (s.home || s.id.indexOf('h:') === 0 ? ' home' : '') + (s.sm || V.k < .22 ? ' sm' : '') + (sel === s ? ' on' : ''), s.ic); b.type = 'button'; b.setAttribute('aria-label', s.n); b.style.left = X(s.px) + 'px'; b.style.top = Y(s.y) + 'px'; b.onclick = function(){ tap(s); }; box.appendChild(b); return b; });
 }
 function X(x){ return (x - V.b.x0)*V.k; } function Y(y){ return (y - V.b.y0)*V.k; }
 function tap(s){ Audio_.blip(820); sel = s; s.way = way(s); pins.forEach(function(p, i){ p.classList.toggle('on', spots[i] === s); }); card(); sayEn(s.n + '. ' + info(s).say); }
@@ -81,18 +82,19 @@ function draw(t){
   TOWN_HOUSES.forEach(function(h){ block(h, h.c); }); PLACES.forEach(function(p){ if(p.id !== 'park') block(p, '#efe6d2'); }); Object.keys(C.lots).forEach(function(id){ if(City.LOTS[id] && City.KINDS[C.lots[id]]) block(City.LOTS[id], '#efe6d2'); });
   g.fillStyle = '#c9ccd0'; g.fillRect(X(1740), Y(1300), 360*k, 130*k);
   function line(P, w, c, dash){ g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); P.forEach(function(p, j){ g[j ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1])); }); g.stroke(); g.setLineDash([]); }
+  if(window.Train) Train.onMap(function(L){ L.push(L[0]); line(L, 5, '#6b5a48'); line(L, 3, '#ffffff', [5, 6]); }, function(x, y, c){ g.fillStyle = c; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X(x), Y(y), 7, 0, 7); g.fill(); g.stroke(); });
   var rw = Math.max(9, 58*k); ROADS.forEach(function(r){ line([[r.x1, r.y1], [r.x2, r.y2]], (r.name ? rw : rw*.6) + 3, '#8b8f96'); }); ROADS.forEach(function(r){ line([[r.x1, r.y1], [r.x2, r.y2]], r.name ? rw : rw*.6, '#ffffff'); });
   if(sel && sel.way){ line(sel.way, rw*.55, '#e8334a', [2, rw*.95]); }
   // the names of the roads, written along them
   g.fillStyle = '#4a5560'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + Math.round(Math.max(10, Math.min(14, rw*.78))) + 'px Nunito, sans-serif';
   ROADS.forEach(function(r){ if(!r.name) return; var hor = r.y1 === r.y2, len = (hor ? r.x2 - r.x1 : r.y2 - r.y1)*k; if(g.measureText(r.name).width > len*.8) return; g.save(); g.translate(X(hor ? r.x1 + (r.x2 - r.x1)*({'Coast Road':.54, 'Maple Lane':.52, 'Market Street':.7, 'Hill Road':.42}[r.name] || .5) : r.x1), Y(hor ? r.y1 : r.y1 + (r.y2 - r.y1)*(r.name === 'Main Street' ? .81 : .5))); if(!hor) g.rotate(-Math.PI/2); g.fillText(r.name, 0, 1); g.restore(); });
-  g.textBaseline = 'alphabetic'; g.font = '800 ' + (V.k > .3 ? 13 : 11) + 'px Nunito, sans-serif'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,255,255,.92)'; g.fillStyle = '#243c4c'; var ph = V.k < .22 ? 17 : 22; spots.forEach(function(s){ if(!s.s) return; var y = Y(s.y) + ph + (sel === s ? 18 : 13); g.strokeText(s.s, X(s.x), y); g.fillText(s.s, X(s.x), y); });
+  g.textBaseline = 'alphabetic'; g.font = '800 ' + (V.k > .3 ? 13 : 11) + 'px Nunito, sans-serif'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,255,255,.92)'; g.fillStyle = '#243c4c'; var ph = V.k < .22 ? 17 : 22; spots.forEach(function(s){ if(!s.s) return; var y = Y(s.y) + ph + (sel === s ? 18 : 13); g.strokeText(s.s, X(s.px), y); g.fillText(s.s, X(s.px), y); });
   // the compass and the scale, on the water side
   var cx = V.w - 40, cy = 42; g.fillStyle = 'rgba(255,255,255,.88)'; g.beginPath(); g.arc(cx, cy, 33, 0, 7); g.fill(); [['N', 0], ['E', 1], ['S', 2], ['W', 3]].forEach(function(q){ var a = q[1]*Math.PI/2, ux = Math.sin(a), uy = -Math.cos(a); g.fillStyle = q[1] ? '#7d8a94' : '#e8334a'; g.beginPath(); g.moveTo(cx + ux*17, cy + uy*17); g.lineTo(cx + uy*5, cy - ux*5); g.lineTo(cx - uy*5, cy + ux*5); g.fill(); g.font = '800 12px Nunito, sans-serif'; g.fillText(q[0], cx + ux*25, cy + uy*25 + 4); });
   g.strokeStyle = '#243c4c'; g.lineWidth = 3; var sx = 16, sy = V.h - 14, sw = BLOCK*k; g.beginPath(); g.moveTo(sx, sy - 6); g.lineTo(sx, sy); g.lineTo(sx + sw, sy); g.lineTo(sx + sw, sy - 6); g.stroke(); g.fillStyle = '#243c4c'; g.fillText('1 block', sx + sw/2, sy - 6);
   // the others who are in town, then you
   if(Net.st === 'on') peerList().forEach(function(p){ var f = p.s; if(f.sc !== 'drive' || f.fx === null || f.fx === undefined) return; var x = X(f.fx), y = Y(f.fy); g.fillStyle = '#7a4fd0'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.stroke(); g.lineWidth = 3.5; g.strokeText(f.nm, x, y - 13); g.fillText(f.nm, x, y - 13); });
-  var a = dv2.a, px = X(dv2.x), py = Y(dv2.y), pu = 1 + Math.sin(t*4)*.12; g.fillStyle = 'rgba(232,51,74,.22)'; g.beginPath(); g.arc(px, py, 21*pu, 0, 7); g.fill(); g.save(); g.translate(px, py); g.rotate(a); g.fillStyle = '#e8334a'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(15, 0); g.lineTo(-10, 10); g.lineTo(-5, 0); g.lineTo(-10, -10); g.closePath(); g.fill(); g.stroke(); g.restore();
+  var a = dv2.a, px = clamp(X(dv2.x), 16, V.w - 16), py = clamp(Y(dv2.y), 16, V.h - 16), pu = 1 + Math.sin(t*4)*.12; g.fillStyle = 'rgba(232,51,74,.22)'; g.beginPath(); g.arc(px, py, 21*pu, 0, 7); g.fill(); g.save(); g.translate(px, py); g.rotate(a); g.fillStyle = '#e8334a'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(15, 0); g.lineTo(-10, 10); g.lineTo(-5, 0); g.lineTo(-10, -10); g.closePath(); g.fill(); g.stroke(); g.restore();
 }
 addEventListener('resize', function(){ if(overlay === 'lMap' && dv2){ fit(); } });
 window.TownMap = {open:open, close:close, _:function(){ return {spots:spots, sel:sel, V:V, tap:tap, info:info, way:way, length:length}; }};

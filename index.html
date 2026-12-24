@@ -914,7 +914,7 @@ function pressA(){
   if(!overlay && scene === 'tunnel'){ tunnelDash(); return; }
   if(!overlay && scene === 'run'){ runJump(); return; }
   if(!overlay && scene === 'boat'){ boatJump(); return; }
-  if(!overlay && scene === 'drive'){ if(window.Times && Times.on) Times.jump(); else if(!(window.Life && Life.A())) honk(); return; }
+  if(!overlay && scene === 'drive'){ if(window.Times && Times.on) Times.jump(); else if(window.Train && Train.on) Train.whistle(); else if(!(window.Life && Life.A())) honk(); return; }
   if(overlay || scene !== 'ocean') return;
   Audio_.init();
   if(player.ride){ sharkTrick(); return; }
@@ -937,7 +937,7 @@ function pressB(){
   if(!overlay && scene === 'tunnel'){ tunnelBonk(); return; }
   if(!overlay && scene === 'run'){ runBonk(); return; }
   if(!overlay && scene === 'boat'){ boatHorn(); return; }
-  if(!overlay && scene === 'drive'){ if(window.Life && !(window.Times && Times.on)) Life.B(); return; }
+  if(!overlay && scene === 'drive'){ if(window.Life && !(window.Times && Times.on) && !(window.Train && Train.on)) Life.B(); return; }
   if(overlay || scene !== 'ocean') return;
   if(player.ride){ sharkHopOff(); return; }
   if(now() - player.bonkT < 0.55) return;
@@ -2829,7 +2829,7 @@ function myPlace(){
 }
 function myState(){
   const pl = myPlace(), me = playerDef(P);
-  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:(window.House && House.here()) || (window.Deep && Deep.asleep()) || null, dr:window.Deep && Deep.dreaming() ? 1 : 0, ps:window.Pets && Pets.on ? 1 : 0, rs:window.Disc && Disc.on ? Disc.here() : 0, po:window.Cop ? Cop.here() : 0, cp:window.Cop ? Cop.car() : 0, tm:window.Times ? Times.here() : 0, pt:window.Pets && save ? Pets.out() : 0, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
+  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:(window.House && House.here()) || (window.Deep && Deep.asleep()) || null, dr:window.Deep && Deep.dreaming() ? 1 : 0, ps:window.Pets && Pets.on ? 1 : 0, rs:window.Disc && Disc.on ? Disc.here() : 0, po:window.Cop ? Cop.here() : 0, cp:window.Cop ? Cop.car() : 0, tm:window.Times ? Times.here() : 0, tr:window.Train ? Train.here() : 0, pt:window.Pets && save ? Pets.out() : 0, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
     nm:diverName(me), nn:hasName(me) ? 1 : 0, id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
     su:save ? save.suit : 0, ha:save ? save.hair : 0, crew:bt && bt.crewOf ? bt.crewOf : '', talk:Net.holding || Net.open, face:player.face};
 }
@@ -3334,6 +3334,7 @@ const ROADS = [
   {x1:570, y1:320,  x2:570,  y2:440,  name:'', drive:1}, // our driveway
   {x1:766, y1:440,  x2:766,  y2:612,  name:'', drive:1}, // and the girls' own, in front of their garages
   {x1:1066,y1:440,  x2:1066, y2:612,  name:'', drive:1},
+  {x1:-240,y1:800,  x2:90,   y2:800,  name:''},              // over the tracks to the train station: see train.js
 ];
 const LOT = {x1:1740, y1:1300, x2:2100, y2:1430};        // harbour parking
 const GARAGE = {x1:520, y1:220, x2:620, y2:330};
@@ -3361,6 +3362,7 @@ function startDrive(from){
   if(window.Life) Life.enter();
 }
 function driveBar(){
+  if(window.Train && Train.on) return Train.bar();
   const bar = $('#boatBar'); bar.hidden = false;
   const D = dv2, want = [['places', '🗺️ Town map'], ['home', '🏠 Drive home'], ['harbor', '⚓ Harbor'], ['honk', '📯 Honk']];
   if(D.at && !D.park) want.unshift(D.at.k === 'talk' || D.at.k === 'folk' ? ['talk', '👋 Say hi'] : ['enter', D.at.k === 'garage' && !D.foot && !D.veh ? '🚗 Drive in' : '🚪 Go in']);
@@ -3374,6 +3376,7 @@ function driveBar(){
   if(window.City) City.bar(want, D);
   if(window.Park) Park.bar(want, D);
   if(window.Times) Times.bar(want, D);
+  if(window.Train) Train.chips(want, D);
   if(window.Cop) Cop.bar(want, D);
   const key = want.map(w=>w[1]).join() + (window.City ? City.toolKey() : '');
   if(bar.dataset.key === key) return;
@@ -3386,6 +3389,7 @@ function driveAction(id){
   const D = dv2; if(!D) return; Audio_.blip(700);
   if(window.Cop && Cop.act(id)) return;
   if(window.Times && Times.act(id)) return;
+  if(window.Train && Train.act(id)) return;
   if(window.Park && Park.act(id)) return;
   if(window.City && City.act(id)) return;
   if(window.Deep && Deep.act(id)) return;
@@ -3418,6 +3422,7 @@ function updateDrive(dt){
   if(window.Plane && Plane.on) return Plane.tick(dt);
   if(window.Times && Times.tick(dt)) return;           // in another time
   if(window.Cop && Cop.tick(dt)) return;               // inside the police station
+  if(window.Train && Train.tick(dt)) return;           // riding the train
   if(window.Life && Life.foot(dt)) return;             // out of the car: see townlife.js
   const D = dv2; if(!D) return;
   D.t += dt;
@@ -3447,8 +3452,8 @@ function updateDrive(dt){
   if(!cop && (want !== null || !wheel || D.goal || D.auto)) D.v = lerp(D.v, gas*maxV, Math.min(1, dt*(gas*maxV < D.v ? 4 : 1.6)));
   if(window.City && !cop){ if(!D.auto && !D.goal) City.grade(D, dt); else if(D.goal){ D.rum = 0; D.road = null; } }
   const nx = D.x + Math.cos(D.a)*D.v*dt, ny = D.y + Math.sin(D.a)*D.v*dt;
-  const hits = (x, y)=>x < 30 || x > TOWN.w - 30 || y < -30 || y > 1440 || SOLID().some(h=>x > h.x - 10 && x < h.x + h.w + 10 && y > h.y - 10 && y < h.y + h.h + 10);
-  if(!hits(nx, ny) || hits(D.x, D.y)){ D.x = clamp(nx, 30, TOWN.w - 30); D.y = clamp(ny, -30, 1440); }
+  const x0 = window.Train ? Train.x0 : 30, hits = (x, y)=>x < x0 || x > TOWN.w - 30 || y < -30 || y > 1440 || SOLID().some(h=>x > h.x - 10 && x < h.x + h.w + 10 && y > h.y - 10 && y < h.y + h.h + 10);
+  if(!hits(nx, ny) || hits(D.x, D.y)){ D.x = clamp(nx, x0, TOWN.w - 30); D.y = clamp(ny, -30, 1440); }
   else {                                                 // slide along the wall, and turn a little to face along it: nobody gets stuck
     if(Math.abs(D.v) > 130) Audio_.thud();
     const okX = !hits(nx, D.y), okY = !hits(D.x, ny);
@@ -3525,7 +3530,7 @@ function drawDrive(t){
     g.fillStyle = '#3f8f45'; g.beginPath(); g.arc(sx(tx), sy(ty), 30*z, 0, 7); g.fill(); g.fillStyle = '#5fb15a'; g.beginPath(); g.arc(sx(tx) - 8*z, sy(ty) - 8*z, 18*z, 0, 7); g.fill(); }
   drawTown(g, t, sx, sy, z);
   // the car, with you inside
-  if(!(window.Life && Life.drawMe(g, z, t))){
+  if(!(window.Train && Train.on) && !(window.Life && Life.drawMe(g, z, t))){
   if(!(window.Life && Life.myCar(g, z, t))) carTop(g, VW/2, VH/2, D.a, z*.8, window.Garage ? Garage.color() : SUITS[save.suit]);
   g.save(); g.translate(VW/2, VH/2); g.rotate(D.a); g.fillStyle = '#f7dcc6'; g.beginPath(); g.arc(-4*z, -5*z, 5*z, 0, 7); g.fill(); g.fillStyle = HAIRS[save.hair]; g.beginPath(); g.arc(-6*z, -5*z, 5*z, 0, 7); g.fill(); g.restore();
   }
@@ -3546,6 +3551,7 @@ function driveHud(g, t){
   drawTownHud(g, t);
   if(window.Cop) Cop.hud(g);
   if(window.Times) Times.hud(g, t);
+  if(window.Train) Train.hud(g, t);
 }
 cv.addEventListener('pointerdown', e=>{ if(scene !== 'drive' || !dv2 || overlay) return;
   if(window.Garage && Garage.on) return Garage.down(e);
@@ -3553,6 +3559,7 @@ cv.addEventListener('pointerdown', e=>{ if(scene !== 'drive' || !dv2 || overlay)
   if(window.Disc && Disc.on) return Disc.down(e);
   if(window.Times && Times.on) return Times.down(e);
   if(window.Cop && Cop.on) return Cop.down(e);
+  if(window.Train && Train.on) return;
   if(window.Gym && Gym.on) return Gym.down(e);
   if(window.Plane && Plane.on) return Plane.down(e);
   if(window.Tags && Tags.tap(e.clientX, e.clientY)) return;
@@ -3600,7 +3607,7 @@ const PLACES = [
   {id:'airport', name:'Airport',       ic:'✈️', x:1040, y:-140, w:230, h:115, roof:'#2f6f95', stop:[1200, 75], who:'amy'},
   {id:'gas',     name:'Gus’s Gas',     ic:'⛽', x:1330, y:1288, w:220, h:130, roof:'#e84a4a', stop:[1440, 1335], who:'gus', open:true},
 ];
-const SOLID = ()=>TOWN_HOUSES.concat(PLACES.filter(p=>!p.open), window.City ? City.solids() : [], window.Garage ? Garage.solids() : [], window.Park ? Park.solids() : [], window.Times ? Times.solids() : []);
+const SOLID = ()=>TOWN_HOUSES.concat(PLACES.filter(p=>!p.open), window.City ? City.solids() : [], window.Garage ? Garage.solids() : [], window.Park ? Park.solids() : [], window.Times ? Times.solids() : [], window.Train ? Train.solids() : []);
 /* the neighbors: how they look (drawFolk), where they stand, what they say */
 const FOLKS = {
   rosa:  {name:'Mrs. Rosa',    skin:'#f7dcc6', hair:'#d9d4cc', style:'bun',   shirt:'#e86a8f', glasses:1, at:[155, 340], stop:[155, 440],
@@ -3789,6 +3796,7 @@ function drawTown(g, t, sx, sy, z){
   if(window.Pets) Pets.flat(g, sx, sy, z, t);
   if(window.Art) Art.flat(g, sx, sy, z);
   if(window.Times) Times.flat(g, sx, sy, z, t);
+  if(window.Train) Train.flat(g, sx, sy, z, t);
   if(window.Cop) Cop.flat(g, sx, sy, z, t);
   // other family cars on the road
   if(Net.st === 'on') for(const pp of peerList()){ const f = pp.s; if(f.sc !== 'drive' || f.fx === null || f.ga) continue;
@@ -7146,6 +7154,7 @@ $('#chipBack').onclick = ()=>{
   else if(scene === 'boat') boatDive();
   else if(scene === 'drive' && window.Times && Times.on) Times.close();
   else if(scene === 'drive' && window.Cop && Cop.on) Cop.close();
+  else if(scene === 'drive' && window.Train && Train.on) Train.close();
   else if(scene === 'drive' && window.Garage && Garage.on) Garage.close();
   else if(scene === 'drive' && window.Pets && Pets.on) Pets.close();
   else if(scene === 'drive' && window.Disc && Disc.on) Disc.close();
@@ -8338,14 +8347,14 @@ requestAnimationFrame(frame);
 </script>
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
 <script src="help.js?v=1"></script>
-<script src="voices.js?v=4"></script>
+<script src="voices.js?v=5"></script>
 <script src="house.js?v=11"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
-<script src="tags.js?v=11"></script>
-<script src="link.js?v=9"></script>
+<script src="tags.js?v=12"></script>
+<script src="link.js?v=10"></script>
 <script src="city.js?v=11"></script>
 <script src="parking.js?v=3"></script>
-<script src="townlife.js?v=17"></script>
+<script src="townlife.js?v=18"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=11"></script>
 <script src="gym.js?v=3"></script>
@@ -8357,8 +8366,9 @@ requestAnimationFrame(frame);
 <script src="records.js?v=2"></script>
 <script src="police.js?v=1"></script>
 <script src="times.js?v=1"></script>
-<script src="map.js?v=3"></script>
-<script src="town3d.js?v=18"></script>
+<script src="train.js?v=1"></script>
+<script src="map.js?v=4"></script>
+<script src="town3d.js?v=19"></script>
 
 
 </body>

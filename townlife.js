@@ -385,7 +385,7 @@ function footTick(dt){
   if(want !== null) D.a = want;
   D.v = lerp(D.v, sp, Math.min(1, dt*(F.ride === 'bike' ? 4 : 10))); if(D.v < 4 && !sp) D.v = 0;      // a bicycle rolls a little
   if(D.v){
-    var nx = clamp(D.x + Math.cos(D.a)*D.v*dt, 20, TOWN.w - 20), ny = clamp(D.y + Math.sin(D.a)*D.v*dt, -30, 1490), hit = 0; footRules(D);
+    var RR = window.Train, nx = clamp(D.x + Math.cos(D.a)*D.v*dt, RR ? RR.x0 : 20, TOWN.w - 20), ny = clamp(D.y + Math.sin(D.a)*D.v*dt, -30, RR && (D.y > 1490 || RR.pier(nx, 1500)) ? 1677 : 1490), hit = 0; if(RR && (D.y > 1490 || ny > 1490)){ if(!RR.pier(nx, D.y) && D.y > 1490){ nx = D.x; hit++; } if(!RR.pier(nx, ny) && ny > 1490){ ny = D.y; hit++; } } footRules(D);
     if(!inSolid(nx, D.y, 5)) D.x = nx; else hit++; if(!inSolid(D.x, ny, 5)) D.y = ny; else hit++;
     if(hit && D.goal && (F.stuck = (F.stuck || 0) + dt) > .6){ D.goal = null; F.stuck = 0; }
     if(Math.abs(Math.cos(D.a)) > .2) F.dir = Math.cos(D.a) > 0 ? 1 : -1; F.back = Math.sin(D.a) < -.8;
@@ -1106,9 +1106,9 @@ function scene3(t){
   if(window.Park) Park.cars().forEach(function(c){ C.push(c); });
   if(!parade) cars.forEach(function(c){ var p = carPos(c); C.push({x:p[0], y:p[1], a:c.a, kind:c.kind === 'car' && xm && c.col === '#d9534f' ? 'tree' : c.kind, col:c.col, brake:c.brake, sig:c.sig || (c.pass > .5 ? 'l' : '')}); });
   else for(i=0; i<16; i++){ var px = 2330 - parade.t*48 + i*40; if(px < 1180 || px > 2330) continue; if(i % 5 === 2) C.push({x:px, y:800, a:Math.PI, kind:['ice', 'bus', 'fire'][Math.floor(i/5) % 3], col:'#fff'}); else man(px, 800 + (i % 2 ? 14 : -10), Math.abs(Math.sin(t*6 + i))*3, Math.PI, peds[i % peds.length], {ph:t + i, mv:1, wave:1}); }
-  var mine_ = D.foot ? D.foot.car : D; if(window.Cop) Cop.scene(man, C, t); if(window.Times) Times.scene(O, t); if(!(D.foot && !D.veh && window.Cop && Cop.mineGone())) C.push({x:mine_.x, y:mine_.y, a:mine_.a, kind:D.veh || (window.Garage ? Garage.kind() : 'car'), col:window.Garage ? Garage.color() : SUITS[save.suit], brake:!D.foot && D.brake, sig:D.foot ? '' : D.blink, me:!D.foot});
-  if(D.foot && D.work === undefined && v !== 'fp') man(D.x, D.y, D.foot.h, v === 'fp' ? D.foot.look : D.a, me(), {ph:D.foot.ph, mv:D.v > 10 && D.foot.ride !== 'scoot', ride:D.foot.ride, wave:D.foot.wave > D.t, me:1});
-  if(Net.st === 'on') peerList().forEach(function(pp){ var f = pp.s; if(f.sc !== 'drive' || f.fx === null || f.ga) return; if(f.wk) man(f.fx, f.fy, f.jh || 0, f.fh, look3(f), {ph:t, ride:f.rd || '', mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); else C.push({x:f.fx, y:f.fy, a:f.fh, kind:window.Garage && Garage.CARS[f.vk] ? f.vk : 'car', col:/^#[0-9a-f]{6}$/i.test(f.vc) ? f.vc : SUITS[f.su] || SUITS[0]}); }); if(window.Garage) C.push.apply(C, Garage.onShow());
+  var mine_ = D.foot ? D.foot.car : D; if(window.Cop) Cop.scene(man, C, t); if(window.Times) Times.scene(O, t); if(window.Train) Train.scene(man, t); if(!(D.foot && !D.veh && window.Cop && Cop.mineGone())) C.push({x:mine_.x, y:mine_.y, a:mine_.a, kind:D.veh || (window.Garage ? Garage.kind() : 'car'), col:window.Garage ? Garage.color() : SUITS[save.suit], brake:!D.foot && D.brake, sig:D.foot ? '' : D.blink, me:!D.foot});
+  if(D.foot && D.work === undefined && (window.Train && Train.on ? Train.view() !== 0 : v !== 'fp')) man(D.x, D.y, D.foot.h + (window.Train ? Train.up(D.x, D.y) : 0), v === 'fp' ? D.foot.look : D.a, me(), {ph:D.foot.ph, mv:D.v > 10 && D.foot.ride !== 'scoot', ride:D.foot.ride, wave:D.foot.wave > D.t, me:1});
+  if(Net.st === 'on') peerList().forEach(function(pp){ var f = pp.s; if(f.sc !== 'drive' || f.fx === null || f.ga || (window.Train && Train.friend(f))) return; if(f.wk) man(f.fx, f.fy, f.jh || 0, f.fh, look3(f), {ph:t, ride:f.rd || '', mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); else C.push({x:f.fx, y:f.fy, a:f.fh, kind:window.Garage && Garage.CARS[f.vk] ? f.vk : 'car', col:/^#[0-9a-f]{6}$/i.test(f.vc) ? f.vc : SUITS[f.su] || SUITS[0]}); }); if(window.Garage) C.push.apply(C, Garage.onShow());
   return {people:P, cars:C, things:O};
 }
 /* words, bubbles and little pictures on top of the 3D view. P turns a place into pixels, see says if a wall hides it */
@@ -1136,7 +1136,7 @@ function over3(g, t, P, see, cam, v){
   if(D.placing){ var m = spot() || {x:D.x, y:D.y}, all = biz().stands.concat([m]); all.forEach(function(s){ ring(s.x, s.y, REACH/2, share(s, all) < .97 ? '#ff5050' : '#ffd23f'); }); ic('🍋', m.x, m.y, 10, 40, 2000); }
   var fb = F && farBall(); if(fb){ var bp = P(fb.x, fb.y, 26); if(bp && bp.f < 1500) shadowText(g, 'Tap me!', bp.x, bp.y - 6, 16, '#ffffff'); }
   if(xm){ g.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(function(f, k){ var x = ((f[0]*VW + Math.sin(t*.8 + k)*18 - (cam.yawNow || 0)*VW*.8) % VW + VW) % VW, y = ((f[1]*VH + t*70*f[2]) % VH + VH) % VH; g.beginPath(); g.arc(x, y, 1 + f[2]*1.9, 0, 7); g.fill(); }); }
-  if(Net.st === 'on') peerList().forEach(function(pp){ var f = pp.s; if(f.sc !== 'drive' || f.fx === null) return; var p = P(f.fx, f.fy, 44); if(p) drawFriendTag(g, p.x, p.y, f); });
+  if(Net.st === 'on') peerList().forEach(function(pp){ var f = pp.s; if(f.sc !== 'drive' || f.fx === null) return; var tq = window.Train && Train.friend(f), p = tq ? P(tq.x, tq.y, tq.h + 34) : P(f.fx, f.fy, 44); if(p) drawFriendTag(g, p.x, p.y, f); });
   hudTown(g);
 }
 /* a finger on somebody or something in the 3D view */

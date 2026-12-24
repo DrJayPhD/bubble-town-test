@@ -48,7 +48,7 @@ function draw(g, x, y, txt, key, col, size){
   g.restore();
 }
 function tap(px, py){
-  if(typeof scene === 'undefined' || scene !== 'drive' || !dv2 || overlay || dv2.placing || dv2.work !== undefined || (window.Garage && Garage.on) || (window.Gym && Gym.on) || (window.Plane && Plane.on) || (window.Pets && Pets.on) || (window.Disc && Disc.on)) return false;
+  if(typeof scene === 'undefined' || scene !== 'drive' || !dv2 || overlay || dv2.placing || dv2.work !== undefined || (window.Garage && Garage.on) || (window.Gym && Gym.on) || (window.Plane && Plane.on) || (window.Pets && Pets.on) || (window.Disc && Disc.on) || (window.Train && Train.on)) return false;
   for(var i=list.length - 1; i>=0; i--){ var t = list[i]; if(Math.abs(px - t.x) < t.w && Math.abs(py - t.y) < t.h){ try{ Audio_.blip(760); tell(t.key); }catch(e){ console.error('tag', e); } return true; } }
   return false;
 }
@@ -63,6 +63,7 @@ function tell(key){
   if(k === 'house'){ h = TOWN_HOUSES.filter(function(o){ return o.kid === id; })[0]; q = visitors(id); return card('🏡', House.title(id), null, (id === P ? 'This is your house. You can build rooms, decorate, and play inside.' : 'This is where ' + kid(id) + ' lives. You can go in and visit.') + q, h.stop[0], h.stop[1], '🏡 Driving there', function(b){ plBtn(b, '🚪 Go in now', function(){ placeLeave(); House.open(id); }, 'ghost'); }); }
   if(k === 'garage'){ s = Garage.spots().filter(function(o){ return o.id === id; })[0]; return card('🔧', Garage.name(id), null, id === P ? 'This is your garage. Your cars are inside, and you can move things around.' : 'This is the garage where ' + kid(id) + ' keeps the cars. You can look inside.', s.stop[0], s.stop[1], '🔧 Driving there', function(b){ plBtn(b, '🚪 Go in now', function(){ placeLeave(); Garage.open(id); }, 'ghost'); }); }
   if(k === 'ours') return card('🏠', 'Our house', null, 'This is our house, with the backyard and the pool behind it.', 570, 445, '🏠 Heading home');
+  if(k === 'rail'){ s = Train.ST.filter(function(o){ return o.id === id; })[0]; return card('🚂', s.n, Train.MAN, 'This is ' + s.n + '. ' + s.say + ' The train goes all the way around our town.', s.stop[0], s.stop[1], '🚂 Driving to ' + s.n); }
   if(k === 'harbor') return card('⚓', 'The harbor', null, 'This is the harbor. Your boat is waiting by the pier. Park here to sail out to sea.', 1880, 1370, '⚓ Driving to the harbor');
   if(k === 'lemons') return card('🍋', 'The lemon greenhouse', null, 'Lemons grow in this greenhouse. Pick some for your lemonade stand.', 1690, 1140, '🍋 Driving to the lemons');
   if(k === 'edge') return City.planner();

@@ -314,6 +314,17 @@ driver, she walks up, says which rule was broken and asks one question about it.
 - Each activity pays 4 coins the first time and 1 after that; all three in one place pay 10 more.
 - A phone booth on Coast Road tells jokes. When a linked player is in another time, it takes you there.
 
+## The train (test version)
+
+`train.js`. A loop outside the whole town, with a farm, a tunnel and a bridge over the sea. Two trains, Rosie and Blueberry,
+run from the clock (`Date.now()`), so linked iPads agree without sending anything but the seat (`tr` in `myState`).
+- Three stations: Sunset (west, over the crossing on Station Road), Meadow (east) and Harbor (end of the pier).
+- Tickets cost 1, 2 or 3 coins. With too few coins she rides free as Mr. Whistler's helper.
+- The crossing closes about 6 seconds ahead. Cars cannot pass a closed gate, and anyone on the tracks is moved off.
+- Three views: from the seat, beside the train, and from above. Questions on the way: count the cows, what makes steam,
+  which way is north. All three stations pay 10 coins once. Saved in `save.town.life.rail`.
+- `Train._()` has test helpers: `jump(seconds)` and `board(station, to)`. They only move the clock on that iPad.
+
 ## Town map (test version)
 
 `map.js` replaces the long list behind Places. Every place has a picture on a drawn map with road names, a
