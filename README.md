@@ -401,3 +401,13 @@ In December, January and February the swimming pool is an ice rink. Go to the po
 ## Two volumes
 
 Menu, **Sounds** (also on the first page): Background sounds and Game sounds, each Off, Quiet or Normal, saved on that iPad (`bubbletown.sound`). Everything goes through `Audio_.bus('bg')` or `Audio_.bus('game')`; wrap a call in `Audio_.behind(fn)` to make it a background sound.
+
+## The raceway (`race.js`)
+
+North end of Sunset Lane, or **Raceway** in the town menu. Two tracks, and no tickets: the speedway (steep corners, three laps) and the off-road trail (hills, jumps, mud, water, two laps). The gas is automatic; steer with the stick, pull it down to brake, tap TURBO.
+
+- Games: a race against neighbors, a speed test, a star hunt, and number signs (drive through the right answer).
+- **Steering help** is a lot, a little or none. The younger mode starts with a lot: the car follows the track by itself.
+- **Make it faster** spends coins on the engine, the tires and the shape, and says why each one helps.
+- Linked friends see each other. When one taps Race, the other gets a **Race with** button.
+- Data: `save.town.life.race`. Shared state: `rk`. The track is a ring of points (`ring`), so a new track needs only a list of points and a mesh.
