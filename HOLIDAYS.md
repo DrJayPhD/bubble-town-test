@@ -45,7 +45,8 @@ Only one holiday decorates the town at a time. Small days inside a longer season
 | Jun 28 to Jul 5 | Independence Day (Jul 4) | Big | Red, white and blue, picnic tables | Parade, and the fireworks show again | 1776 |
 | Sep 3 to 6 | Labor Day (Sep 6) | Small | Thank-you signs at every shop | Try three jobs in town | Who keeps a town running |
 | Sep 12 | Grandparents Day | Small | Rocking chairs, photo frames | Visit Ivan and Rosa | Asking about old times |
-| Oct 1 to 31 | Harvest Festival (Oct 31) | Big | Pumpkins, hay, corn, warm lights | Hay ride, corn maze, pumpkin weighing | Thanking God for food |
+| Oct 1 to 30 | Harvest Festival (Oct 30) | Big | Pumpkins, hay, corn, warm lights | Hay ride, corn maze, pumpkin weighing | Thanking God for food |
+| Oct 25 to 31 | Halloween (Oct 31) | Big | Smiling pumpkins, orange lights, candy bowls by the doors. Friendly, nothing scary | Pick a costume, carve a pumpkin, trick-or-treat at the neighbors' doors | The evening before All Saints' Day; sharing and saying thank you |
 | Nov 9 to 11 | Veterans Day (Nov 11) | Small | Flags and a thank-you wall | Write a thank-you note | Who veterans are |
 | Nov 12 to 27 | Thanksgiving (Nov 25) | Big | Turkeys, leaves, a long table in the park | Cook and share a dinner; food drive | Counting blessings |
 | Nov 28 to Dec 24 | Advent (starts Nov 28) | Medium | A wreath with four candles at the church | One candle a week, a door each day | Waiting for Jesus |
@@ -63,12 +64,11 @@ Only one holiday decorates the town at a time. Small days inside a longer season
 2. Lent, St. Patrick's Day, Palm Sunday, Good Friday and Easter: ready by February 10.
 3. Earth Day, Easter in Russia and Mother's Day: ready by April 19.
 4. Memorial Day through Independence Day: ready by May 28.
-5. Labor Day, Harvest Festival and Thanksgiving: ready by September 3.
+5. Labor Day, Harvest Festival, Halloween and Thanksgiving: ready by September 3.
 6. Advent and St. Nicholas Day: ready by November 28.
 
-## Questions for the family
+## Question for the family
 
-- October 31 is a Harvest Festival here, with no Halloween. Is that right?
 - Is there a day at church or at home that is missing?
 
 Dates come from `CAL` in `holiday.js`, which works them out for any year. To see the town on another day, add `?day=0107` (month and day) to the address.
