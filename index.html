@@ -3690,7 +3690,7 @@ function driveTo(x, y, label){
   const D = dv2; if(!D) return;
   D.slide = D.aim = null; const lot = window.Park && Park.route(D, x, y);           // the way there uses a parking lot
   if(lot && !lot.length){ D.auto = D.goal = null; toast('🅿️ You are parked here already!'); return; }
-  D.auto = lot || roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null; if(window.City && !lot) D.auto = City.lanePath(D.auto, !!D.foot);
+  D.auto = lot || roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null; if(window.City && !lot) D.auto = City.lanePath(D.auto, D.foot ? D.foot.ride === 'bike' ? 2 : 1 : 0);
   if(D.auto.length > 1 && Math.hypot(D.auto[0][0] - D.x, D.auto[0][1] - D.y) < 30) D.ai = 1;
   if(label) toast(D.foot ? label.replace('Driving', 'Walking') : label);
 }
@@ -8411,9 +8411,9 @@ requestAnimationFrame(frame);
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
 <script src="tags.js?v=12"></script>
 <script src="link.js?v=10"></script>
-<script src="city.js?v=12"></script>
+<script src="city.js?v=13"></script>
 <script src="parking.js?v=3"></script>
-<script src="townlife.js?v=18"></script>
+<script src="townlife.js?v=19"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=11"></script>
 <script src="gym.js?v=3"></script>
@@ -8427,7 +8427,7 @@ requestAnimationFrame(frame);
 <script src="times.js?v=1"></script>
 <script src="train.js?v=1"></script>
 <script src="map.js?v=4"></script>
-<script src="town3d.js?v=19"></script>
+<script src="town3d.js?v=20"></script>
 
 
 </body>
