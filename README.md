@@ -402,6 +402,16 @@ In December, January and February the swimming pool is an ice rink. Go to the po
 
 Menu, **Sounds** (also on the first page): Background sounds and Game sounds, each Off, Quiet or Normal, saved on that iPad (`bubbletown.sound`). Everything goes through `Audio_.bus('bg')` or `Audio_.bus('game')`; wrap a call in `Audio_.behind(fn)` to make it a background sound.
 
+## The highway (`highway.js`)
+
+**Loop 1** goes around the whole town, always clockwise, so every exit is on the right. Get on at a green **HIGHWAY** sign (four in town), from the map, or from **Highway** in the menu. The gas is automatic and stays under the limit. The stick changes lanes, down brakes, PASS goes a little faster. The car keeps its distance and will not move over onto somebody, so nobody crashes.
+
+- Exits: 1 Raceway, 2 Airport, 3 School, 4 Ocean Drive, 5 Gym. Miss one and go around again.
+- Exit 4 climbs a round ramp over the highway to **Ocean Drive**, a slow coast road with five things to photograph (8 coins for all five).
+- Games: find the exit, a highway lesson (merge, pass on the left, go back right, exit), count the buses.
+- Linked friends see each other. Shared state: `hw`. Data: `save.town.life.hwy`.
+- Roads are lists of points (`roads`); a car is a road, a distance along it, and a sideways offset. A new exit is one line in `EX`.
+
 ## The raceway (`race.js`)
 
 North end of Sunset Lane, or **Raceway** in the town menu. Two tracks, and no tickets: the speedway (steep corners, three laps) and the off-road trail (hills, jumps, mud, water, two laps). The gas is automatic; steer with the stick, pull it down to brake, tap TURBO.
