@@ -324,16 +324,30 @@ Teaching comes before punishment:
 
 ## The Comet and other times (test version)
 
-`times.js`, drawn by `era` in `town3d.js`. The Comet is a silver car of our own design, 120 coins at Mr. Omar's shop. Tap
-"Set the time", pick a place, and drive 30 miles per hour (25 on easy). Coast Road allows 30, so nobody has to speed.
-- Dinosaurs, 67 million years ago: bring back eggs, feed a Triceratops, tiptoe past a sleeping T. rex.
-- Florida 600 years ago, with the Calusa people: shells for a net, sharing fish fairly, a canoe ride. Facts are from the
+`times.js` (trips, people, jobs), `timeland.js` (the valley, the cave, more in old Florida) and `timeroad.js` (racing home, flying),
+drawn by `era` in `town3d.js`. The Comet is a silver car of our own design, 120 coins at Mr. Omar's shop. Tap "Set the time",
+pick a place, and drive fast enough. You come back to the spot you left. Speeds in miles per hour, easy mode in parentheses:
+
+| Where | Speed |
+|---|---|
+| Coast Road | 30 (25), the limit there is 30, so nobody has to speed |
+| Highway, main road | 50 (45) |
+| Big Oval | 120 (100) |
+| Dirt track | 35 (30) |
+
+- Dinosaurs, 67 million years ago: bring back eggs, feed a Triceratops, tiptoe past a sleeping T. rex. Over the river is the valley of
+  Stomper, a T. rex who is awake. Hide in ferns, a hollow log or the cave. If he finds you, he sniffs and sneezes, and you fly to the
+  cave. Nobody gets hurt. In the cave: singing crystals (a memory game) and a wall to paint. The paintings stay (`life.time.wall`).
+- Florida 600 years ago, with the Calusa people: shells for a net, sharing fish fairly, a canoe ride, paddling to four nets, pulling a net
+  at the right number, and finding the animal in a piece of wood. Facts are from the
   [Florida Museum](https://www.floridamuseum.ufl.edu/earth-systems/blog/tell-me-about-the-calusa-tribe/) and the
   [National Park Service](https://www.nps.gov/bicy/learn/historyculture/native-people.htm). Before leaving, the game says
-  that the Seminole and Miccosukee people live in Florida today. Keep that, and keep the clothes plain.
-- The far future, "one that we imagined": batteries for a robot, writing a small program, planets from a star deck.
-- Each activity pays 4 coins the first time and 1 after that; all three in one place pay 10 more.
-- A phone booth on Coast Road tells jokes. When a linked player is in another time, it takes you there.
+  that the Seminole and Miccosukee people live in Florida today. Keep that, and keep the clothes plain. No masks, no invented words.
+- The far future, "one that we imagined": the Comet flies through eight rings, then lands for batteries for a robot, writing a small
+  program, and planets from a star deck. "Fly the Comet" takes off again.
+- Race home: a road beside a running T. rex, or a beach with dolphins, while a counter runs up to today. Hands off still gets you home.
+- Each activity pays 4 coins the first time and 1 after that; all of them in one place pay 10 more.
+- A phone booth on Coast Road tells jokes. When a linked player is in another time, it takes you there (no car, so no race and no flying).
 
 ## The playground (test version)
 
