@@ -444,3 +444,24 @@ The holiday shop is on Market Street. Children buy decorations with coins and pu
 - On December 31 and January 1 the town counts down at its own midnight, with fireworks. The **Fireworks** button starts the show at any time on those days.
 - To see another day, add `?day=1231` (month and day) to the address.
 - Data: `save.town.life.holi`. Shared state: `hd` (yard) and `fw` (the show).
+
+## Lantern Reef, the underwater town (`reef.js`)
+
+The **Sea elevator** by the harbor goes down to it, and so does a pipe near the domes in the sea. The menu has it as **Lantern Reef**.
+
+- Three buildings: a hotel with a window full of fish, the Kelp Kitchen, and a computer house cooled with cold sea water. The warm water heats the hotel pool.
+- Nine jobs: room numbers, find the animal, serve the guests and add up the bill, dinner, run the cooling pump, teach a small computer to tell two kinds of fish apart, pick kelp, clean up litter, and deliver parcels by submarine. All nine give a bonus.
+- Teaching the computer is real: it averages the examples it was given. Wrong examples make it guess wrong, and it asks for a check.
+- Mayor Opal sells bigger buildings. Each one earns coins every day.
+- Lie down in the hotel bed to make it night.
+- Data: `save.town.life.reef`. Shared state: `rf`.
+
+## The clear spring and the gold (`reef.js`, `timeland.js`)
+
+"Long ago in Florida" has a clear spring to swim in. The manatees are told as they are. The two mermaids are a fairy tale, and the game says so; they are kept apart from the Calusa people on the beach.
+
+The mermaids have a chest of gold. Bury it at one of three red X marks on the beach (left, middle or right), go home, and dig under the backyard: it is on the same side, deep down. Data: `save.town.life.time.gold` (`st` 1 carrying, 2 buried, 3 found).
+
+## Hair and shapes (`looks.js`)
+
+`FOR` lists the hair styles for girls, boys, men and women. Boys and men have short styles, and men have a flat top. A saved style that is not on the list becomes short hair.
