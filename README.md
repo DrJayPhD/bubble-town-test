@@ -335,6 +335,13 @@ Teaching comes before punishment:
 - Each activity pays 4 coins the first time and 1 after that; all three in one place pay 10 more.
 - A phone booth on Coast Road tells jokes. When a linked player is in another time, it takes you there.
 
+## The playground (test version)
+
+`play.js`. In the park: a slide, three swings, a seesaw, a merry-go-round, and ducks to feed (then count them). Swings go higher when
+you pump at the right moment, and jumps are measured in feet. The seesaw counts by ones (easy) or by 2, 3, 5 or 10. Town children play
+there in the daytime, and a sister on the other iPad can share the seesaw, swings and merry-go-round. At the end of index.html a small
+check loads the page again (twice at most) if a file got lost on slow Wi-Fi.
+
 ## The train (test version)
 
 `train.js`. A loop outside the whole town, with a farm, a tunnel and a bridge over the sea. Two trains, Rosie and Blueberry,
