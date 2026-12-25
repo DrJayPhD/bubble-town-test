@@ -294,11 +294,17 @@ at the doors, no Russian in the shops, school or missions).
 
 `police.js`. Driving through a red light or a stop sign, a bump, or long speeding brings Officer Grace. Her car stops the
 driver, she walks up, says which rule was broken and asks one question about it.
-- Advanced: a warning, then tickets of 5 and 10 coins, then the car goes to the police station. The driver sits in a cell
-  for 30 seconds and answers four questions. The car costs 20 coins to get back.
-- Easy: two warnings, then 2 and 3 coins, then 15 seconds, three questions and 6 coins. Bumps and speeding do not count.
+Teaching comes before punishment:
+- A card at the bottom shows the next light or stop sign early, says what to do and counts down to green. While the helper
+  is on (always on easy, else until the practice drive is passed, and whenever there are marks) the car slows down by
+  itself for red lights, people and speed signs. She still has to stop it herself.
+- Order: 2 friendly reminders (3 on easy), a stop with "Light school" (`school()`), a practice drive of 4 good things,
+  tickets of 3 and 5 coins (2 and 3 on easy), then the station: 20 seconds (15) and 10 coins (6). After the station she
+  practices again.
+- What the light said at the white line is what counts, so entering on yellow is fine. So is turning right on red after a
+  full stop with the signal on. Easy: bumps and speeding do not count.
 - Nobody gets stuck: with too few coins she washes the police car instead. A borrowed car is never taken away.
-- Good driving removes marks (10 good moves, 6 on easy), and so does "Practice the rules" at the station.
+- Good driving removes marks (one for every 5 good moves), and so does "Practice the rules" at the station.
 - Leaving the game does not cancel a ticket. Saved in `save.town.life.cop`.
 
 ## The Comet and other times (test version)
