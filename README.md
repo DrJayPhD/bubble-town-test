@@ -358,6 +358,20 @@ Pearls, bricks and kindness show for a few seconds when they change.
 - The parade is almost three minutes: both ways on Market Street, with a wait at the start so everybody can come. `pd` in `myState`
   is its clock, so linked iPads see the same one. Watching pays candy coins. It can also be started from Missions for 10 coins.
 
+## Sounds all over town (test version)
+
+`amb.js`. Looks at the town ten times a second and sets the volume of a few sounds that go on: your engine, the closest car, a train
+going by, wind (sleigh, bicycle, plane), waves, the boat. Footsteps, rustling trees, friends talking, birds and door bells happen now
+and then. The carolers are a four voice choir and the parade has a band (`SONG` in amb.js: note, beats, chord; all old public tunes).
+Everything gets quieter while somebody speaks. "Sounds are on / off" is in the town menu and stays saved on that iPad.
+There is no background song.
+
+## A front desk in every building (test version)
+
+`desks.js`. Each building you can put on a lot has somebody at a front desk and two things to do (`W` in desks.js). `Desk.open(kind)`.
+The first win of the day pays 4 coins, later ones 1. The garden bed grows one step each day it gets water and never dies.
+A new kind in `KINDS` (city.js) needs an entry in `W`, or it only shows its text card. Pet shop has its own file.
+
 ## The train (test version)
 
 `train.js`. A loop outside the whole town, with a farm, a tunnel and a bridge over the sea. Two trains, Rosie and Blueberry,
