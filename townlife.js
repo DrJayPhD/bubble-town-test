@@ -281,7 +281,7 @@ function trafficTick(c, dt, D){
     for(i=0; i<cars.length; i++) if(cars[i] !== c){ var o = carPos(cars[i]); if(ahead(pos, c.a, o[0], o[1], len + 10, 18)){ stop = stop || 3; if(cars[i].hold) c.hold = 1; break; } }
   } else { c.pass -= dt; if(D.foot && ahead(pos, c.a, D.x, D.y, len, 20)) stop = 1; }
   if(stop){ want = 0; if(!c.hold) c.wait += dt;
-    if(c.wait > 2.6 && stop > 1){ c.pass = 2.4; c.wait = 0; if(stop === 2 && seen(c.x, c.y, 0)){ Audio_.tone(440, .16, 'square', .025); Audio_.tone(440, .16, 'square', .025, .22); } } }
+    if(c.wait > 2.6 && stop > 1){ c.pass = 2.4; c.wait = 0; if(stop === 2 && seen(c.x, c.y, 0)){ Snd.horn([415, 523], .14, .03); Snd.horn([415, 523], .16, .03, .26); } } }
   else c.wait = 0;
   c.shift += ((c.pass > .5 ? 40 : 0) - c.shift)*Math.min(1, dt*3);        // pull out around whatever is stopped there
   c.v += (want - c.v)*Math.min(1, dt*(want < c.v ? 7 : 1.6));
@@ -378,7 +378,7 @@ function getIn(){ var D = dv2, c = D.foot.car; D.x = c.x; D.y = c.y; D.a = c.a; 
 function callCar(){
   var D = dv2, c = D.foot.car, best = null, bd = 1e9;
   ROADS.forEach(function(r){ var px = clamp(D.x, Math.min(r.x1, r.x2), Math.max(r.x1, r.x2)), py = clamp(D.y, Math.min(r.y1, r.y2), Math.max(r.y1, r.y2)), d = dist(D.x, D.y, px, py); if(r.name && d < bd){ bd = d; best = [px, py, r]; } });
-  c.a = best[2].y1 === best[2].y2 ? 0 : Math.PI/2; c.x = best[0] + (c.a ? -City.lane(best[2], 1) : 0); c.y = best[1] + (c.a ? 0 : City.lane(best[2], 1)); puff(c.x, c.y, 16, '#fff'); Audio_.tone(392, .15, 'square', .05); Audio_.tone(523, .2, 'square', .05, .18); toast('🚗 Beep beep! Here I am');
+  c.a = best[2].y1 === best[2].y2 ? 0 : Math.PI/2; c.x = best[0] + (c.a ? -City.lane(best[2], 1) : 0); c.y = best[1] + (c.a ? 0 : City.lane(best[2], 1)); puff(c.x, c.y, 16, '#fff'); Garage.honk(1); toast('🚗 Beep beep! Here I am');
 }
 function footTick(dt){
   var D = dv2, F = D && D.foot; if(!F) return false;
@@ -414,7 +414,7 @@ function jump(){
   Audio_.sweep(260 + F.j*110, 520 + F.j*200, .16, 'sine', .1); if(F.j === 3){ toast('TRIPLE JUMP!'); puff(D.x, D.y, 18, PARTY, F.h); Audio_.sparkle(); }
 }
 function bell(){
-  Audio_.tone(1568, .25, 'sine', .09); Audio_.tone(1568, .3, 'sine', .09, .16);
+  Snd.bell(2100, .05, .7); Snd.bell(2100, .05, .9, .17);
   peds.forEach(function(p){ if(!p.home && !p.hide && p.st === 'walk' && dist(p.x, p.y, dv2.x, dv2.y) < 150){ p.wave = 1.6; say(p, pick(['Hi!', 'Nice bike!', 'Ring ring!']), 1.6); } });
 }
 function throwIt(){
@@ -589,7 +589,7 @@ function jobsMenu(){
     m('school', '🚦', 'Driving school', 'Learn the rules of the road', schoolJob); m('bus', '🚌', 'Bus driver', 'Drive the bus and count', busJob); m('cones', '🍦', 'Ice cream truck', 'Sell cones, count money', coneJob);
     m('fire', '🚒', 'Save the cat', 'Drive the fire truck', fireJob); m('paper', '🚲', 'Paper route', 'Ride and find numbers', paperJob);
     m('detective', '🔍', 'Cookie mystery', 'Find the clues', detectiveJob); if(!Help.off()) m('hunt', '🔤', 'Russian words', 'Read and find the place', huntJob);
-    add('🏗️', 'Build the city', 'Roads, homes, a stadium', City.planner); add('🍕', 'Pizza delivery', '10 pearls and 9 coins', pizza); if(santaTime()) add('🎁', 'Help Santa', '15 pearls', helpSanta);
+    add('🏗️', 'Build the city', 'Roads, homes, a stadium', City.planner); add('🍕', 'Pizza delivery', '10 pearls and 9 coins', pizza); if(santaTime()) add('🎁', 'Help Santa', '15 pearls', helpSanta); if(santaTime() && window.Sleigh) add('🛷', 'Ride with Santa', 'Fly in the sleigh', Sleigh.open);
     b.appendChild(el('p', 'eyebrow', 'Just for fun: what do you want to drive?')); var g2 = el('div', 'grid3'); b.appendChild(g2);
     [['', '🚗', 'My car'], ['bus', '🚌', 'Bus'], ['fire', '🚒', 'Fire truck'], ['ice', '🍦', 'Ice cream truck']].forEach(function(v){ var c = el('div', 'tile' + ((dv2.veh || '') === v[0] ? ' sel' : '')); big(c, v[1]); c.appendChild(document.createTextNode(v[2])); c.onclick = function(){ placeLeave(); drive(v[0]); }; g2.appendChild(c); });
     b.appendChild(el('p', 'note', 'People with a ❗ need help too. Walk up to them and say hi. The neighbors on Maple Lane have more favors once you know them.'));
@@ -968,11 +968,13 @@ function bar(want, D){
     want.push(dist(D.x, D.y, F.car.x, F.car.y) < 75 ? ['getin', '🚗 Get in'] : ['call', '🚗 Call the car'], F.ride ? ['walk', '👟 Walk'] : ['bike', '🚲 Bicycle']);
     if(!F.ride) want.push(['scoot', '🛴 Scooter']);
   } else if(Math.abs(D.v) < 60) want.push(['out', '🚶 Get out']);
+  if(santaTime() && window.Sleigh && !job && !D.veh && Math.abs(D.v) < 60) want.unshift(['sleigh', '🎅 Ride with Santa']);
   if(job && job.steps[job.i].q && job.skip) want.unshift(['quiz', '❓ ' + job.n]);
   want.push(['jobs', '⭐ Missions'], window.Art ? ['shops', '💰 My shops ' + biz().coins] : ['biz', '🍋 Lemonade ' + biz().coins + ' 💰'], ['mem', '📔 Memories']);
 }
 function act(id){
   var D = dv2, i;
+  if(id === 'sleigh') return Sleigh.open();
   if(id === 'ball') callBall(); else if(id === 'out') getOut(); else if(id === 'getin') getIn(); else if(id === 'call') callCar();
   else if(id === 'bike' || id === 'scoot' || id === 'walk') mount(id === 'walk' ? '' : id);
   else if(id === 'quiz'){ if(job && job.steps[job.i].q) openQ(); }
@@ -1057,7 +1059,7 @@ function draw(g, t, sx, sy, z){
   if(D.placing) drawPlacing(g, sx, sy, z, t);
 }
 function myCar(g, z, t){ var D = dv2; if(!D.veh) return false; drawCar(g, VW/2, VH/2, {kind:D.veh, a:D.a}, z, t); return true; }
-function horn(){ var D = dv2; if(!D.veh && !D.foot && window.Garage){ Garage.honk(); return true; } if(D.veh === 'fire'){ Audio_.sweep(500, 800, .4, 'sine', .06); Audio_.sweep(800, 500, .4, 'sine', .06, .42); return true; } if(D.veh === 'ice'){ tune(TWINK.slice(0, 7), .06); return true; } return false; }
+function horn(){ var D = dv2; if(!D.veh && !D.foot && window.Garage){ Garage.honk(); return true; } if(D.veh === 'fire'){ Snd.siren(.06, 2.4); return true; } if(D.veh === 'bus'){ Snd.horn([233, 294, 349], .7, .12, 0, 1); return true; } if(D.veh === 'ice'){ tune(TWINK.slice(0, 7), .06); return true; } return false; }
 function drawMe(g, z, t){
   var D = dv2, F = D.foot; if(!F) return false;
   if(D.work !== undefined) return true;                        // drawn behind her stand
@@ -1087,6 +1089,7 @@ function arrow(g, x, y, ic, col, t){
 
 /* ---------------- the same town for the 3D view: who and what is where ---------------- */
 var SANTA = {skin:'#f7dcc6', hair:'#ffffff', style:'short', shirt:'#d9302f', beard:'#ffffff', santaHat:1, scarf:'#ffffff', pants:'#d9302f'};
+function gave(i){ if(santa) santa.gifts[i] = 1; }
 function roofH(h){ return h.ours ? 74 : h.kid ? 66 : 70; }
 function santaAt(){          // how high he is above the ground: over the roofs, then down onto one
   var S = santa, h = TOWN_HOUSES[S.st === 'fly' ? S.to || 0 : S.last]; return S.st === 'fly' ? roofH(h) + S.h*1.15 : roofH(h);
@@ -1182,7 +1185,7 @@ var errs = 0;
 function safe(fn, back){ return function(){ if(errs > 20) return back; try{ var r = fn.apply(null, arguments); return r === undefined ? back : r; }catch(e){ errs++; console.error('town life', e); return back; } }; }
 
 window.Life = {
-  me:me, person:person, look:look3,
+  me:me, chim:chim, roofH:roofH, gave:gave, santaTime:santaTime, person:person, look:look3,
   date:null, foot:safe(footTick, false), tick:safe(tick), draw:safe(draw), drawMe:safe(drawMe, false), myCar:safe(myCar, false), horn:safe(horn, false), sky:safe(sky), bar:safe(bar), act:safe(act), pads:safe(pads), tap:safe(tap, false), talk:safe(talk, false),
   enter:safe(function(){ setup(); remap(); job = null; dog = null; parade = null; balls = []; peds.forEach(function(p){ if(p.st !== 'walk') freePed(p); }); bizEnter(); if(window.Art) Art.enter(); }),
   A:safe(function(){ var D = dv2; if(!D || !D.foot) return false; if(D.work !== undefined) pour(); else jump(); return true; }, false), B:safe(function(){ if(dv2 && dv2.foot) throwIt(); }),

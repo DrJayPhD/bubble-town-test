@@ -123,6 +123,17 @@ Eight rounds, with points like a real match, or a submission and a tap. An oppon
 true, Coach Leo's is not), and Coach Leo explains the best answer. "My plan" is a girl's own chain of moves, starred in
 every match. Linked iPads send only the picks (`mat` messages) and both work out the same result.
 
+**Santa's sleigh:** `santa.js`, only in December. "Ride with Santa" is in the town buttons, in Missions and at the airport. The child sits
+next to Santa, flies with the stick, and drops a present down each chimney (in the easy game the sleigh finds the way and drops them).
+Santa asks how many are given or left, and names the compass direction. He also flies next to the airplane for a while. A sister on the
+other iPad sees the sleigh in her own sky. It borrows the airplane's hooks (`window.Plane`), so there is nothing else to connect.
+
+**Sounds:** `sounds.js` makes the car horns, steam whistle, siren, bells and airplane engine from scratch. No sound files.
+
+**Roads:** every road has a green bike lane (`b` in `SPEC`, city.js). Bicycles ride in it and stop at red lights. People stand 9 to 12
+steps back from the curb. The car finds the middle of its lane when the stick is held lightly, and a bump only counts on the street
+or when the car has left its lane.
+
 **The airport:** `plane.js`, at the top of Main Street. Children learn the parts, dials, controls and signs of a Cessna 172, then
 take off, fly the traffic pattern and land on runway 27, or fly anywhere over their own town. The dials use a 172S's real
 speeds in knots. The world is small, so 1,000 feet is only 450 steps up and turns are quicker than real ones. Captain Amy helps lots, some or
