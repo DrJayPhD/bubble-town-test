@@ -411,3 +411,12 @@ North end of Sunset Lane, or **Raceway** in the town menu. Two tracks, and no ti
 - **Make it faster** spends coins on the engine, the tires and the shape, and says why each one helps.
 - Linked friends see each other. When one taps Race, the other gets a **Race with** button.
 - Data: `save.town.life.race`. Shared state: `rk`. The track is a ring of points (`ring`), so a new track needs only a list of points and a mesh.
+
+## Holidays (`holiday.js`)
+
+The holiday shop is on Market Street. Children buy decorations with coins and put them up in their own yard; linked friends see them. The first one is free. The calendar works out every date for any year. The plan for the rest of the year is in [HOLIDAYS.md](HOLIDAYS.md).
+
+- Christmas decorations stay up from December 1 to January 7.
+- On December 31 and January 1 the town counts down at its own midnight, with fireworks. The **Fireworks** button starts the show at any time on those days.
+- To see another day, add `?day=1231` (month and day) to the address.
+- Data: `save.town.life.holi`. Shared state: `hd` (yard) and `fw` (the show).
