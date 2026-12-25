@@ -389,3 +389,15 @@ run from the clock (`Date.now()`), so linked iPads agree without sending anythin
 compass, a one block scale and a red arrow for "you are here". Tapping a picture says its name, its direction,
 how many blocks and how long, and dots the way along the roads. New roads and buildings appear by themselves.
 A new place in `PLACES` is on the map right away; `SHORT` holds the shorter labels.
+
+## Ice skating (`rink.js`)
+
+In December, January and February the swimming pool is an ice rink. Go to the pool, or use **Ice skating** in the town menu (a town without a pool gets a guest visit). The other months the pool is for swimming, as before; `Rink.winter()` decides.
+
+- Push and glide. JUMP, and tap again in the air for more turns (360, 720, 1080 degrees). SPIN, then ARMS IN to spin faster. Swan glide. Beginners hold on to a penguin and cannot fall.
+- What to do: a skating show with three judges, number skate, hockey, the ice machine (percent), hot chocolate.
+- Linked friends see each other on the ice (`ik` in `myState`). Without 3D there is a flat picture.
+
+## Two volumes
+
+Menu, **Sounds** (also on the first page): Background sounds and Game sounds, each Off, Quiet or Normal, saved on that iPad (`bubbletown.sound`). Everything goes through `Audio_.bus('bg')` or `Audio_.bus('game')`; wrap a call in `Audio_.behind(fn)` to make it a background sound.
