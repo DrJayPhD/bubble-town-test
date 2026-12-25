@@ -342,6 +342,22 @@ you pump at the right moment, and jumps are measured in feet. The seesaw counts 
 there in the daytime, and a sister on the other iPad can share the seesaw, swings and merry-go-round. At the end of index.html a small
 check loads the page again (twice at most) if a file got lost on slow Wi-Fi.
 
+## Everybody picks a look, and the hair salon (test version)
+
+`looks.js`. Boy or girl, skin, hair style and color, glasses, beard, suit. Saved in `save.lk` and sent to linked iPads as `lk`.
+New players pick before the first dive; later it is under "My look" on the title page and in the town menu. The hair salon on
+Market Street has new hairstyles and a stylist game (listen to the customer, pick the right hair, earn tips).
+
+## Less on the screen (test version)
+
+`menu.js`. In the town only two small buttons stay: the menu and the map. What you can do right here is a big button at the bottom.
+Pearls, bricks and kindness show for a few seconds when they change.
+- Tap a building or its sign: the car drives there, parks, you hop out, walk to the door and go in (`Menu.goIn`).
+- After parking, or after the car drove you to a place, you hop out by yourself. Tap your car to get in or out.
+- The map fills the screen on a phone. Slide it with a finger, pinch or use + and − (`zoomTo` in map.js).
+- The parade is almost three minutes: both ways on Market Street, with a wait at the start so everybody can come. `pd` in `myState`
+  is its clock, so linked iPads see the same one. Watching pays candy coins. It can also be started from Missions for 10 coins.
+
 ## The train (test version)
 
 `train.js`. A loop outside the whole town, with a farm, a tunnel and a bridge over the sea. Two trains, Rosie and Blueberry,
