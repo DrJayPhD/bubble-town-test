@@ -159,6 +159,10 @@ pearls, and new outfits for her), and dress up in the Home dome.
 **The Music Dome** has Follow the lights (colour keys for little ones), Read the note (staff-reading
 levels), Learn a song (a scrolling staff that waits for each note; it can listen to a real piano)
 and Free play.
+The keys stay still: one place on the keyboard for a whole song and for a whole reading level (the widest level has two,
+with eight notes in each). When they must move, `moveKeys()` slides them with a sign, and the window on the small piano
+above moves too. If the player slides away from the note, the lower or higher button turns orange and nothing jumps.
+The right letter in another octave is not a mistake; the game says which way to look.
 
 **Cover Studio** (`studio/`) is a separate tool for grown-ups: it turns your own recordings into
 piano sheet music. See `studio/README.md`.
