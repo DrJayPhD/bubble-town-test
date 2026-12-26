@@ -465,3 +465,7 @@ The mermaids have a chest of gold. Bury it at one of three red X marks on the be
 ## Hair and shapes (`looks.js`)
 
 `FOR` lists the hair styles for girls, boys, men and women. Boys and men have short styles, and men have a flat top. A saved style that is not on the list becomes short hair.
+
+## Taxiing (`plane.js`)
+
+After any landing (the runway, a street, the grass) the airplane can taxi. **Taxi to parking** shows yellow dots, found by `roundabout()`, which goes around every building and prefers roads. **Taxi anywhere** leaves the way to her. Full throttle takes off again. With the power back, she can land on any street or field; Amy climbs over buildings and stays off the sea and the hills. `driveBar()` stays hidden in the airplane and the gym, so the town's buttons cannot cover the dials.
