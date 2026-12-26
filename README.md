@@ -476,7 +476,7 @@ After any landing (the runway, a street, the grass) the airplane can taxi. **Tax
 - **In the air** the wheels do not steer. Only the easy level and "A lot" of help still allow it.
 - **JUMP button** in the car (key: J). It clears the white fences beside the rails, parked cars and other racers.
 - **Open country:** west, north and east of the rails, and the beach down to the shallow water. Dirt hills, straw, cows. "Back to town" brings the car home, and a car that drives itself finds its own way.
-- **Trains never hit anybody:** whoever is on the rails is moved off before the train comes (`Train.close_`).
+- **Trains and people:** whoever walks on the rails is moved off before the train comes (`Train.close_`). A car on the rails can be hit, see "The big town".
 - **Wheels and springs:** `rideCar()` draws the body and each wheel by itself. `feel()` works out steering, lean and bounce from how a car moves, so it works for every car.
 - **Town steering** turns about twice as sharply, and the car slows by itself with the wheel turned hard.
 
@@ -487,3 +487,14 @@ After any landing (the runway, a street, the grass) the airplane can taxi. **Tax
 - **Roofs:** a second jump in the air (car, 215) reaches every flat roof. Roof heights are `TOPS` in wild.js and `top` on each solid. `Wild.roof(x, y, h)` is the floor for cars and for people on foot. There are 8 named roofs, kept in `save.town.life.roofs`.
 - **Lantern Reef doors:** walking into a door is enough, in both directions (`doorway` in reef.js).
 - **One sea:** the pipe to the reef is gone. The reef's houses are drawn at the bottom of the sea with the domes. Swimming down to them calls `Deep.below`, swimming up out of the reef calls `Deep.rise`, and `Deep.snap` melts one picture into the other. The elevator only goes to the harbor.
+
+## The big town (`metro.js`, `trouble.js`, `lab.js`)
+
+- **Land and roads (`metro.js`):** the land is about x -4000..7900, y -5400..3200. `ROAD` holds every new road, ramp, loop, the freeway ring (`ring`), the bay bridge with its rails (`rail`), the speedway and the off-road trail (from `Race.track`). `P` holds the 15 new places. The world is drawn in chunks, only near ones. `Metro.way` finds the way for a car that drives itself, `Metro.on` says if a point is on a road.
+- **Load order:** race, trouble, metro, lab. map.js loads before metro.js finishes its work, so map.js may use Metro only when it is opened.
+- **Trouble (`trouble.js`):** damage (0 to 100), crashes, rolling over (`TIP` is the speed where a kind of car starts to tip; easy mode never rolls), the barn that breaks, the tunnel, sea rescue, the tow truck, Rusty's Repair Shop, and the tow truck job. Nobody is ever hurt.
+- **Trains (`train.js`):** the driver sees a car on the rails, whistles and brakes. A train is heavy, so it can still hit the car. Then the train needs repair as well (`fixTrain`). The closed gate can be pushed through on the realistic level only.
+- **Inside the places (`lab.js`):** the space lab, the launch pad, the bottling plant (8 steps, `Lab._.s`), and the other shops, schools and churches. `stage()` in trouble.js draws every small game and fits it to a phone.
+- **Pedals:** `Race.data().ped` turns the gas and brake pedals on.
+- **Signs:** words are flat strokes on the sign (`Mesh.text`). A street sign close to the camera turns to glass.
+- **Jobs:** `Life.startJob` starts a mission from another file.
