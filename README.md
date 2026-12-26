@@ -469,3 +469,13 @@ The mermaids have a chest of gold. Bury it at one of three red X marks on the be
 ## Taxiing (`plane.js`)
 
 After any landing (the runway, a street, the grass) the airplane can taxi. **Taxi to parking** shows yellow dots, found by `roundabout()`, which goes around every building and prefers roads. **Taxi anywhere** leaves the way to her. Full throttle takes off again. With the power back, she can land on any street or field; Amy climbs over buildings and stays off the sea and the hills. `driveBar()` stays hidden in the airplane and the gym, so the town's buttons cannot cover the dials.
+
+## Off-road, jumping and shocks (`wild.js`, `race.js`, `town3d.js`)
+- **Drive anywhere at the raceway.** Nobody is sent back. Off the track she is slower and loses 3 points a second; a big shortcut costs points too. A "Back to the track" button appears if she needs it. With Steering help on "A lot" the car still stays near the trail.
+- **Mud:** a slide in the mud earns drift points and fills the turbo.
+- **In the air** the wheels do not steer. Only the easy level and "A lot" of help still allow it.
+- **JUMP button** in the car (key: J). It clears the white fences beside the rails, parked cars and other racers.
+- **Open country:** west, north and east of the rails, and the beach down to the shallow water. Dirt hills, straw, cows. "Back to town" brings the car home, and a car that drives itself finds its own way.
+- **Trains never hit anybody:** whoever is on the rails is moved off before the train comes (`Train.close_`).
+- **Wheels and springs:** `rideCar()` draws the body and each wheel by itself. `feel()` works out steering, lean and bounce from how a car moves, so it works for every car.
+- **Town steering** turns about twice as sharply, and the car slows by itself with the wheel turned hard.
