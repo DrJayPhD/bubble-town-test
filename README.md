@@ -479,3 +479,11 @@ After any landing (the runway, a street, the grass) the airplane can taxi. **Tax
 - **Trains never hit anybody:** whoever is on the rails is moved off before the train comes (`Train.close_`).
 - **Wheels and springs:** `rideCar()` draws the body and each wheel by itself. `feel()` works out steering, lean and bounce from how a car moves, so it works for every car.
 - **Town steering** turns about twice as sharply, and the car slows by itself with the wheel turned hard.
+
+## Runway, raceway gate, roofs, and one sea
+
+- **Runway:** `Wild.strip` and `Wild.pull`. About 74 to 110 mph, depending on the car. The top speed falls near the end, so the car always stops in time. The best speed is in `save.town.life.runway`.
+- **Raceway gate:** the gate is open. Behind it the road splits: left is the off-road trail, right is the speedway, straight on is the field. `Race.roll(id)` keeps her car and her speed. A sign with a house beside each track leads back to the gate (`way(t)` in race.js).
+- **Roofs:** a second jump in the air (car, 215) reaches every flat roof. Roof heights are `TOPS` in wild.js and `top` on each solid. `Wild.roof(x, y, h)` is the floor for cars and for people on foot. There are 8 named roofs, kept in `save.town.life.roofs`.
+- **Lantern Reef doors:** walking into a door is enough, in both directions (`doorway` in reef.js).
+- **One sea:** the pipe to the reef is gone. The reef's houses are drawn at the bottom of the sea with the domes. Swimming down to them calls `Deep.below`, swimming up out of the reef calls `Deep.rise`, and `Deep.snap` melts one picture into the other. The elevator only goes to the harbor.
