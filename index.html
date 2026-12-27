@@ -3559,6 +3559,7 @@ function updateDrive(dt){
     : (D.x > LOT.x1 && D.x < LOT.x2 && D.y > LOT.y1 && D.y < LOT.y2 && Math.abs(D.v) < 60) ? 'lot' : null;
   D.door = lerp(D.door, Math.hypot(D.x - 570, D.y - 310) < 160 ? 1 : 0, Math.min(1, dt*3));
   if(window.Wild) Wild.tick(D, dt);
+  if(window.Rig) Rig.tick(D, dt);
   if(window.Metro){ Metro.tick(D, dt); Metro.traffic(D, dt); Metro.move(dt); }
   if(window.Trouble) Trouble.tick(D, dt);
   townTick(D, dt);
@@ -3637,6 +3638,7 @@ function drawDrive(t){
   drawTown(g, t, sx, sy, z);
   // the car, with you inside
   if(!(window.Train && Train.on) && !(window.Life && Life.drawMe(g, z, t))){
+  if(window.Rig) Rig.flat(g, sx, sy, z);
   if(!(window.Life && Life.myCar(g, z, t))) carTop(g, VW/2, VH/2 - (D.h || 0)*z*.5, D.a, z*.8*(1 + (D.h || 0)/150), window.Garage ? Garage.color() : SUITS[save.suit]);
   g.save(); g.translate(VW/2, VH/2); g.rotate(D.a); g.fillStyle = myLook().skin || '#f7dcc6'; g.beginPath(); g.arc(-4*z, -5*z, 5*z, 0, 7); g.fill(); g.fillStyle = HAIRS[save.hair]; g.beginPath(); g.arc(-6*z, -5*z, 5*z, 0, 7); g.fill(); g.restore();
   }
@@ -3654,6 +3656,7 @@ function driveHud(g, t){
   }
   drawTownHud(g, t);
   if(window.Metro) Metro.hud(g, t);
+  if(window.Rig) Rig.hud(g);
   if(window.Cop) Cop.hud(g);
   if(window.Times) Times.hud(g, t);
   if(window.Train) Train.hud(g, t);
@@ -8614,6 +8617,7 @@ requestAnimationFrame(frame);
 <script src="metro.js?v=2"></script>
 <script src="lab.js?v=3"></script>
 <script src="trip.js?v=1"></script>
+<script src="truck.js?v=1"></script>
 <script src="jobs.js?v=1"></script>
 <script src="highway.js?v=2"></script>
 <script src="reef.js?v=2"></script>

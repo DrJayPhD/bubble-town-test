@@ -96,7 +96,7 @@ function hud(g, t){
 function get(id){ return ROAD.filter(function(r){ return r.id === id; })[0]; }
 
 /* ============================ DRIVING ON IT ============================ */
-var FAST = {sport:1250, time:1210, car:1090, jeep:1010, truck:1010, van:1010};
+var FAST = {rig:880, sport:1250, time:1210, car:1090, jeep:1010, truck:1010, van:1010};
 function kind(D){ return D.veh || (window.Garage ? Garage.kind() : 'car'); }
 /* which road is she following? She stays with it until another one is clearly hers */
 function mine(D){

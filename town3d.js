@@ -462,7 +462,7 @@ function thing(k){
 var cam = {x:0, y:0, h:60, yaw:0, pit:0, set:0}, V = new Float32Array(16), tanV = .55, tanH = .8, cf, cr, cu, dk = 0;
 function solidAt(x, y, h){ var L = SOLID(), i, s; for(i=0; i<L.length; i++){ s = L[i]; if(s.id === 'park' || s.low || s.top && h > s.top + 6) continue; if(x > s.x - 9 && x < s.x + s.w + 9 && y > s.y - 9 && y < s.y + s.h + 9) return h < (s.id === 'church' ? 110 : 82); } return false; }
 function place(dt){
-  var D = dv2, F = D.foot, v = !D.foot && Math.abs(D.roll || 0) > .7 && City.view() === 'fp' ? 'tp' : City.view(), big_ = D.veh ? 1.5 : 1, yaw, ex, ey, eh, pit, k = Math.min(1, dt*(F ? 5 : 4.2));
+  var D = dv2, F = D.foot, v = !D.foot && Math.abs(D.roll || 0) > .7 && City.view() === 'fp' ? 'tp' : City.view(), big_ = D.veh === 'rig' ? 2.3 : D.veh ? 1.5 : 1, yaw, ex, ey, eh, pit, k = Math.min(1, dt*(F ? 5 : 4.2));
   tanV = Math.max(.52, .5*VH/VW); if(VH > VW) tanV = Math.min(.82, tanV); tanH = tanV*VW/VH;
   if(v === 'up'){ yaw = -Math.PI/2; var hh = D.placing ? 620 : 400; ex = D.x; ey = D.y + hh*.62; eh = hh; pit = -Math.atan2(hh, hh*.62) + .02; }
   else if(v === 'fp'){ var sit = F ? 0 : 3; yaw = F ? F.look : D.a; ex = D.x + Math.cos(yaw)*sit + Math.sin(yaw)*(F ? 0 : 5); ey = D.y + Math.sin(yaw)*sit - Math.cos(yaw)*(F ? 0 : 5); eh = F ? 19.5 + F.h + (F.ride ? 3 : 0) + (D.v > 20 && !F.ride ? Math.sin(F.ph*11)*.7 : 0) : (D.veh ? 29 : 21) + (D.h || 0) + (FEEL.me ? FEEL.me.b : 0); pit = F ? -.03 : -.075; }
@@ -526,7 +526,7 @@ function scene_(t, dt){
   var fp = City.view() === 'fp' && (D.foot || !(Math.abs(D.roll || 0) > .7)), cd = Math.hypot(vx, vy), gx = Math.cos(cam.yawNow), gy = Math.sin(cam.yawNow), glass = [];
   function clearOf(x, y, r){ if(up) return 1; var u = (x - cam.x)*gx + (y - cam.y)*gy, w = Math.abs((y - cam.y)*gx - (x - cam.x)*gy); if(fp) return u < 16 && u > -40 && w < 30 ? .2 : 1; return u < cd - 14 && u > -50 && w < r + 12 ? .22 : 1; }
   function car(c, al){ var on = Math.sin(t*9) > 0, dim = '#a86a1a'; if(c.still) colors([c.col, '#8f2424', dim, dim, '#7a2626', '#26407a']); else colors([c.col || '#ffffff', c.brake ? '#ff2626' : '#8f2424', c.sig === 'l' && on ? '#ffc21a' : dim, c.sig === 'r' && on ? '#ffc21a' : dim, Math.sin(t*14) > 0 ? '#ff4040' : '#5a1c1c', Math.sin(t*14) > 0 ? '#1c2c5a' : '#4f8dff']); if(al === undefined && !c.still && (c.me || Math.hypot(c.x - cam.x, c.y - cam.y) < (LOW ? 240 : 620))) rideCar(c, c.me ? 'me' : c.key); else put(carMesh(c.kind), c.x, c.y, c.h || 0, c.a, CAR); }
-  clockF(t); sc.cars.forEach(function(c, i){ c.key = i + c.kind; if(!near(c.x, c.y, far + 500) || (c.me && fp)) return; if(!c.me && clearOf(c.x, c.y, 12) < 1) glass.push(c); else car(c); });
+  clockF(t); sc.cars.forEach(function(c, i){ c.key = i + c.kind; if(!near(c.x, c.y, far + 500) || (c.me && fp)) return; if(!c.me && c.kind !== 'trail' && clearOf(c.x, c.y, 12) < 1) glass.push(c); else car(c); });
   if(!D.foot && City.view() !== 'fp' && !D.veh && Garage.kind() === 'jeep') driver(D, t);
   // people
   sc.people.forEach(function(p){ if(!near(p.x, p.y, far) || (!p.me && !up && Math.hypot(p.x - cam.x, p.y - cam.y) < 24)) return; human(p); });
