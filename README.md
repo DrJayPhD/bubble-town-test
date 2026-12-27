@@ -498,3 +498,20 @@ After any landing (the runway, a street, the grass) the airplane can taxi. **Tax
 - **Pedals:** `Race.data().ped` turns the gas and brake pedals on.
 - **Signs:** words are flat strokes on the sign (`Mesh.text`). A street sign close to the camera turns to glass.
 - **Jobs:** `Life.startJob` starts a mission from another file.
+
+## The old wizard's staff, Town Smash, and the arcade (`beast.js`, `smash.js`)
+
+- **The staff (`beast.js`):** it is hidden in the cave of the dinosaur time. With it she trades places with a dinosaur. Mango, the giant ape, joins after his banana quest. A creature that steps on the time machine lands in Bubble Town (`Smash.open(k, 'time')`).
+- **Town Smash (`smash.js`):** a 3D game with its own copy of the town, so nothing in the real town changes. 31 buildings count for 100%, the big town is extra. Only robots are in the way. Energy runs out on the realistic level only.
+- **The arcade:** `Arcade.run` says which game is on, `Arcade.back()` returns to the machines. The other games are the same ones as elsewhere in the game. `COST` holds the prices. Without coins, she can clean the machines (`Jobs.clean`).
+
+## Highway trips and traffic (`trip.js`, `metro.js`)
+
+- **Traffic:** `traffic()` fills the freeway, `streets()` drives on every other big road and picks a way at each corner (`nodes()`). A blocked car waits a moment, then goes around.
+- **Fairground Road and Mountain Road** lead to the fair, the drive-in, the rest stop, the camp and the farm. Their buildings are in `MP` (metro.js), everything around them and inside them is in `trip.js`.
+- **The big wheel** is a real ride: `Trip.on`, drawn with `Town3D.fly`.
+
+## Money (`jobs.js`, `race.js`)
+
+- **Races:** `PRIZE` is 30, 18 and 10 coins, plus `DAILY` 10 for the first win of the day on each track. Many shortcuts over the grass halve it.
+- **Job center (`jobs.js`):** `LIST` holds every paid job and its pay. New ones here: car wash, taxi, trash truck. `Life.work(k)` starts the driving jobs of townlife.js, `Looks.work()` the salon.
