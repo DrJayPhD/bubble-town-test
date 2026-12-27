@@ -515,3 +515,11 @@ After any landing (the runway, a street, the grass) the airplane can taxi. **Tax
 
 - **Races:** `PRIZE` is 30, 18 and 10 coins, plus `DAILY` 10 for the first win of the day on each track. Many shortcuts over the grass halve it.
 - **Job center (`jobs.js`):** `LIST` holds every paid job and its pay. New ones here: car wash, taxi, trash truck. `Life.work(k)` starts the driving jobs of townlife.js, `Looks.work()` the salon.
+
+## Moon town (`moon.js`)
+
+- **Getting there:** "Fly to the moon" at the launch pad and the Space Lab, or Moon town in the menu. `Moon.start` asks, `go('up')` flies, `go('land')` starts at the landing. `S.fly.p` is up, land or home.
+- **Silver Crater:** outside is one place (x 0 to 2400), the three houses are `ROOM` 1 to 3 far away at x 4000, 5200 and 6400. `G` is the pull of the moon. `CR` and `RIM` make the craters: `gh(x, y)` is the height of the ground, so a rim throws the buggy up.
+- **Who helps whom:** `NPC` and `ACTS`. A job pays 8 coins the first time, 5 once a day, 2 after that, and 20 for helping everybody. Easy mode catches the little helpers without a perfect jump and brakes by itself while landing.
+- **Friends:** `mn` in `myState` is x, y, angle, height and 1 for the buggy or 2 for sitting.
+- **True facts only:** Apollo 8, 11, 14 and 15 are told as they happened. Check before adding more.
