@@ -49,7 +49,7 @@ function debris(D, n){ var i, C = ['#c9d1d8', '#8a939b', window.Garage ? Garage.
 function fine(D){ if(D.t - okT < 45 && D.t > okT) return; okT = D.t; sayEn('Is everybody okay? Yes! The seat belts worked.'); }
 /* v: how hard. 10 is one mile per hour */
 function crash(D, v, kind){
-  if(D.foot || R) return; if(window.Rig) Rig.bump(v); if(v < 150 || D.t < cool && D.t > cool - 3){ if(v > 110 && !(D.t < cool)) Audio_.thud(); return; } cool = D.t + .9; Audio_.thud(); Audio_.noise(.4, 1700, .7, Math.min(.4, v/1400), 'bandpass'); Audio_.noise(.25, 300, 1, .3, 'lowpass');
+  if(D.foot || R) return; if(window.Rig) Rig.bump(v); if(v < 150 || D.t < cool && D.t > cool - 3){ if(v > 110 && !(D.t < cool)) Audio_.thud(); return; } cool = D.t + .9; if(window.Story) Story.crash(D, v, kind); Audio_.thud(); Audio_.noise(.4, 1700, .7, Math.min(.4, v/1400), 'bandpass'); Audio_.noise(.25, 300, 1, .3, 'lowpass');
   Life.spray(D.x, D.y, LOW ? 6 : 14, ['#ffffff', '#ffd23f', '#c9b98a'], (D.h || 0) + 10); debris(D, Math.min(LOW ? 4 : 9, Math.round(v/110))); Life.pop(FUN[rn(FUN.length)], '#ffd479'); hurt(v < 230 ? 4 : (v - 170)/(kind === 'car' ? 16 : 12)); D.rum = 1; D.auto = D.goal = null;
   if(kind === 'wall') D.v *= .5; if(v > (easy() ? 900 : 560)) roll(D, Math.random() < .5 ? 1 : -1, v); else if(v > 330) fine(D);
 }

@@ -82,7 +82,7 @@ var SAY = {
 function remember(k, ic, text){
   var L = lf(), i; for(i=0; i<L.mem.length; i++) if(L.mem[i].k === k) return false;
   L.mem.push({k:k, ic:ic, t:text, d:dayKey()}); if(L.mem.length > 60) L.mem.shift();
-  dirty(); setTimeout(function(){ if(scene === 'drive') toast('📔 New memory: ' + text); }, 1900);
+  if(window.Story) Story.mem(k); dirty(); setTimeout(function(){ if(scene === 'drive') toast('📔 New memory: ' + text); }, 1900);
   return true;
 }
 function memoryLine(){
@@ -574,7 +574,7 @@ function jobNext(){
   var s = job.steps[job.i], D = dv2; if(s.done) s.done(); job.i++; job.wait = .5; job.skip = 0;
   if(job.i < job.steps.length){ Audio_.good(); puff(D.x, D.y, 12, PARTY); var n = job.steps[job.i]; if(n.txt) toast(n.ic + ' ' + n.txt); return; }
   var j = job; job = null; if(j.end) j.end(); if(j.veh) D.veh = null; lf().jobs++; if(j.id) lf().done[j.id] = (lf().done[j.id] || 0) + 1; pay(j.pay); if(j.coins) biz().coins += j.coins; Audio_.great(); puff(D.x, D.y, 30, PARTY, 20);
-  toast('💛 ' + (j.thanks || 'You did it!') + ' +' + j.pay + ' 🫧' + (j.coins ? ' +' + j.coins + ' 💰' : '')); if(j.mem) remember(j.mem[0], j.mem[1], j.mem[2]); star();
+  toast('💛 ' + (j.thanks || 'You did it!') + ' +' + j.pay + ' 🫧' + (j.coins ? ' +' + j.coins + ' 💰' : '')); if(j.mem) remember(j.mem[0], j.mem[1], j.mem[2]); if(window.Story && j.id !== 'haul') Story.add('help'); star();
 }
 function stopJob(){ var j = job; if(!j) return; job = null; if(j.quit) j.quit(); if(j.ped) freePed(j.ped); if(j.veh) dv2.veh = null; }
 function openQ(){

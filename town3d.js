@@ -422,7 +422,7 @@ function thing(k){
   else if(k.indexOf('era:') === 0 && window.Times) Times.mesh(M, k, LOW);
   else if(k.indexOf('hwy:') === 0 && window.Hwy) Hwy.mesh(M, k, LOW);
   else if(k.indexOf('race:') === 0 && window.Race) Race.mesh(M, k, LOW);
-  else if(k.indexOf('moon:') === 0) Moon.mesh(M, k); else if(k.indexOf('spc:') === 0 && window.Space) Space.mesh(M, k); else if(k.indexOf('reef:') === 0 && window.Reef) Reef.mesh(M, k, LOW);
+  else if(k.indexOf('moon:') === 0) Moon.mesh(M, k); else if(k.indexOf('spc:') === 0 && window.Space) Space.mesh(M, k); else if(k.indexOf('sto:') === 0 && window.Story) Story.mesh(M, k); else if(k.indexOf('reef:') === 0 && window.Reef) Reef.mesh(M, k, LOW);
   else if(k.indexOf('rink:') === 0 && window.Rink) Rink.mesh(M, k, LOW);
   else if(k.indexOf('rail:') === 0 && window.Train) Train.mesh(M, k, LOW);
   else if(k.indexOf('mt:') === 0 && window.Metro) Metro.mesh(M, k, LOW);
@@ -694,7 +694,7 @@ function fly(t, S){
     S.planes.forEach(function(o){ if(o.h < 420){ light(t, .4*(1 - o.h/420)); put(thing('blob'), o.x, o.y, .3, 0, 20 + o.h*.03); } }); if(dk > .03){ gl.blendFunc(gl.SRC_ALPHA, gl.ONE); colors(['#ffcf7a']); light(t, dk*.42); lampsAt.forEach(function(l){ put(thing('blob'), l[0], l[1], 0, 0, 88); }); }
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); light(t); colors([lo, hi]); put(world.S, 0, 0, 0); land(xm, LOW ? 2400 : 5600); if(window.Train) rails(Train.parts(t).filter(function(o){ return o.k !== 'rail:puff' || !LOW; }), LOW ? 1500 : 3600); if(window.Metro) rails(Metro.parts(t), 6000); if(window.Trouble) rails(Trouble.parts(t), 2600); light(t); function ahead(x, y, m){ var dx = x - cam.x, dy = y - cam.y; return dx*dx + dy*dy < m*m && dx*cf[0] + dy*cf[2] - cam.h*cf[1] > -80; }
     var TR = thing(xm ? 'tree1' : 'tree0'); trees.forEach(function(q){ if(ahead(q[0], q[1], LOW ? 1300 : 2600)) put(TR, q[0], q[1], 0, q[0], q[2]); }); if(!window.Metro) AIR_TREES.forEach(function(q, n){ if((!LOW || n % 2) && ahead(q[0], q[1], LOW ? 1300 : 2600)) put(TR, q[0], q[1], 0, q[0], q[2]); });
-    S.cars.forEach(function(c){ if(!ahead(c.x, c.y, LOW ? 900 : 1700)) return; colors([c.col || '#ffffff', '#8f2424', '#a86a1a', '#a86a1a', '#5a1c1c', '#1c2c5a']); put(carMesh(c.kind), c.x, c.y, c.h || 0, c.a, CAR); });
+    S.cars.forEach(function(c){ if(!ahead(c.x, c.y, LOW ? 900 : 1700)) return; colors([c.col || '#ffffff', '#8f2424', '#a86a1a', '#a86a1a', '#5a1c1c', '#1c2c5a']); if(!c.r && !c.p){ put(carMesh(c.kind), c.x, c.y, c.h || 0, c.a, CAR); return; } var X = axes(c.a, c.p || 0, c.r || 0); turned(carMesh(c.kind), [c.x, c.h || 0, c.y], times(X.f, CAR), times(X.u, CAR), times(X.r, CAR)); gl.uniformMatrix4fv(U.uM, false, ONE); });
     S.papi.forEach(function(c, n){ colors([c]); put(thing('cube'), 2230, -352 + n*9, 1, 0, 3.4, .8); }); S.gates.forEach(function(q, n){ colors([n ? '#8fd8ff' : '#ffd23f']); var X = axes(q.a, 0, 0); if(Math.hypot(q.x - cam.x, q.y - cam.y) > 70) turned(planeMesh('hoop'), [q.x, q.h, q.y], X.f, X.u, X.r); }); gl.uniformMatrix4fv(U.uM, false, ONE);
     if(S.things) S.things.forEach(function(o){ put(thing(o.k), o.x, o.y, o.h || 0, o.a || 0, o.s || 1); });
     if(S.people){ S.people.forEach(human); gl.uniform4f(U.uA, 0, 0, 0, 0); } if(S.parts) rails(S.parts, 9000); S.planes.forEach(function(o){ if(!o.hide) airplane(o, t); }); light(t); ctx.clearRect(0, 0, VW, VH); return true;
