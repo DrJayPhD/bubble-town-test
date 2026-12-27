@@ -8635,11 +8635,12 @@ requestAnimationFrame(frame);
 <script src="holiday.js?v=4"></script>
 <script src="valentine.js?v=1"></script>
 <script src="menu.js?v=10"></script>
+<script src="keys.js?v=1"></script>
 <script src="map.js?v=11"></script>
 <script src="town3d.js?v=32"></script>
 <script>
 // a piece can get lost on slow Wi-Fi. Then load the page again, twice at most
-(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Beast Smash Arcade Train Looks Play Amb Desk Rink Race Hwy Trip Jobs Reef Moon Holi Val Cars Rig Rides Space Story Inside Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
+(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Beast Smash Arcade Train Looks Play Amb Desk Rink Race Hwy Trip Jobs Reef Moon Holi Val Cars Rig Rides Space Story Inside Keys Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
   try{ n = +sessionStorage.getItem('bt.again') || 0; if(!miss.length) sessionStorage.removeItem('bt.again'); else if(n < 2){ sessionStorage.setItem('bt.again', n + 1); setTimeout(function(){ location.reload(); }, 400 + n*1500); } }catch(e){} })();
 </script>
 
