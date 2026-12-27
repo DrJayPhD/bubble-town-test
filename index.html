@@ -4002,7 +4002,7 @@ function placeShow(eye, title, folk, say, body, who){
   const c = $('#plFace'), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
   c.hidden = !folk;
   if(folk){ if(folk.twins){ drawFolk(g, 72, 104, 1.05, folk, 1); drawFolk(g, 168, 108, 1.05, Object.assign({}, folk, {style:'short'}), 2.3, folk.shirt2); } else drawFolk(g, 120, 104, 1.45, folk, 1); }
-  placeSay(say); $('#plLeave').textContent = window.Pets && Pets.on || window.Disc && Disc.on ? 'Back to the shop' : window.Times && Times.on || window.Rink && Rink.on || window.Race && Race.on || window.Hwy && Hwy.on || window.Reef && Reef.on || window.Moon && Moon.on || window.Cop && Cop.busy() ? 'Close' : 'Back to town';
+  placeSay(say); $('#plLeave').textContent = window.Pets && Pets.on || window.Disc && Disc.on ? 'Back to the shop' : window.Times && Times.on || window.Rink && Rink.on || window.Race && Race.on || window.Hwy && Hwy.on || window.Reef && Reef.on || window.Moon && Moon.on || window.Trip && Trip.on || window.Cop && Cop.busy() ? 'Close' : 'Back to town';
   const b = $('#plBody'); b.innerHTML = ''; if(body) body(b);
   openLayer('lPlace');
 }
@@ -8620,6 +8620,7 @@ requestAnimationFrame(frame);
 <script src="lab.js?v=3"></script>
 <script src="trip.js?v=1"></script>
 <script src="rides.js?v=1"></script>
+<script src="space.js?v=1"></script>
 <script src="truck.js?v=1"></script>
 <script src="jobs.js?v=1"></script>
 <script src="highway.js?v=2"></script>
