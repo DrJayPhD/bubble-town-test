@@ -3448,6 +3448,7 @@ function driveBar(){
   if(window.Wild) Wild.chips(want, D);
   if(window.Trouble) Trouble.chips(want, D);
   if(window.Rides) Rides.chips(want, D);
+  if(window.Inside) Inside.chips(want, D);
   if(window.Cop) Cop.bar(want, D);
   const S = window.Menu ? Menu.sort(want, D) : null, key = (S ? Menu.key(S) : want.map(w=>w[1]).join()) + (window.City ? City.toolKey() : '');
   if(bar.dataset.key === key) return;
@@ -3465,6 +3466,7 @@ function driveAction(id){
   if(window.Wild && Wild.act(id)) return;
   if(window.Trouble && Trouble.act(id)) return;
   if(window.Rides && Rides.act(id)) return;
+  if(window.Inside && Inside.act(id)) return;
   if(window.Park && Park.act(id)) return;
   if(window.City && City.act(id)) return;
   if(window.Deep && Deep.act(id)) return;
@@ -4084,6 +4086,7 @@ const PSALMS = [
 ];
 let pumpT = 0;
 function enterPlace(id){
+  if(window.Inside && Inside.open(id)) return;          // a room to walk around in
   const T = town(), p = PLACES.find(x=>x.id === id), f = p.who ? FOLKS[p.who] : null, nm = kidName(), easy = save.mode === 'easy';
   if(f) meet(p.who);
   if(id !== 'park' && id !== 'gas') Amb.door();
@@ -8623,6 +8626,7 @@ requestAnimationFrame(frame);
 <script src="rides.js?v=1"></script>
 <script src="space.js?v=1"></script>
 <script src="story.js?v=1"></script>
+<script src="inside.js?v=1"></script>
 <script src="truck.js?v=1"></script>
 <script src="jobs.js?v=1"></script>
 <script src="highway.js?v=2"></script>
