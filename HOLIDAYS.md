@@ -60,7 +60,7 @@ Only one holiday decorates the town at a time. Small days inside a longer season
 
 ## Order to build
 
-1. Groundhog Day and Valentine's Day: ready by January 30.
+1. Valentine's Day: done December 27, 2026 (`valentine.js`, look at it with `?day=0210`). Groundhog Day: ready by January 30.
 2. Lent, St. Patrick's Day, Palm Sunday, Good Friday and Easter: ready by February 10.
 3. Earth Day, Easter in Russia and Mother's Day: ready by April 19.
 4. Memorial Day through Independence Day: ready by May 28.

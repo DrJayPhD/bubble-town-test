@@ -523,3 +523,15 @@ After any landing (the runway, a street, the grass) the airplane can taxi. **Tax
 - **Who helps whom:** `NPC` and `ACTS`. A job pays 8 coins the first time, 5 once a day, 2 after that, and 20 for helping everybody. Easy mode catches the little helpers without a perfect jump and brakes by itself while landing.
 - **Friends:** `mn` in `myState` is x, y, angle, height and 1 for the buggy or 2 for sitting.
 - **True facts only:** Apollo 8, 11, 14 and 15 are told as they happened. Check before adding more.
+
+## The December 27 release: cars, truck, fair, space, films, rooms, Valentine, keys
+
+- **Cars (`cars.js`):** the different cars in traffic. Freeway ramps are longer and have no walls to hit. Exits have a number, and the green sign says when to move right (`hud` in metro.js).
+- **Big truck (`truck.js`):** `Rig.start` at the bottling plant. Load the trailer, drive it to a shop, back up. The grocery store then has bottles on its shelf (`Life.saved().shelf2`).
+- **Fair (`rides.js`):** loop, swings, spinner, carousel horses, and the ball on a string. All of them teach why a turn pushes you outward and what really pulls you in.
+- **Space (`space.js`):** the Mars rover with its helicopter, and the rocket ride to the station and back. `Space.out` is 1 while she is in the rocket.
+- **Films (`story.js`):** `FILMS` are made of scenes `[words, seconds, draw]`. A film opens after its event happened in the game (`Story.add`, `Story.mem`). The crash camera keeps the last two crashes. The film studio reads a title and makes a film of it (`HERO`, `PLACE`, `PLOT`).
+- **Rooms (`inside.js`):** `ROOM` holds nine rooms with their spots. The older panel of a building is one spot in its room. `DOOR` says who lives behind which door, `ERR` holds the errands across the town. Without 3D, the old panels open as before.
+- **Hosts:** all of these run in `Trip.host({begin, tick, draw, A, B, down, quit, end})` in trip.js.
+- **Valentine's Day (`valentine.js`):** February 6 to 14. `THINGS` with `v:1` are its yard decorations. A card to a linked friend is `vc` in `myState`: numbers only, the words come from the list in the file.
+- **Keyboard (`keys.js`):** labels show when a key is pressed or there is no touch screen, and disappear on a touch. `map()` gives every visible button its key. H shows them all.
