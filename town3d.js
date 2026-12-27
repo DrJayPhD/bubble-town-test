@@ -697,7 +697,7 @@ function fly(t, S){
     S.cars.forEach(function(c){ if(!ahead(c.x, c.y, LOW ? 900 : 1700)) return; colors([c.col || '#ffffff', '#8f2424', '#a86a1a', '#a86a1a', '#5a1c1c', '#1c2c5a']); put(carMesh(c.kind), c.x, c.y, c.h || 0, c.a, CAR); });
     S.papi.forEach(function(c, n){ colors([c]); put(thing('cube'), 2230, -352 + n*9, 1, 0, 3.4, .8); }); S.gates.forEach(function(q, n){ colors([n ? '#8fd8ff' : '#ffd23f']); var X = axes(q.a, 0, 0); if(Math.hypot(q.x - cam.x, q.y - cam.y) > 70) turned(planeMesh('hoop'), [q.x, q.h, q.y], X.f, X.u, X.r); }); gl.uniformMatrix4fv(U.uM, false, ONE);
     if(S.things) S.things.forEach(function(o){ put(thing(o.k), o.x, o.y, o.h || 0, o.a || 0, o.s || 1); });
-    S.planes.forEach(function(o){ if(!o.hide) airplane(o, t); }); light(t); ctx.clearRect(0, 0, VW, VH); return true;
+    if(S.people){ S.people.forEach(human); gl.uniform4f(U.uA, 0, 0, 0, 0); } if(S.parts) rails(S.parts, 9000); S.planes.forEach(function(o){ if(!o.hide) airplane(o, t); }); light(t); ctx.clearRect(0, 0, VW, VH); return true;
   }catch(e){ console.error('3D flying', e); try{ gl.uniformMatrix4fv(U.uM, false, ONE); }catch(e2){} return false; }
 }
 /* another time: one big model for the land, then whoever and whatever is there. See times.js */

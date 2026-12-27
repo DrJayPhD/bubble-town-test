@@ -961,7 +961,7 @@ function pressB(){
   if(!overlay && scene === 'tunnel'){ tunnelBonk(); return; }
   if(!overlay && scene === 'run'){ runBonk(); return; }
   if(!overlay && scene === 'boat'){ boatHorn(); return; }
-  if(!overlay && scene === 'drive'){ if(window.Smash && Smash.on) return Smash.B(); if(window.Trip && Trip.on) return; if(window.Reef && Reef.on) return Reef.B(); if(window.Moon && Moon.on) return Moon.B(); if(window.Rink && Rink.on) return Rink.B(); if(window.Race && Race.on) return Race.B(); if(window.Hwy && Hwy.on) return Hwy.B(); if(window.Life && !(window.Times && Times.on) && !(window.Train && Train.on)) Life.B(); return; }
+  if(!overlay && scene === 'drive'){ if(window.Smash && Smash.on) return Smash.B(); if(window.Trip && Trip.on) return Trip.B(); if(window.Reef && Reef.on) return Reef.B(); if(window.Moon && Moon.on) return Moon.B(); if(window.Rink && Rink.on) return Rink.B(); if(window.Race && Race.on) return Race.B(); if(window.Hwy && Hwy.on) return Hwy.B(); if(window.Life && !(window.Times && Times.on) && !(window.Train && Train.on)) Life.B(); return; }
   if(overlay || scene !== 'ocean') return;
   if(player.ride){ sharkHopOff(); return; }
   if(now() - player.bonkT < 0.55) return;
@@ -3447,6 +3447,7 @@ function driveBar(){
   if(window.Train) Train.chips(want, D);
   if(window.Wild) Wild.chips(want, D);
   if(window.Trouble) Trouble.chips(want, D);
+  if(window.Rides) Rides.chips(want, D);
   if(window.Cop) Cop.bar(want, D);
   const S = window.Menu ? Menu.sort(want, D) : null, key = (S ? Menu.key(S) : want.map(w=>w[1]).join()) + (window.City ? City.toolKey() : '');
   if(bar.dataset.key === key) return;
@@ -3463,6 +3464,7 @@ function driveAction(id){
   if(window.Train && Train.act(id)) return;
   if(window.Wild && Wild.act(id)) return;
   if(window.Trouble && Trouble.act(id)) return;
+  if(window.Rides && Rides.act(id)) return;
   if(window.Park && Park.act(id)) return;
   if(window.City && City.act(id)) return;
   if(window.Deep && Deep.act(id)) return;
@@ -8617,6 +8619,7 @@ requestAnimationFrame(frame);
 <script src="metro.js?v=2"></script>
 <script src="lab.js?v=3"></script>
 <script src="trip.js?v=1"></script>
+<script src="rides.js?v=1"></script>
 <script src="truck.js?v=1"></script>
 <script src="jobs.js?v=1"></script>
 <script src="highway.js?v=2"></script>

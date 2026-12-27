@@ -1146,6 +1146,7 @@ function scene3(t){
   if(dog && !(dog.follow && !D.foot)) O.push({k:'dog', x:dog.x, y:dog.y, h:dog.mv ? Math.abs(Math.sin(t*10))*2 : 0, a:dog.follow ? toMe(dog.x, dog.y) : Math.atan2(dog.ty - dog.y, dog.tx - dog.x)});
   if(window.Pets) Pets.things(O, t);
   if(window.Art) Art.scene(man, O, t);
+  if(window.Rides) Rides.people(P, D, t);
   if(santa){ var S = santa, c = chim(TOWN_HOUSES[S.last < 0 ? 0 : S.last]), b = S.t, H = santaAt(); if(S.st === 'fly') S.yaw = S.yaw === undefined ? 0 : S.yaw; if(S.px !== undefined && Math.abs(S.x - S.px) + Math.abs(S.y - S.py) > .05 && S.st === 'fly'){ S.yaw += wrapA(Math.atan2(S.y - S.py, S.x - S.px) - S.yaw)*.05; } S.px = S.x; S.py = S.y;
     O.push({k:'sleigh', x:S.x, y:S.y, h:H + (S.st === 'fly' ? Math.sin(t*3)*3 : 0), a:S.yaw || 0}); TOWN_HOUSES.forEach(function(h, k){ if(!S.gifts[k] || (myHouse(k) && L.gift[k] === dayKey())) return; var g = giftAt(k); O.push({k:'gift', x:g[0], y:g[1], h:myHouse(k) ? Math.abs(Math.sin(t*4))*6 : 0, a:t}); });
     if(S.st === 'roof' && b > .8 && b < 8.4){ var k = b < 1 ? 0 : b < 2.4 ? (b - 1)/1.4 : b < 7 ? 1 : b < 8.3 ? 1 - (b - 7)/1.3 : 0, dn = b < 2.6 ? 0 : b < 3.6 ? b - 2.6 : b < 6.2 ? 1 : b < 7 ? 1 - (b - 6.2)/.8 : 0; if(dn < 1) man(lerp(S.x, c[0], k), lerp(S.y, c[1], k), H + 14*k - dn*34, Math.atan2(c[1] - S.y, c[0] - S.x) + (b > 7 ? Math.PI : 0), SANTA, {ph:t, mv:(b > 1 && b < 2.4) || (b > 7 && b < 8.3), sz:1.1}); }
