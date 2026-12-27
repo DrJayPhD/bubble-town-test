@@ -3653,6 +3653,7 @@ function driveHud(g, t){
   g.fillStyle = '#ffd479'; g.font = '700 16px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText(Math.round(Math.abs(D.v)/10) + ' mph', 26, VH - 34);
   }
   drawTownHud(g, t);
+  if(window.Metro) Metro.hud(g, t);
   if(window.Cop) Cop.hud(g);
   if(window.Times) Times.hud(g, t);
   if(window.Train) Train.hud(g, t);
@@ -3800,7 +3801,7 @@ function driveTo(x, y, label){
   if(window.Metro && !D.foot && D.deck && D.h > 6) Wild.home();                       // from the freeway: down to the closest road first
   let far_ = window.Metro && Metro.plan(D, x, y);
   if(far_ && D.foot && far_.len > 1800 && !D.foot.ride){ Life.toCar(); far_ = Metro.plan(D, x, y); }
-  D.slide = D.aim = null; const lot = !far_ && window.Park && Park.route(D, x, y);           // the way there uses a parking lot
+  D.want = [x, y, label]; D.slide = D.aim = null; const lot = !far_ && window.Park && Park.route(D, x, y);           // the way there uses a parking lot
   if(lot && !lot.length){ D.auto = D.goal = null; toast('🅿️ You are parked here already!'); return; }
   D.auto = lot || far_ || roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null; if(window.City && !lot && !far_) D.auto = City.lanePath(D.auto, D.foot ? D.foot.ride === 'bike' ? 2 : 1 : 0);
   if(D.auto.length > 1 && Math.hypot(D.auto[0][0] - D.x, D.auto[0][1] - D.y) < 30) D.ai = 1;
@@ -8575,6 +8576,7 @@ requestAnimationFrame(frame);
 </script>
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
 <script src="help.js?v=1"></script>
+<script src="cars.js?v=1"></script>
 <script src="sounds.js?v=2"></script>
 <script src="voices.js?v=12"></script>
 <script src="house.js?v=12"></script>
