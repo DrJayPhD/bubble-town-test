@@ -533,5 +533,12 @@ After any landing (the runway, a street, the grass) the airplane can taxi. **Tax
 - **Films (`story.js`):** `FILMS` are made of scenes `[words, seconds, draw]`. A film opens after its event happened in the game (`Story.add`, `Story.mem`). The crash camera keeps the last two crashes. The film studio reads a title and makes a film of it (`HERO`, `PLACE`, `PLOT`).
 - **Rooms (`inside.js`):** `ROOM` holds nine rooms with their spots. The older panel of a building is one spot in its room. `DOOR` says who lives behind which door, `ERR` holds the errands across the town. Without 3D, the old panels open as before.
 - **Hosts:** all of these run in `Trip.host({begin, tick, draw, A, B, down, quit, end})` in trip.js.
-- **Valentine's Day (`valentine.js`):** February 6 to 14. `THINGS` with `v:1` are its yard decorations. A card to a linked friend is `vc` in `myState`: numbers only, the words come from the list in the file.
+- **Valentine's Day (`valentine.js`):** February 6 to 14. `THINGS` with `v:1` are its yard decorations. A card to a linked friend is `va` in `myState`: numbers only, the words come from the list in the file.
 - **Keyboard (`keys.js`):** labels show when a key is pressed or there is no touch screen, and disappear on a touch. `map()` gives every visible button its key. H shows them all.
+
+## Mars, power, science and flying together
+
+- **Mars (`mars.js`):** the whole planet, 30 steps for one degree, x is the longitude east and y counts from the north pole. `SITE` holds sixteen robots and five places at their real coordinates (Schiaparelli stands a little to the side, because it is almost next to Opportunity). `raw(x, y)` makes the heights, `gh(x, y)` reads the drawn net. `think()` is the self-driving: nine curves, the best one wins. `G` is the pull: about one third of the Earth, the moon has one sixth. Friends: `mr`.
+- **Power (`power.js`):** Moonlight Tide Station on Bay Road, the power line and the transformer yard by the old town. In Town Smash the yard is a building with `pow:1`, and `zap()` in smash.js makes the sparks.
+- **Science (`science.js`):** `Sci.road()` is the way to Mars (sun sail with metallic glass foam struts, four rockets that share fuel, rocket hops, fuel out of ice, new worlds), `Sci.lab()` the research lab. `hopMin` is the real flight time of the shortest throw between two cities.
+- **Rocket (`space.js`):** `rocketRide('')` is easy, `'real'` by hand, `'pilot'` with a friend, `'co'` the friend. The pilot's game does the thinking and sends it as `sf` = ['p', …]. The co-pilot sends ['c', pilot, stick x, stick y, presses]. `Space.control()` is mission control, live when a friend flies.
